@@ -1,0 +1,17 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("Home Page", () => {
+  test("should load and display main elements", async ({ page }) => {
+    await page.goto("http://localhost:3000");
+    await expect(page).toHaveTitle("Nova");
+    await expect(
+      page.getByRole("heading", {
+        name: /Build and ship faster/i,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Registration timeline/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Data source/i)).toBeVisible();
+  });
+});

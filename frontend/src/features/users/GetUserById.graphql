@@ -1,0 +1,8 @@
+query GetUserById($userId: ID!) {
+  userById(id: $userId) {
+    id
+    firstName
+    lastName
+    email
+  }
+}
