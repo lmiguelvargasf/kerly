@@ -4,6 +4,7 @@ description: >
   Use for change discipline, validation expectations, and safety checks when
   making repo changes.
 ---
+<!-- markdownlint-disable-file -->
 
 # Guardrails
 

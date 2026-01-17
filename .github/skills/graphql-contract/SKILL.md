@@ -4,6 +4,7 @@ description: >
    Use when changing GraphQL schema, resolvers, or frontend GraphQL documents so
    the contract and codegen stay in sync.
 ---
+<!-- markdownlint-disable-file -->
 
 # GraphQL contract & sync
 

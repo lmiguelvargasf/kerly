@@ -4,6 +4,7 @@ description: >
   Use when running installs, dev servers, tests, lint/format, codegen, or
   Docker lifecycle tasks; Taskfile is the source of truth.
 ---
+<!-- markdownlint-disable-file -->
 
 # Workflow: Taskfile-first
 

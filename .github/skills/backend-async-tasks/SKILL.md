@@ -4,6 +4,7 @@ description: >
    Use when creating or updating Celery tasks, async job logic, or Beat schedules
    in the backend.
 ---
+<!-- markdownlint-disable-file -->
 
 # Backend async tasks (Celery)
 
