@@ -19,6 +19,7 @@ dependencies = [
   "strawberry-graphql>=0.287.3",
   "celery[redis]>=5.3.6",
   "flower>=2.0.1",
+  "google-genai>=1.59.0",
 ]
 
 [build-system]
