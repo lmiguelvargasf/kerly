@@ -10,7 +10,6 @@ from litestar.types import ControllerRouterHandler
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.sessions import SessionMiddleware
 
-from .apps.gemini.service import GeminiService
 from .apps.users.controllers import AuthController, UserController
 from .auth.jwt import jwt_auth
 from .config.base import settings
@@ -41,7 +40,6 @@ def create_app(
 
     plugins: list[PluginProtocol] = []
     app_state: dict[str, object] = {}
-    app_state["gemini_service"] = GeminiService(api_key=settings.gemini_api_key)
     if use_sqlalchemy_plugin:
         from advanced_alchemy.extensions.litestar import SQLAlchemyPlugin
 
