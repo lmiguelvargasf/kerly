@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     postgres_host: str
     postgres_port: int
     admin_session_secret: str
-    gemini_api_key: str | None = None
+    gemini_api_key: str
 
     cors_allow_origins: list[str]
     jwt_secret: str
