@@ -1,6 +1,6 @@
 ---
 name: frontend-feature
-description: Add a frontend feature in Next.js App Router with GraphQL and tests.
+description: Add a frontend feature in Next.js App Router with tests.
 ---
 
 Follow the repo rules in:
@@ -12,7 +12,6 @@ Task:
 
 - Add a feature under frontend/src/features/{feature}/ and the route in
   frontend/src/app/.
-- Use GraphQL .graphql documents and generated hooks.
 - Add component tests (Vitest) and, if appropriate, a Storybook story.
 
 Constraints:

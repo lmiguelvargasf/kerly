@@ -116,9 +116,6 @@ main() {
   info "Installing frontend deps..."
   "${MISE_BIN}" exec -- task frontend:install
 
-  info "Running codegen..."
-  "${MISE_BIN}" exec -- task frontend:codegen
-
   info "Running migrations..."
   DB_STARTED=1
   "${MISE_BIN}" exec -- task backend:migrate
@@ -143,7 +140,6 @@ URLs:
   Frontend:  http://localhost:3000
   Backend:   http://localhost:8000/health
   Admin:     http://localhost:8000/admin (admin@local.dev / admin)
-  GraphQL:   http://localhost:8000/graphql
 EOF
 }
 

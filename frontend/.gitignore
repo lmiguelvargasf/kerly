@@ -52,6 +52,3 @@ node_modules/
 # Storybook
 /storybook-static/
 *storybook.log
-
-# GraphQL Codegen
-/src/lib/graphql/

@@ -14,9 +14,7 @@
       "!!**/.next",
       "!!**/coverage",
       "!!**/playwright-report",
-      "!!**/storybook-static",
-      "!!**/src/lib/graphql",
-      "!!**/schema/schema.graphql"
+      "!!**/storybook-static"
     ]
   },
   "formatter": {
