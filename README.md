@@ -1,4 +1,4 @@
-# Kerly 🌟
+# Kerly 🌱
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.14-blue?style=for-the-badge&logo=python)
@@ -18,7 +18,7 @@ Python (Litestar) backend and a TypeScript (Next.js) frontend.
 
 ## 📚 Table of Contents
 
-- [Kerly 🌟](#kerly-)
+- [Kerly 🌱](#kerly-)
   - [📚 Table of Contents](#-table-of-contents)
   - [🛠️ Tech Stack](#️-tech-stack)
     - [Backend](#backend)
