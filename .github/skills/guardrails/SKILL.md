@@ -24,7 +24,6 @@ description: >
      `task backend:typecheck`, `task backend:test`.
    - Frontend: `task frontend:format`, `task frontend:lint`,
      `task frontend:check`, `task frontend:test:run`.
-   - GraphQL touched: `task frontend:codegen`.
 6. If a check can’t run, state what ran and what was blocked.
 
 ## Constraints and guardrails
@@ -32,8 +31,7 @@ description: >
 - Never commit secrets or real credentials (use `.env.example`).
 - Avoid cross-cutting backend + frontend changes unless explicitly required.
 - Ask/confirm before changes to:
-  - API/GraphQL schema/contract, auth/session/security logic, or data
-    model/migrations
+  - API, auth/session/security logic, or data model/migrations
   - Dependencies or lockfile changes not required by the task
 
 ## References

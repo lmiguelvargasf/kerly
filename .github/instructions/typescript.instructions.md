@@ -44,19 +44,10 @@ applyTo: "**/*.ts, **/*.tsx, **/*.mts, **/*.cts, **/*.d.ts"
 - Styling: Tailwind CSS 4; prefer utility classes.
 - Project structure:
   - `src/app/` for routing
-  - `src/features/` for domain logic + GraphQL + stories
-  - `src/components/` for shared UI (no business logic, no GraphQL)
+  - `src/features/` for domain logic + stories
+  - `src/components/` for shared UI (no business logic)
   - `src/lib/` for utilities/providers
   - Dependency flow: `features/ → components/` only
-- GraphQL:
-  - Use `.graphql` files and run `task frontend:codegen` to regenerate
-    types.
-  - Do not edit generated code under `frontend/src/lib/graphql/**`.
-  - Import hooks from `@apollo/client/react` (Turbopack
-    resolution).
-  - Use generated documents/types from `@/lib/graphql/graphql`.
-  - Relay IDs are Global IDs; use `node.id` for list → details
-    navigation.
 
 ## Functions, classes, and data
 

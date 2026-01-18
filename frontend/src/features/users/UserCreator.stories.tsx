@@ -92,6 +92,6 @@ export const Success: Story = {
 export const WithError: Story = {
   args: {
     error:
-      "Failed to reach GraphQL. Check NEXT_PUBLIC_GRAPHQL_ENDPOINT and that the backend is running.",
+      "Failed to reach the API. Check NEXT_PUBLIC_REST_ENDPOINT and that the backend is running.",
   },
 };

@@ -40,9 +40,6 @@ export default defineConfig({
         "vitest.shims.d.ts",
         ".storybook/**",
         "**/storybook-static/**",
-        // GraphQL files
-        "src/lib/graphql/**",
-        "schema/schema.graphql",
       ],
     },
   },

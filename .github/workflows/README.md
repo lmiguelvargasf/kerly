@@ -21,17 +21,11 @@ This workflow runs automatically on:
 
 ### CI Jobs
 
-#### Verify GraphQL Schema
-
-- Build the GraphQL schema from the backend
-- Check that the committed schema is up-to-date
-
 #### Frontend Lint and Test
 
 - Run in a Playwright container
 - Use `pnpm` for dependency management with caching
 - Install dependencies
-- Generate GraphQL code
 - Run linting, format checking, type checking, and unit tests
 
 #### Storybook Tests
@@ -39,7 +33,6 @@ This workflow runs automatically on:
 - Run in a Playwright container (Vitest browser mode)
 - Use `pnpm` for dependency management with caching
 - Install dependencies
-- Generate GraphQL code
 - Run Storybook story tests
 
 #### Backend Lint and Test

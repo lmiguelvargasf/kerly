@@ -119,8 +119,3 @@ tasks:
     desc: Run Storybook development server
     cmds:
       - pnpm storybook:dev
-
-  codegen:
-    desc: Run GraphQL code generation
-    cmds:
-      - pnpm codegen

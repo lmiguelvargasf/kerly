@@ -8,9 +8,7 @@ applyTo: "frontend/**/*, Taskfile.yml, compose.yaml"
 
 - Keep all frontend logic within `frontend/`. Do not import from `backend/`.
 - Cross-repo changes are allowed only when required by the task or needed to keep
-  contracts/examples in sync:
-  - GraphQL schema/codegen outputs (e.g., `task backend:schema:export` /
-    `task frontend:codegen`)
+  examples in sync:
   - `.env.example` / README updates when frontend env vars or workflows change
 
 ## Technology stack & standards
@@ -22,8 +20,7 @@ applyTo: "frontend/**/*, Taskfile.yml, compose.yaml"
 - Language: TypeScript with strict typing; avoid `any`.
 - Package manager: `pnpm` (workspace + `pnpm-lock.yaml`). Do not add packages
   without explicit permission.
-- Data fetching: Apollo Client (GraphQL). Use `src/lib/apolloClient.server.ts`
-  for Server Components and `src/lib/apolloClient.ts` for Client Components.
+- Data fetching: REST via `src/lib/restClient.ts`.
 - Linting/formatting: Biome; use `task frontend:check` for fixes.
 
 ## Conventions
@@ -35,7 +32,7 @@ applyTo: "frontend/**/*, Taskfile.yml, compose.yaml"
 
 - `src/app/`: routes, layouts, `loading.tsx`, `error.tsx`.
 - `src/components/`: reusable UI components.
-- `src/lib/`: shared utilities, Apollo clients, GraphQL generated code.
+- `src/lib/`: shared utilities and API clients.
 - `src/stories/`: component documentation and story tests.
 
 ## Server vs Client Components
@@ -44,14 +41,6 @@ applyTo: "frontend/**/*, Taskfile.yml, compose.yaml"
 - Use `"use client"` only when state/effects/browser APIs are required.
 - Place `"use client"` at the very top of the file.
 - Keep Client Components as leaf nodes to maximize server rendering.
-
-## GraphQL & contracts
-
-- Update the backend schema first when API changes are needed.
-- After schema changes, run `task frontend:codegen` to update types and hooks.
-- Define `.graphql` files alongside components.
-- Use fragment masking via `useFragment` from `src/lib/graphql/`; avoid passing
-  large unmasked objects through props.
 
 ## Component development & testing
 
@@ -69,7 +58,5 @@ Before declaring a frontend task complete:
 
 - Run `task frontend:format` and `task frontend:check`.
 - Ensure `task frontend:test:run` and `task frontend:test:storybook` pass.
-- If GraphQL was touched: ensure `task frontend:codegen` was run and no type
-  errors exist.
 - Verify accessibility and responsive behavior.
 - Check `.env.example` if new environment variables were introduced.
