@@ -1,5 +1,7 @@
 # Frontend
 
+Nutrition-first meal recommender frontend.
+
 Runs locally using `pnpm`.
 See the [project root README](../README.md) for setup instructions.
 

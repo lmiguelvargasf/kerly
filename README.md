@@ -13,9 +13,10 @@
 ![Task](https://img.shields.io/badge/Task-43B883?style=for-the-badge&logo=task&logoColor=white)
 
 A full-stack application template with a Python (Litestar) backend and a
-TypeScript (Next.js) frontend, connected via GraphQL and REST. Ideal for
-hackathons and rapid prototyping, designed to smoothly evolve from a PoC into
-an MVP.
+TypeScript (Next.js) frontend.
+
+> **Nutrition-first meal recommender that suggests your next meal using
+> the latest USDA dietary guidance.**
 
 ## 📚 Table of Contents
 

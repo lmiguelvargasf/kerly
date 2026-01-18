@@ -5,7 +5,6 @@
   "scripts": {
     "// --- LIFECYCLE ---": "",
     "dev": "next dev",
-    "prebuild": "pnpm codegen",
     "build": "next build",
     "start": "next start",
     "validate": "pnpm check && pnpm check:types && pnpm test:unit:run && pnpm test:story:run && pnpm build",
@@ -31,10 +30,7 @@
     "// --- STORYBOOK ---": "",
     "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
     "storybook:dev": "pnpm storybook",
-    "storybook:build": "storybook build --disable-telemetry",
-    "// --- CODEGEN ---": "",
-    "codegen": "graphql-codegen --config codegen.yml",
-    "codegen:watch": "graphql-codegen --config codegen.yml --watch"
+    "storybook:build": "storybook build --disable-telemetry"
   },
   "dependencies": {
     "@apollo/client": "^4.0.11",

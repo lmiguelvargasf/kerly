@@ -1,5 +1,7 @@
 # Backend
 
+Nutrition-first meal recommender backend.
+
 Runs locally using `uv`. Docker Compose is used only for the database.
 See the [project root README](../README.md) for setup instructions.
 
