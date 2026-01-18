@@ -12,11 +12,9 @@
 ![Docker](https://img.shields.io/badge/Docker-0074D9?style=for-the-badge&logo=docker&logoColor=white)
 ![Task](https://img.shields.io/badge/Task-43B883?style=for-the-badge&logo=task&logoColor=white)
 
-Kerly is a full-stack application with a Python (Litestar) backend and a
-TypeScript (Next.js) frontend.
-
 Kerly is an AI assistant that helps you find your next meal, guided by
-nutrition-first recommendations inspired by USDA dietary guidance.
+nutrition-first recommendations inspired by USDA dietary guidance, built on a
+Python (Litestar) backend and a TypeScript (Next.js) frontend.
 
 ## 📚 Table of Contents
 
