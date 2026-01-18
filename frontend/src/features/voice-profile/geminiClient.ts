@@ -57,29 +57,34 @@ export async function parseVoiceProfileWithGemini({
   }
 
   const audioBase64 = await blobToBase64(audio);
+
   const schema = {
     type: "object",
     properties: {
       weight: {
-        type: ["object", "null"],
+        type: "object",
+        nullable: true,
         properties: {
-          value: { type: ["number", "null"] },
-          unit: { type: ["string", "null"], enum: ["kg", "lb", null] },
+          value: { type: "number", nullable: true },
+          unit: { type: "string", nullable: true, enum: ["kg", "lb"] },
         },
       },
       height: {
-        type: ["object", "null"],
+        type: "object",
+        nullable: true,
         properties: {
-          value_cm: { type: ["number", "null"] },
+          value_cm: { type: "number", nullable: true },
         },
       },
       activity_level: {
-        type: ["string", "null"],
-        enum: ["sedentary", "light", "moderate", "high", null],
+        type: "string",
+        nullable: true,
+        enum: ["sedentary", "light", "moderate", "high"],
       },
       goal: {
-        type: ["string", "null"],
-        enum: ["lose", "maintain", "gain", null],
+        type: "string",
+        nullable: true,
+        enum: ["lose", "maintain", "gain"],
       },
       confidence: { type: "number" },
       missing_fields: {
@@ -90,7 +95,7 @@ export async function parseVoiceProfileWithGemini({
         },
       },
     },
-  };
+  } satisfies Record<string, unknown>;
 
   const response = await fetch(url.toString(), {
     method: "POST",
