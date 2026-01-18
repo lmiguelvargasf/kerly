@@ -1,4 +1,4 @@
-# Nova 🌟
+# Kerly 🌟
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
 ![Python](https://img.shields.io/badge/python-3.14-blue?style=for-the-badge&logo=python)
@@ -12,15 +12,15 @@
 ![Docker](https://img.shields.io/badge/Docker-0074D9?style=for-the-badge&logo=docker&logoColor=white)
 ![Task](https://img.shields.io/badge/Task-43B883?style=for-the-badge&logo=task&logoColor=white)
 
-A full-stack application template with a Python (Litestar) backend and a
+Kerly is a full-stack application with a Python (Litestar) backend and a
 TypeScript (Next.js) frontend.
 
-> **Nutrition-first meal recommender that suggests your next meal using
-> the latest USDA dietary guidance.**
+Kerly is an AI assistant that helps you find your next meal, guided by
+nutrition-first recommendations inspired by USDA dietary guidance.
 
 ## 📚 Table of Contents
 
-- [Nova 🌟](#nova-)
+- [Kerly 🌟](#kerly-)
   - [📚 Table of Contents](#-table-of-contents)
   - [🛠️ Tech Stack](#️-tech-stack)
     - [Backend](#backend)
@@ -184,12 +184,6 @@ task flower:dev
     task backend:create-admin-user
     ```
 
-1. Generate frontend code based on the backend API:
-
-    ```bash
-    task frontend:codegen
-    ```
-
 1. Start frontend:
 
     ```bash
@@ -246,11 +240,11 @@ Antigravity).
 ## 🌐 Production Deployment
 
 This is an opinionated deployment recommendation that has worked well in
-production, but you are free to deploy this template using any providers or
+production, but you are free to deploy Kerly using any providers or
 infrastructure that fit your needs.
 
-This template has been deployed successfully with the **frontend on Vercel** and
-the **backend + database on Render**.
+Kerly has been deployed successfully with the **frontend on Vercel** and the
+**backend + database on Render**.
 
 See full deployment details in [`docs/deployment.md`](docs/deployment.md).
 
@@ -305,7 +299,7 @@ This project is licensed under the [MIT License](./LICENSE).
 [pre-commit]: https://pre-commit.com/
 [python]: https://www.python.org/
 [redis]: https://redis.io/
-[releases]: https://github.com/lmiguelvargasf/nova/releases
+[releases]: https://github.com/lmiguelvargasf/kerly/releases
 [rest]: https://restfulapi.net/
 [ruff]: https://docs.astral.sh/ruff/
 [storybook]: https://storybook.js.org/
