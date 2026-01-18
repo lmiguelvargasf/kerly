@@ -27,7 +27,6 @@ jwt_auth = JWTAuth[UserModel](
     retrieve_user_handler=retrieve_user_handler,
     token_secret=settings.jwt_secret,
     exclude=[
-        "/graphql",
         "/schema",
         "/health",
         "/admin",
