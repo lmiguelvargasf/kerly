@@ -10,6 +10,7 @@ from litestar.types import ControllerRouterHandler
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.sessions import SessionMiddleware
 
+from .apps.gemini.live import voice_chat_socket
 from .apps.users.controllers import AuthController, UserController
 from .auth.jwt import jwt_auth
 from .config.base import settings
@@ -28,6 +29,7 @@ def create_app(
     compression_config = CompressionConfig(backend="brotli", brotli_gzip_fallback=True)
     route_handlers: list[ControllerRouterHandler] = [
         health_check,
+        voice_chat_socket,
         AuthController,
         UserController,
     ]

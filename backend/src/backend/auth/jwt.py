@@ -30,6 +30,7 @@ jwt_auth = JWTAuth[UserModel](
         "/schema",
         "/health",
         "/admin",
+        "/ws/chat",
         "/api/auth/login",
         "/api/auth/register",
     ],
