@@ -1,45 +1,19 @@
 import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import Home from "@/app/page";
 
-// Mock useApolloClient
-vi.mock("@apollo/client/react", () => ({
-  useApolloClient: () => ({
-    clearStore: vi.fn(),
-  }),
-}));
-
-// Mock the Apollo client module
-vi.mock("@/lib/apollo/client.server", () => ({
-  PreloadQuery: ({ children }: { children: ReactNode }) => children,
-}));
-
-vi.mock("@/features/users/CurrentUserCard.client", () => ({
-  default: () => <div>Mocked user card</div>,
-}));
-
-vi.mock("@/features/users/UsersPaginationCard.client", () => ({
-  default: () => <div>Mocked paginated users</div>,
-}));
-
-vi.mock("@/features/users/UserCreator.client", () => ({
-  default: () => <div>Mocked user creator</div>,
-}));
-
-test("renders the nova home content", async () => {
+test("renders the kerly landing content", async () => {
   render(<Home />);
+
   expect(
     await screen.findByRole("heading", {
-      name: /Build and ship faster/i,
+      name: /Find your next meal with confidence/i,
     }),
   ).toBeInTheDocument();
-
+  expect(screen.getByText(/nutrition-first guidance/i)).toBeInTheDocument();
   expect(
-    screen.getByText(/GraphQL-first full-stack template/i),
+    screen.getByRole("heading", { name: /Nutrition-first scoring/i }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("heading", { name: /Registration timeline/i }),
+    screen.getByRole("heading", { name: /A calm, clear path/i }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Login/i })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /Sign Up/i })).toBeInTheDocument();
 });

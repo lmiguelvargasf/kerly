@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import ApolloClientProvider from "@/lib/apollo/provider.client";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Nova",
+  title: "Kerly",
   description:
-    "GraphQL-ready application template with a Litestar backend and Next.js.",
+    "Nutrition-first recommendations to help you discover your next meal.",
   icons: {
     icon: "/icon-192x192.png",
     apple: "/icon-512x512.png",
@@ -34,7 +33,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         suppressHydrationWarning={true}
       >
-        <ApolloClientProvider>{children}</ApolloClientProvider>
+        {children}
       </body>
     </html>
   );
