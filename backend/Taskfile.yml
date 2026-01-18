@@ -39,11 +39,6 @@ tasks:
     cmds:
       - uv run litestar --app backend.application:create_app run --reload
 
-  schema:export:
-    desc: Export GraphQL schema
-    cmds:
-      - uv run strawberry export-schema backend.graphql.schema:schema
-
   format:
     desc: Run ruff to format code
     cmds:
