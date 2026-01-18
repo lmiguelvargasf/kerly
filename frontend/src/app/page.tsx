@@ -1,3 +1,5 @@
+import { UserOnboarding } from "@/components/UserOnboarding";
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-50">
@@ -52,6 +54,12 @@ export default function Home() {
               <p className="mt-3 text-sm text-slate-200">{card.description}</p>
             </div>
           ))}
+        </section>
+
+        <section className="flex flex-col lg:flex-row justify-center gap-8 items-start">
+          <div className="w-full flex justify-center">
+            <UserOnboarding />
+          </div>
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-emerald-500/20 via-slate-900/60 to-slate-950/60 p-8">

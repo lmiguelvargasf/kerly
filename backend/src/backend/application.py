@@ -10,6 +10,7 @@ from litestar.types import ControllerRouterHandler
 from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.sessions import SessionMiddleware
 
+from .apps.onboarding.controllers import OnboardingController
 from .apps.users.controllers import AuthController, UserController
 from .auth.jwt import jwt_auth
 from .config.base import settings
@@ -30,6 +31,7 @@ def create_app(
         health_check,
         AuthController,
         UserController,
+        OnboardingController,
     ]
 
     plugins: list[PluginProtocol] = []
