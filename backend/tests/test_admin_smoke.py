@@ -4,37 +4,22 @@ import pytest
 from argon2 import PasswordHasher
 from litestar import Litestar
 from litestar.testing import AsyncTestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.application import create_app
 from backend.apps.users.models import UserModel
-from backend.apps.users.services import UserService
-from backend.graphql.context import GraphQLContext, Services
 
 
 @pytest.fixture
 async def admin_test_client(
-    db_engine, mocker
+    db_engine,
 ) -> AsyncIterator[AsyncTestClient[Litestar]]:
-    async def context_getter() -> GraphQLContext:
-        db_session_mock = mocker.Mock(spec=AsyncSession)
-        user_service_mock = mocker.Mock(spec=UserService)
-
-        services = Services(db_session_mock)
-        services.users = user_service_mock
-
-        return GraphQLContext(
-            db_session=db_session_mock,
-            services=services,
-        )
-
     admin_engine = create_async_engine(
         db_engine.url,
         poolclass=NullPool,
     )
     test_app = create_app(
-        graphql_context_getter=context_getter,
         use_sqlalchemy_plugin=False,
         enable_admin=True,
         admin_engine=admin_engine,

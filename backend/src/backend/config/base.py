@@ -16,7 +16,6 @@ class Settings(BaseSettings):
     jwt_secret: str
     rate_limit_per_minute_anonymous: int = 10
     rate_limit_per_minute_authenticated: int = 100
-    graphql_max_depth: int = 10
 
     celery_broker_url: str
     celery_result_backend: str

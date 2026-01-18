@@ -13,17 +13,12 @@ from starlette.middleware.sessions import SessionMiddleware
 from .apps.users.controllers import AuthController, UserController
 from .auth.jwt import jwt_auth
 from .config.base import settings
-from .graphql.controller import (
-    GraphQLContextGetter,
-    create_graphql_controller,
-)
 from .health import health_check
 from .middleware.rate_limit import get_rate_limit_middlewares
 
 
 def create_app(
     *,
-    graphql_context_getter: GraphQLContextGetter | None = None,
     use_sqlalchemy_plugin: bool = True,
     enable_admin: bool = True,
     admin_engine: AsyncEngine | None = None,
@@ -33,7 +28,6 @@ def create_app(
     compression_config = CompressionConfig(backend="brotli", brotli_gzip_fallback=True)
     route_handlers: list[ControllerRouterHandler] = [
         health_check,
-        create_graphql_controller(context_getter=graphql_context_getter),
         AuthController,
         UserController,
     ]

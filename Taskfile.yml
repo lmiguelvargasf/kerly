@@ -128,12 +128,6 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} create-admin-user -- {{.CLI_ARGS}}"
 
-  backend:schema:export:
-    desc: Export backend GraphQL schema to frontend/schema/schema.graphql
-    cmds:
-      - mkdir -p frontend/schema
-      - "{{.BACKEND_TASK}} schema:export > frontend/schema/schema.graphql"
-
   frontend:install:
     desc: Install frontend dependencies
     cmds:
@@ -198,12 +192,6 @@ tasks:
     desc: Run frontend test:e2e
     cmds:
       - "{{.FRONTEND_TASK}} test:e2e"
-
-  frontend:codegen:
-    desc: Run frontend codegen
-    deps: ["backend:schema:export"]
-    cmds:
-      - "{{.FRONTEND_TASK}} codegen"
 
   frontend:storybook:build:
     desc: Run frontend storybook:build
