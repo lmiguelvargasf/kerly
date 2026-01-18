@@ -1,3 +1,8 @@
+import type {
+  ParsedProfileResult,
+  UserProfile,
+} from "@/features/voice-profile/types";
+
 type RestUser = {
   id: number;
   email: string;
@@ -136,4 +141,13 @@ export async function restGetUsersPage(params: {
   }
   const suffix = searchParams.toString();
   return restRequest(`/users${suffix ? `?${suffix}` : ""}`);
+}
+
+export async function restSubmitVoiceProfile(
+  input: UserProfile,
+): Promise<ParsedProfileResult> {
+  return restRequest("/voice-profile/parse", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
 }

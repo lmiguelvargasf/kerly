@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from starlette.middleware.sessions import SessionMiddleware
 
 from .apps.users.controllers import AuthController, UserController
+from .apps.voice_profile.controllers import VoiceProfileController
 from .auth.jwt import jwt_auth
 from .config.base import settings
 from .graphql.controller import (
@@ -36,6 +37,7 @@ def create_app(
         create_graphql_controller(context_getter=graphql_context_getter),
         AuthController,
         UserController,
+        VoiceProfileController,
     ]
 
     plugins: list[PluginProtocol] = []
