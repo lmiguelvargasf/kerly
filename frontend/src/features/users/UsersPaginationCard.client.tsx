@@ -1,11 +1,8 @@
 "use client";
 
-import { useSuspenseQuery } from "@apollo/client/react";
 import { useEffect, useState } from "react";
 
 import { ErrorMessage } from "@/components/ui";
-import { useDataSource } from "@/lib/dataSource";
-import { GetUsersPageDocument } from "@/lib/graphql/graphql";
 import { restGetUsersPage } from "@/lib/restClient";
 
 type UserEntry = {
@@ -135,59 +132,6 @@ function PaginationFooter(props: {
   );
 }
 
-function UsersPaginationGraphQL() {
-  const [afterStack, setAfterStack] = useState<(string | null)[]>([null]);
-  const after = afterStack[afterStack.length - 1] ?? null;
-  const pageIndex = afterStack.length - 1;
-  const { data, error } = useSuspenseQuery(GetUsersPageDocument, {
-    variables: { first: PAGE_SIZE, after },
-    errorPolicy: "all",
-  });
-
-  if (error) {
-    return <ErrorMessage message={error.message} />;
-  }
-
-  const edges = data?.users.edges ?? [];
-  const users: UserEntry[] = edges.map((edge) => ({
-    id: edge.node.id,
-    email: edge.node.email,
-    firstName: edge.node.firstName,
-    lastName: edge.node.lastName,
-  }));
-  const pageInfo = data?.users.pageInfo;
-  const nextCursor = pageInfo?.endCursor ?? null;
-  const hasNext = pageInfo?.hasNextPage ?? false;
-  const hasPrev = afterStack.length > 1;
-
-  const handleNext = () => {
-    if (!nextCursor) return;
-    setAfterStack((prev) => [...prev, nextCursor]);
-  };
-
-  const handlePrev = () => {
-    setAfterStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
-  };
-
-  const handleReset = () => {
-    setAfterStack([null]);
-  };
-
-  return (
-    <div className="space-y-4">
-      <UsersList users={users} />
-      <PaginationFooter
-        pageIndex={pageIndex}
-        hasNext={hasNext}
-        hasPrev={hasPrev}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onReset={handleReset}
-      />
-    </div>
-  );
-}
-
 function UsersPaginationRest() {
   const [cursorStack, setCursorStack] = useState<(string | null)[]>([null]);
   const cursor = cursorStack[cursorStack.length - 1] ?? null;
@@ -271,11 +215,5 @@ function UsersPaginationRest() {
 }
 
 export default function UsersPaginationCard() {
-  const { mode, ready } = useDataSource();
-
-  if (!ready) {
-    return <UsersPaginationSkeleton />;
-  }
-
-  return mode === "rest" ? <UsersPaginationRest /> : <UsersPaginationGraphQL />;
+  return <UsersPaginationRest />;
 }

@@ -1,28 +1,21 @@
 "use client";
 
-import { useApolloClient, useMutation } from "@apollo/client/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ErrorMessage } from "@/components/ui";
-import { useDataSource } from "@/lib/dataSource";
-import { CreateUserDocument } from "@/lib/graphql/graphql";
 import { restRegister } from "@/lib/restClient";
 
 export default function RegisterForm() {
   const router = useRouter();
-  const client = useApolloClient();
-  const { mode } = useDataSource();
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
     email: "",
     password: "",
   });
-  const [restError, setRestError] = useState<string | null>(null);
-  const [restLoading, setRestLoading] = useState(false);
-
-  const [createUser, { loading, error }] = useMutation(CreateUserDocument);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData((prev) => ({
@@ -33,52 +26,24 @@ export default function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === "rest") {
-      setRestLoading(true);
-      setRestError(null);
-      try {
-        const result = await restRegister(formData);
-        localStorage.setItem("token", result.token);
-        localStorage.setItem("userId", String(result.user.id));
-        if (result.reactivated) {
-          sessionStorage.setItem(
-            "toastMessage",
-            "Account has been reactivated.",
-          );
-        }
-        await client.resetStore();
-        router.push("/");
-      } catch (error: unknown) {
-        const message =
-          error instanceof Error ? error.message : "Registration failed.";
-        setRestError(message);
-      } finally {
-        setRestLoading(false);
-      }
-      return;
-    }
     try {
-      const result = await createUser({
-        variables: {
-          userInput: formData,
-        },
-      });
-      if (result.data?.createUser) {
-        const { token, user } = result.data.createUser;
-        if (token && user) {
-          localStorage.setItem("token", token);
-          localStorage.setItem("userId", user.id);
-          await client.resetStore();
-          router.push("/");
-        }
+      setIsLoading(true);
+      setErrorMessage(null);
+      const result = await restRegister(formData);
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("userId", String(result.user.id));
+      if (result.reactivated) {
+        sessionStorage.setItem("toastMessage", "Account has been reactivated.");
       }
-    } catch {
-      // Error handled by error state
+      router.push("/");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Registration failed.";
+      setErrorMessage(message);
+    } finally {
+      setIsLoading(false);
     }
   };
-
-  const errorMessage = mode === "rest" ? restError : error?.message;
-  const isLoading = mode === "rest" ? restLoading : loading;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 max-w-sm mx-auto mt-10">
