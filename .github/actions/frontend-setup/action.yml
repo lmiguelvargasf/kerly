@@ -31,8 +31,3 @@ runs:
       shell: bash
       working-directory: ./frontend
       run: pnpm install
-
-    - name: Generate GraphQL Code
-      shell: bash
-      working-directory: ./frontend
-      run: pnpm codegen
