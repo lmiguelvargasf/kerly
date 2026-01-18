@@ -1,17 +1,18 @@
 "use client";
 
-import { useMutation } from "@apollo/client/react";
 import { Suspense, useState } from "react";
 import { ErrorMessage } from "@/components/ui";
 import UserCard from "@/features/users/UserCard.client";
-import {
-  CreateUserDocument,
-  type CreateUserMutationVariables,
-} from "@/lib/graphql/graphql";
+import { restRegister } from "@/lib/restClient";
 
-type CreateUserInput = CreateUserMutationVariables["userInput"];
+type RestUser = {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+};
 
-function buildRandomUserInput(): CreateUserInput {
+function buildRandomUserInput() {
   const suffix = Math.random().toString(36).slice(2, 8);
   const stamp = Date.now().toString(36);
   const firstName = "Test";
@@ -27,31 +28,32 @@ function buildRandomUserInput(): CreateUserInput {
 
 export default function UserCreator() {
   const [createdUserId, setCreatedUserId] = useState<string | null>(null);
-  const [createUser, { data, loading, error }] = useMutation(
-    CreateUserDocument,
-    {
-      errorPolicy: "all",
-    },
-  );
+  const [createdUser, setCreatedUser] = useState<RestUser | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleCreate = async () => {
-    const userInput = buildRandomUserInput();
     try {
-      const result = await createUser({ variables: { userInput } });
-      const response = result.data?.createUser;
-      if (response?.user) {
-        setCreatedUserId(response.user.id);
-      }
-    } catch {
-      // The hook's `error` state handles display; avoid unhandled rejections.
+      setLoading(true);
+      setErrorMessage(null);
+      const userInput = buildRandomUserInput();
+      const result = await restRegister(userInput);
+      const user = result.user;
+      setCreatedUser({
+        id: user.id,
+        email: user.email,
+        firstName: user.first_name,
+        lastName: user.last_name,
+      });
+      setCreatedUserId(String(user.id));
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : "Failed to create user.";
+      setErrorMessage(message);
+    } finally {
+      setLoading(false);
     }
   };
-
-  const createdUser = data?.createUser?.user;
-  const errorMessage =
-    error?.message === "Failed to fetch"
-      ? "Failed to reach GraphQL. Check NEXT_PUBLIC_GRAPHQL_ENDPOINT and that the backend is running."
-      : error?.message;
 
   return (
     <div className="space-y-3">

@@ -24,12 +24,8 @@ type RestCursorPage<T> = {
   };
 };
 
-const graphQLEndpoint =
-  process.env.NEXT_PUBLIC_GRAPHQL_ENDPOINT ?? "http://localhost:8000/graphql";
-const restBase = graphQLEndpoint.endsWith("/graphql")
-  ? graphQLEndpoint.slice(0, -"/graphql".length)
-  : graphQLEndpoint;
-const restEndpoint = `${restBase}/api`;
+const restEndpoint =
+  process.env.NEXT_PUBLIC_REST_ENDPOINT ?? "http://localhost:8000/api";
 
 async function restRequest<T>(
   path: string,
