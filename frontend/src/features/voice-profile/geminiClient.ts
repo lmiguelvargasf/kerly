@@ -130,7 +130,12 @@ export async function parseVoiceProfileWithGemini({
   });
 
   if (!response.ok) {
-    throw new Error("Gemini request failed.");
+    const errorText = await response.text();
+    throw new Error(
+      errorText
+        ? `Gemini request failed: ${errorText}`
+        : "Gemini request failed.",
+    );
   }
 
   const payload = (await response.json()) as unknown;
