@@ -7,7 +7,7 @@ type UnitWeight = "lbs" | "kg";
 type UnitHeight = "ft" | "cm";
 type ActivityLevel = "sedentary" | "light" | "moderate" | "high";
 
-export const UserOnboarding: React.FC = () => {
+export const UserProfile: React.FC = () => {
   const [weight, setWeight] = useState<string>("");
   const [weightUnit, setWeightUnit] = useState<UnitWeight>("lbs");
   const [height, setHeight] = useState<string>("");

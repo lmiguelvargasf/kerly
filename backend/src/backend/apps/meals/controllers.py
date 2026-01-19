@@ -15,11 +15,11 @@ class UserHealthData:
 
 
 @dataclass
-class OnboardingResponse:
+class MealsResponse:
     message: str
 
 
-class OnboardingController(Controller):
+class MealsController(Controller):
     path = "/api/meals"
 
     @post(path="", status_code=HTTP_200_OK)
