@@ -11,6 +11,7 @@ export const UserOnboarding: React.FC = () => {
   const [weight, setWeight] = useState<string>("");
   const [weightUnit, setWeightUnit] = useState<UnitWeight>("lbs");
   const [height, setHeight] = useState<string>("");
+  const [heightInches, setHeightInches] = useState<string>("");
   const [heightUnit, setHeightUnit] = useState<UnitHeight>("ft");
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>("moderate");
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +37,10 @@ export const UserOnboarding: React.FC = () => {
         body: JSON.stringify({
           weight: parseFloat(weight),
           weight_unit: weightUnit,
-          height: parseFloat(height),
+          height:
+            heightUnit === "ft"
+              ? parseFloat(height || "0") + parseFloat(heightInches || "0") / 12
+              : parseFloat(height || "0"),
           height_unit: heightUnit,
           activity_level: activityLevel,
         }),
@@ -114,22 +118,46 @@ export const UserOnboarding: React.FC = () => {
               Height
             </label>
             <div className="flex rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 p-1 border border-zinc-200 dark:border-zinc-700 focus-within:ring-2 focus-within:ring-emerald-500/50 transition-all">
-              <input
-                id="height"
-                type="number"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                placeholder="0"
-                step="0.01"
-                required
-                className="flex-1 bg-transparent border-none focus:ring-0 px-4 py-2 text-zinc-900 dark:text-white placeholder-zinc-400"
-              />
+              <div className="flex-1 flex items-center">
+                <input
+                  id="height"
+                  type="number"
+                  value={height}
+                  onChange={(e) => setHeight(e.target.value)}
+                  placeholder={heightUnit === "ft" ? "ft" : "cm"}
+                  required
+                  className="w-full bg-transparent border-none focus:ring-0 px-4 py-2 text-zinc-900 dark:text-white placeholder-zinc-400"
+                />
+                {heightUnit === "ft" && (
+                  <>
+                    <span className="text-zinc-400 font-medium select-none">
+                      '
+                    </span>
+                    <input
+                      id="heightInches"
+                      type="number"
+                      value={heightInches}
+                      onChange={(e) => setHeightInches(e.target.value)}
+                      placeholder="in"
+                      min="0"
+                      max="11"
+                      className="w-20 bg-transparent border-none focus:ring-0 px-4 py-2 text-zinc-900 dark:text-white placeholder-zinc-400"
+                    />
+                    <span className="text-zinc-400 font-medium select-none pr-2">
+                      "
+                    </span>
+                  </>
+                )}
+              </div>
               <div className="flex gap-1 p-1">
                 {(["ft", "cm"] as UnitHeight[]).map((unit) => (
                   <button
                     key={unit}
                     type="button"
-                    onClick={() => setHeightUnit(unit)}
+                    onClick={() => {
+                      setHeightUnit(unit);
+                      if (unit === "cm") setHeightInches("");
+                    }}
                     className={`px-3 py-1 text-xs font-semibold rounded-xl transition-all ${
                       heightUnit === unit
                         ? "bg-white dark:bg-zinc-700 text-emerald-600 shadow-sm"
