@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useReducer, useState } from "react";
+import { z } from "zod";
 
 type UnitWeight = "lbs" | "kg";
 type UnitHeight = "ft" | "cm";
@@ -22,6 +23,14 @@ type UserProfilePayload = {
 type UserProfileResponse = {
   message: string;
 };
+
+const userProfilePayloadSchema = z.object({
+  weight: z.number().finite().positive("Weight must be greater than 0."),
+  weightUnit: z.enum(["lbs", "kg"]),
+  height: z.number().finite().positive("Height must be greater than 0."),
+  heightUnit: z.enum(["ft", "cm"]),
+  activityLevel: z.enum(["sedentary", "light", "moderate", "high"]),
+});
 
 type UserProfileFormState = {
   weight: string;
@@ -81,6 +90,15 @@ const useUserProfileSubmission = () => {
     useState<SubmissionNotification | null>(null);
 
   const submitProfile = async (payload: UserProfilePayload) => {
+    const parsedPayload = userProfilePayloadSchema.safeParse(payload);
+    if (!parsedPayload.success) {
+      const errorMessage =
+        parsedPayload.error.issues[0]?.message ??
+        "Please check your inputs and try again.";
+      setNotification({ type: "error", message: errorMessage });
+      return;
+    }
+
     setIsLoading(true);
     setNotification(null);
 
@@ -94,11 +112,11 @@ const useUserProfileSubmission = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          weight: payload.weight,
-          weight_unit: payload.weightUnit,
-          height: payload.height,
-          height_unit: payload.heightUnit,
-          activity_level: payload.activityLevel,
+          weight: parsedPayload.data.weight,
+          weight_unit: parsedPayload.data.weightUnit,
+          height: parsedPayload.data.height,
+          height_unit: parsedPayload.data.heightUnit,
+          activity_level: parsedPayload.data.activityLevel,
         }),
       });
 
