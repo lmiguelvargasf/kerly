@@ -12,6 +12,8 @@ class UserHealthData:
     height: float
     height_unit: Literal["ft", "cm"]
     activity_level: Literal["sedentary", "light", "moderate", "high"]
+    latitude: float
+    longitude: float
 
 
 @dataclass

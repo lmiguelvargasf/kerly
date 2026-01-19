@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ErrorMessage } from "@/components/ui";
-import { restLogin } from "@/lib/restClient";
+import { restLogin, setAuthToken } from "@/lib/restClient";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -20,6 +20,7 @@ export default function LoginForm() {
       setErrorMessage(null);
       const result = await restLogin({ email, password });
       localStorage.setItem("token", result.token);
+      setAuthToken(result.token);
       localStorage.setItem("userId", String(result.user.id));
       if (result.reactivated) {
         sessionStorage.setItem("toastMessage", "Account has been reactivated.");
