@@ -41,20 +41,22 @@ type RestMealProfileInput = {
 const restEndpoint =
   process.env.NEXT_PUBLIC_REST_ENDPOINT ?? "http://localhost:8000/api";
 
-let cachedToken: string | null | undefined;
-
 export function setAuthToken(token: string | null) {
-  cachedToken = token;
+  if (typeof window === "undefined") {
+    return;
+  }
+  if (token) {
+    window.localStorage.setItem("token", token);
+  } else {
+    window.localStorage.removeItem("token");
+  }
 }
 
 function getAuthToken(): string | null {
   if (typeof window === "undefined") {
     return null;
   }
-  if (cachedToken === undefined) {
-    cachedToken = window.localStorage.getItem("token");
-  }
-  return cachedToken;
+  return window.localStorage.getItem("token");
 }
 
 async function restRequest<T>(
@@ -80,6 +82,9 @@ async function restRequest<T>(
   const payload = hasJson ? await response.json() : null;
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      setAuthToken(null);
+    }
     const detail =
       payload && typeof payload === "object" && "detail" in payload
         ? (payload as { detail?: unknown }).detail
