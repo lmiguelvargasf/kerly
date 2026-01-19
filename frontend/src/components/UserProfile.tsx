@@ -1,27 +1,86 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 
 type UnitWeight = "lbs" | "kg";
 type UnitHeight = "ft" | "cm";
 type ActivityLevel = "sedentary" | "light" | "moderate" | "high";
+type SubmissionNotification = {
+  type: "success" | "error";
+  message: string;
+};
 
-export const UserProfile: React.FC = () => {
-  const [weight, setWeight] = useState<string>("");
-  const [weightUnit, setWeightUnit] = useState<UnitWeight>("lbs");
-  const [height, setHeight] = useState<string>("");
-  const [heightInches, setHeightInches] = useState<string>("");
-  const [heightUnit, setHeightUnit] = useState<UnitHeight>("ft");
-  const [activityLevel, setActivityLevel] = useState<ActivityLevel>("moderate");
+type UserProfilePayload = {
+  weight: number;
+  weightUnit: UnitWeight;
+  height: number;
+  heightUnit: UnitHeight;
+  activityLevel: ActivityLevel;
+};
+
+type UserProfileResponse = {
+  message: string;
+};
+
+type UserProfileFormState = {
+  weight: string;
+  weightUnit: UnitWeight;
+  height: string;
+  heightInches: string;
+  heightUnit: UnitHeight;
+  activityLevel: ActivityLevel;
+};
+
+type UserProfileFormAction =
+  | { type: "setWeight"; value: string }
+  | { type: "setWeightUnit"; value: UnitWeight }
+  | { type: "setHeight"; value: string }
+  | { type: "setHeightInches"; value: string }
+  | { type: "setHeightUnit"; value: UnitHeight }
+  | { type: "setActivityLevel"; value: ActivityLevel };
+
+const initialFormState: UserProfileFormState = {
+  weight: "",
+  weightUnit: "lbs",
+  height: "",
+  heightInches: "",
+  heightUnit: "ft",
+  activityLevel: "moderate",
+};
+
+const userProfileFormReducer = (
+  state: UserProfileFormState,
+  action: UserProfileFormAction,
+): UserProfileFormState => {
+  switch (action.type) {
+    case "setWeight":
+      return { ...state, weight: action.value };
+    case "setWeightUnit":
+      return { ...state, weightUnit: action.value };
+    case "setHeight":
+      return { ...state, height: action.value };
+    case "setHeightInches":
+      return { ...state, heightInches: action.value };
+    case "setHeightUnit":
+      return {
+        ...state,
+        heightUnit: action.value,
+        heightInches: action.value === "cm" ? "" : state.heightInches,
+      };
+    case "setActivityLevel":
+      return { ...state, activityLevel: action.value };
+    default:
+      return state;
+  }
+};
+
+const useUserProfileSubmission = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [notification, setNotification] = useState<{
-    type: "success" | "error";
-    message: string;
-  } | null>(null);
+  const [notification, setNotification] =
+    useState<SubmissionNotification | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitProfile = async (payload: UserProfilePayload) => {
     setIsLoading(true);
     setNotification(null);
 
@@ -35,14 +94,11 @@ export const UserProfile: React.FC = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          weight: parseFloat(weight),
-          weight_unit: weightUnit,
-          height:
-            heightUnit === "ft"
-              ? parseFloat(height || "0") + parseFloat(heightInches || "0") / 12
-              : parseFloat(height || "0"),
-          height_unit: heightUnit,
-          activity_level: activityLevel,
+          weight: payload.weight,
+          weight_unit: payload.weightUnit,
+          height: payload.height,
+          height_unit: payload.heightUnit,
+          activity_level: payload.activityLevel,
         }),
       });
 
@@ -50,9 +106,8 @@ export const UserProfile: React.FC = () => {
         throw new Error("Failed to submit data");
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as UserProfileResponse;
       setNotification({ type: "success", message: data.message });
-      // Reset form or keep values? Let's keep them so user sees what they sent.
     } catch (err) {
       console.error(err);
       setNotification({
@@ -64,10 +119,79 @@ export const UserProfile: React.FC = () => {
     }
   };
 
+  return { isLoading, notification, submitProfile } as const;
+};
+
+const useUserProfileForm = () => {
+  const [state, dispatch] = useReducer(
+    userProfileFormReducer,
+    initialFormState,
+  );
+
+  const buildPayload = (): UserProfilePayload => {
+    const parsedHeight =
+      state.heightUnit === "ft"
+        ? parseFloat(state.height || "0") +
+          parseFloat(state.heightInches || "0") / 12
+        : parseFloat(state.height || "0");
+
+    return {
+      weight: parseFloat(state.weight),
+      weightUnit: state.weightUnit,
+      height: parsedHeight,
+      heightUnit: state.heightUnit,
+      activityLevel: state.activityLevel,
+    };
+  };
+
+  return {
+    weight: state.weight,
+    setWeight: (value: string) => dispatch({ type: "setWeight", value }),
+    weightUnit: state.weightUnit,
+    setWeightUnit: (value: UnitWeight) =>
+      dispatch({ type: "setWeightUnit", value }),
+    height: state.height,
+    setHeight: (value: string) => dispatch({ type: "setHeight", value }),
+    heightInches: state.heightInches,
+    setHeightInches: (value: string) =>
+      dispatch({ type: "setHeightInches", value }),
+    heightUnit: state.heightUnit,
+    setHeightUnit: (value: UnitHeight) =>
+      dispatch({ type: "setHeightUnit", value }),
+    activityLevel: state.activityLevel,
+    setActivityLevel: (value: ActivityLevel) =>
+      dispatch({ type: "setActivityLevel", value }),
+    buildPayload,
+  } as const;
+};
+
+export const UserProfile: React.FC = () => {
+  const {
+    weight,
+    setWeight,
+    weightUnit,
+    setWeightUnit,
+    height,
+    setHeight,
+    heightInches,
+    setHeightInches,
+    heightUnit,
+    setHeightUnit,
+    activityLevel,
+    setActivityLevel,
+    buildPayload,
+  } = useUserProfileForm();
+  const { isLoading, notification, submitProfile } = useUserProfileSubmission();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitProfile(buildPayload());
+  };
+
   return (
     <div className="p-6 max-w-md mx-auto bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 transition-all duration-300 hover:shadow-zinc-500/10">
       <div className="flex flex-col gap-6">
-        <h2 className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent text-center">
+        <h2 className="text-2xl font-bold bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent text-center">
           Let's Get Started
         </h2>
 
@@ -214,7 +338,7 @@ export const UserProfile: React.FC = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-500/30 transition-all duration-200 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full py-4 bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-500/30 transition-all duration-200 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
           >
             {isLoading ? "Saving..." : "Save Profile"}
           </button>
