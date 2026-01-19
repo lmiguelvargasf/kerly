@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { z } from "zod";
-
+import { useLocation } from "@/hooks/useLocation";
 import { restCreateMealProfile } from "@/lib/restClient";
 
 const WEIGHT_UNITS = ["lbs", "kg"] as const;
@@ -28,6 +28,18 @@ const ACTIVITY_LEVEL_OPTIONS = [
   },
 ] as const;
 
+const ACTIVITY_CHEVRON_ICON = (
+  <svg
+    className="h-4 w-4 fill-current"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 20 20"
+    aria-hidden="true"
+  >
+    <title>Chevron</title>
+    <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
+  </svg>
+);
+
 type UnitWeight = (typeof WEIGHT_UNITS)[number];
 type UnitHeight = (typeof HEIGHT_UNITS)[number];
 type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
@@ -43,6 +55,8 @@ type MealProfileInput = {
   height: number;
   heightUnit: UnitHeight;
   activityLevel: ActivityLevel;
+  latitude: number;
+  longitude: number;
 };
 
 const mealProfileSchema = z.object({
@@ -79,7 +93,7 @@ const useMealProfileSubmit = () => {
     setNotification(null);
 
     try {
-      const data = await restCreateMealProfile(parsedPayload.data);
+      const data = await restCreateMealProfile(payload);
       setNotification({ type: "success", message: data.message });
     } catch (error) {
       const fallbackMessage =
@@ -113,7 +127,10 @@ const useMealProfileForm = () => {
     }
   };
 
-  const buildMealProfile = (): MealProfileInput => {
+  const buildMealProfile = (
+    latitude: number,
+    longitude: number,
+  ): MealProfileInput => {
     const parsedHeight =
       heightUnit === "ft"
         ? parseFloat(height || "0") + parseFloat(heightInches || "0") / 12
@@ -125,6 +142,8 @@ const useMealProfileForm = () => {
       height: parsedHeight,
       heightUnit,
       activityLevel,
+      latitude,
+      longitude,
     };
   };
 
@@ -162,13 +181,22 @@ export function MealProfileForm() {
     buildMealProfile,
   } = useMealProfileForm();
   const { isLoading, notification, submitProfile } = useMealProfileSubmit();
+  const {
+    latitude,
+    longitude,
+    error: locationError,
+    loading: locationLoading,
+  } = useLocation();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await submitProfile(buildMealProfile());
+    if (latitude === null || longitude === null) return;
+    await submitProfile(buildMealProfile(latitude, longitude));
   };
 
   const isImperialHeight = heightUnit === "ft";
+  const isSubmitDisabled =
+    isLoading || locationLoading || latitude === null || longitude === null;
 
   return (
     <div className="p-6 max-w-md mx-auto bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 transition-all duration-300 hover:shadow-zinc-500/10">
@@ -295,27 +323,33 @@ export function MealProfileForm() {
                 ))}
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-500">
-                <svg
-                  className="h-4 w-4 fill-current"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                  aria-hidden="true"
-                >
-                  <title>Chevron</title>
-                  <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
-                </svg>
+                {ACTIVITY_CHEVRON_ICON}
               </div>
             </div>
           </div>
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isSubmitDisabled}
             className="w-full py-4 bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold rounded-2xl shadow-lg shadow-emerald-500/30 transition-all duration-200 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Saving..." : "Save Profile"}
+            {isLoading
+              ? "Saving..."
+              : locationLoading
+                ? "Acquiring Location..."
+                : "Save Profile"}
           </button>
         </form>
+
+        {locationError ? (
+          <div
+            className="p-4 rounded-2xl text-sm font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-in fade-in slide-in-from-bottom-2"
+            role="alert"
+            aria-live="assertive"
+          >
+            {locationError}
+          </div>
+        ) : null}
 
         {notification ? (
           <div

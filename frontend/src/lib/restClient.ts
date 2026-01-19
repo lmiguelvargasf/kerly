@@ -34,10 +34,30 @@ type RestMealProfileInput = {
   height: number;
   heightUnit: "ft" | "cm";
   activityLevel: "sedentary" | "light" | "moderate" | "high";
+  latitude: number;
+  longitude: number;
 };
 
 const restEndpoint =
   process.env.NEXT_PUBLIC_REST_ENDPOINT ?? "http://localhost:8000/api";
+
+export function setAuthToken(token: string | null) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  if (token) {
+    window.localStorage.setItem("token", token);
+  } else {
+    window.localStorage.removeItem("token");
+  }
+}
+
+function getAuthToken(): string | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  return window.localStorage.getItem("token");
+}
 
 async function restRequest<T>(
   path: string,
@@ -47,7 +67,7 @@ async function restRequest<T>(
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const token = localStorage.getItem("token");
+  const token = getAuthToken();
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -62,6 +82,9 @@ async function restRequest<T>(
   const payload = hasJson ? await response.json() : null;
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      setAuthToken(null);
+    }
     const detail =
       payload && typeof payload === "object" && "detail" in payload
         ? (payload as { detail?: unknown }).detail
@@ -157,6 +180,8 @@ export async function restCreateMealProfile(
       height: input.height,
       height_unit: input.heightUnit,
       activity_level: input.activityLevel,
+      latitude: input.latitude,
+      longitude: input.longitude,
     }),
   });
 }
