@@ -91,7 +91,9 @@ const subscribe = (listener: () => void) => {
   return () => {
     subscribers.delete(listener);
     if (subscribers.size === 0 && watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
+      if (typeof navigator !== "undefined" && "geolocation" in navigator) {
+        navigator.geolocation.clearWatch(watchId);
+      }
       watchId = null;
     }
   };
