@@ -62,7 +62,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-gradient-to-br from-emerald-500/20 via-slate-900/60 to-slate-950/60 p-8">
+        <section className="rounded-2xl border border-white/10 bg-linear-to-br from-emerald-500/20 via-slate-900/60 to-slate-950/60 p-8">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-center">
             <div className="space-y-3">
               <p className="text-sm font-semibold uppercase tracking-[0.25em] text-emerald-200">
