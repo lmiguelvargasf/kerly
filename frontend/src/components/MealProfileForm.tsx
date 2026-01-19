@@ -46,9 +46,15 @@ type MealProfilePayload = {
 };
 
 const mealProfilePayloadSchema = z.object({
-  weight: z.number().finite().positive("Weight must be greater than 0."),
+  weight: z
+    .number()
+    .positive("Weight must be greater than 0.")
+    .refine(Number.isFinite, "Weight must be a valid number."),
   weightUnit: z.enum(WEIGHT_UNITS),
-  height: z.number().finite().positive("Height must be greater than 0."),
+  height: z
+    .number()
+    .positive("Height must be greater than 0.")
+    .refine(Number.isFinite, "Height must be a valid number."),
   heightUnit: z.enum(HEIGHT_UNITS),
   activityLevel: z.enum(ACTIVITY_LEVELS),
 });
