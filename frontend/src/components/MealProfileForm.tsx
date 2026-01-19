@@ -32,12 +32,12 @@ type UnitWeight = (typeof WEIGHT_UNITS)[number];
 type UnitHeight = (typeof HEIGHT_UNITS)[number];
 type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 
-type SubmissionNotification = {
+type SubmissionStatus = {
   type: "success" | "error";
   message: string;
 };
 
-type MealProfilePayload = {
+type MealProfileInput = {
   weight: number;
   weightUnit: UnitWeight;
   height: number;
@@ -45,7 +45,7 @@ type MealProfilePayload = {
   activityLevel: ActivityLevel;
 };
 
-const mealProfilePayloadSchema = z.object({
+const mealProfileSchema = z.object({
   weight: z
     .number()
     .positive("Weight must be greater than 0.")
@@ -59,13 +59,14 @@ const mealProfilePayloadSchema = z.object({
   activityLevel: z.enum(ACTIVITY_LEVELS),
 });
 
-const useMealProfileSubmission = () => {
+const useMealProfileSubmit = () => {
   const [isLoading, setIsLoading] = useState(false);
-  const [notification, setNotification] =
-    useState<SubmissionNotification | null>(null);
+  const [notification, setNotification] = useState<SubmissionStatus | null>(
+    null,
+  );
 
-  const submitProfile = async (payload: MealProfilePayload) => {
-    const parsedPayload = mealProfilePayloadSchema.safeParse(payload);
+  const submitProfile = async (payload: MealProfileInput) => {
+    const parsedPayload = mealProfileSchema.safeParse(payload);
     if (!parsedPayload.success) {
       const errorMessage =
         parsedPayload.error.issues[0]?.message ??
@@ -112,7 +113,7 @@ const useMealProfileForm = () => {
     }
   };
 
-  const buildPayload = (): MealProfilePayload => {
+  const buildMealProfile = (): MealProfileInput => {
     const parsedHeight =
       heightUnit === "ft"
         ? parseFloat(height || "0") + parseFloat(heightInches || "0") / 12
@@ -140,7 +141,7 @@ const useMealProfileForm = () => {
     setHeightUnit: setHeightUnitSafe,
     activityLevel,
     setActivityLevel,
-    buildPayload,
+    buildMealProfile,
   } as const;
 };
 
@@ -158,13 +159,13 @@ export function MealProfileForm() {
     setHeightUnit,
     activityLevel,
     setActivityLevel,
-    buildPayload,
+    buildMealProfile,
   } = useMealProfileForm();
-  const { isLoading, notification, submitProfile } = useMealProfileSubmission();
+  const { isLoading, notification, submitProfile } = useMealProfileSubmit();
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await submitProfile(buildPayload());
+    await submitProfile(buildMealProfile());
   };
 
   const isImperialHeight = heightUnit === "ft";
