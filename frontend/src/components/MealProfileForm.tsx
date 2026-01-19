@@ -71,8 +71,6 @@ const mealProfileSchema = z.object({
     .refine(Number.isFinite, "Height must be a valid number."),
   heightUnit: z.enum(HEIGHT_UNITS),
   activityLevel: z.enum(ACTIVITY_LEVELS),
-  latitude: z.number(),
-  longitude: z.number(),
 });
 
 const useMealProfileSubmit = () => {
@@ -95,7 +93,7 @@ const useMealProfileSubmit = () => {
     setNotification(null);
 
     try {
-      const data = await restCreateMealProfile(parsedPayload.data);
+      const data = await restCreateMealProfile(payload);
       setNotification({ type: "success", message: data.message });
     } catch (error) {
       const fallbackMessage =
@@ -344,7 +342,11 @@ export function MealProfileForm() {
         </form>
 
         {locationError ? (
-          <div className="p-4 rounded-2xl text-sm font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-in fade-in slide-in-from-bottom-2">
+          <div
+            className="p-4 rounded-2xl text-sm font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800 animate-in fade-in slide-in-from-bottom-2"
+            role="alert"
+            aria-live="assertive"
+          >
             {locationError}
           </div>
         ) : null}
