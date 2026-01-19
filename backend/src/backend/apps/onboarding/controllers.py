@@ -20,9 +20,9 @@ class OnboardingResponse:
 
 
 class OnboardingController(Controller):
-    path = "/api/onboarding"
+    path = "/api/meals"
 
-    @post(path="/submit", status_code=HTTP_200_OK)
+    @post(path="", status_code=HTTP_200_OK)
     async def submit_health_data(self, data: UserHealthData) -> dict[str, str]:
         # Here we would typically save to the database.
         # For now, we just acknowledge receipt as requested.

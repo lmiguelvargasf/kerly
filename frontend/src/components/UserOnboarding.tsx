@@ -29,7 +29,7 @@ export const UserOnboarding: React.FC = () => {
       // Hardcoded to localhost:8000 to ensure it works without restarting the frontend server
       const baseUrl = "http://localhost:8000/api";
       const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-      const response = await fetch(`${cleanBaseUrl}/onboarding/submit`, {
+      const response = await fetch(`${cleanBaseUrl}/meals`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
