@@ -1,18 +1,43 @@
 "use client";
 
-import type React from "react";
-import { useReducer, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { z } from "zod";
 
-type UnitWeight = "lbs" | "kg";
-type UnitHeight = "ft" | "cm";
-type ActivityLevel = "sedentary" | "light" | "moderate" | "high";
+import { restCreateMealProfile } from "@/lib/restClient";
+
+const WEIGHT_UNITS = ["lbs", "kg"] as const;
+const HEIGHT_UNITS = ["ft", "cm"] as const;
+const ACTIVITY_LEVELS = ["sedentary", "light", "moderate", "high"] as const;
+const ACTIVITY_LEVEL_OPTIONS = [
+  {
+    value: "sedentary",
+    label: "Sedentary (little or no exercise)",
+  },
+  {
+    value: "light",
+    label: "Light (exercise 1-3 days/week)",
+  },
+  {
+    value: "moderate",
+    label: "Moderate (exercise 4-5 days/week)",
+  },
+  {
+    value: "high",
+    label: "High (exercise 6-7 days/week)",
+  },
+] as const;
+
+type UnitWeight = (typeof WEIGHT_UNITS)[number];
+type UnitHeight = (typeof HEIGHT_UNITS)[number];
+type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
+
 type SubmissionNotification = {
   type: "success" | "error";
   message: string;
 };
 
-type UserProfilePayload = {
+type MealProfilePayload = {
   weight: number;
   weightUnit: UnitWeight;
   height: number;
@@ -20,77 +45,21 @@ type UserProfilePayload = {
   activityLevel: ActivityLevel;
 };
 
-type UserProfileResponse = {
-  message: string;
-};
-
-const userProfilePayloadSchema = z.object({
+const mealProfilePayloadSchema = z.object({
   weight: z.number().finite().positive("Weight must be greater than 0."),
-  weightUnit: z.enum(["lbs", "kg"]),
+  weightUnit: z.enum(WEIGHT_UNITS),
   height: z.number().finite().positive("Height must be greater than 0."),
-  heightUnit: z.enum(["ft", "cm"]),
-  activityLevel: z.enum(["sedentary", "light", "moderate", "high"]),
+  heightUnit: z.enum(HEIGHT_UNITS),
+  activityLevel: z.enum(ACTIVITY_LEVELS),
 });
 
-type UserProfileFormState = {
-  weight: string;
-  weightUnit: UnitWeight;
-  height: string;
-  heightInches: string;
-  heightUnit: UnitHeight;
-  activityLevel: ActivityLevel;
-};
-
-type UserProfileFormAction =
-  | { type: "setWeight"; value: string }
-  | { type: "setWeightUnit"; value: UnitWeight }
-  | { type: "setHeight"; value: string }
-  | { type: "setHeightInches"; value: string }
-  | { type: "setHeightUnit"; value: UnitHeight }
-  | { type: "setActivityLevel"; value: ActivityLevel };
-
-const initialFormState: UserProfileFormState = {
-  weight: "",
-  weightUnit: "lbs",
-  height: "",
-  heightInches: "",
-  heightUnit: "ft",
-  activityLevel: "moderate",
-};
-
-const userProfileFormReducer = (
-  state: UserProfileFormState,
-  action: UserProfileFormAction,
-): UserProfileFormState => {
-  switch (action.type) {
-    case "setWeight":
-      return { ...state, weight: action.value };
-    case "setWeightUnit":
-      return { ...state, weightUnit: action.value };
-    case "setHeight":
-      return { ...state, height: action.value };
-    case "setHeightInches":
-      return { ...state, heightInches: action.value };
-    case "setHeightUnit":
-      return {
-        ...state,
-        heightUnit: action.value,
-        heightInches: action.value === "cm" ? "" : state.heightInches,
-      };
-    case "setActivityLevel":
-      return { ...state, activityLevel: action.value };
-    default:
-      return state;
-  }
-};
-
-const useUserProfileSubmission = () => {
+const useMealProfileSubmission = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [notification, setNotification] =
     useState<SubmissionNotification | null>(null);
 
-  const submitProfile = async (payload: UserProfilePayload) => {
-    const parsedPayload = userProfilePayloadSchema.safeParse(payload);
+  const submitProfile = async (payload: MealProfilePayload) => {
+    const parsedPayload = mealProfilePayloadSchema.safeParse(payload);
     if (!parsedPayload.success) {
       const errorMessage =
         parsedPayload.error.issues[0]?.message ??
@@ -103,34 +72,16 @@ const useUserProfileSubmission = () => {
     setNotification(null);
 
     try {
-      // Hardcoded to localhost:8000 to ensure it works without restarting the frontend server
-      const baseUrl = "http://localhost:8000/api";
-      const cleanBaseUrl = baseUrl.replace(/\/$/, "");
-      const response = await fetch(`${cleanBaseUrl}/meals`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          weight: parsedPayload.data.weight,
-          weight_unit: parsedPayload.data.weightUnit,
-          height: parsedPayload.data.height,
-          height_unit: parsedPayload.data.heightUnit,
-          activity_level: parsedPayload.data.activityLevel,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to submit data");
-      }
-
-      const data = (await response.json()) as UserProfileResponse;
+      const data = await restCreateMealProfile(parsedPayload.data);
       setNotification({ type: "success", message: data.message });
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      const fallbackMessage =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.";
       setNotification({
         type: "error",
-        message: "Something went wrong. Please try again.",
+        message: fallbackMessage,
       });
     } finally {
       setIsLoading(false);
@@ -140,50 +91,54 @@ const useUserProfileSubmission = () => {
   return { isLoading, notification, submitProfile } as const;
 };
 
-const useUserProfileForm = () => {
-  const [state, dispatch] = useReducer(
-    userProfileFormReducer,
-    initialFormState,
-  );
+const useMealProfileForm = () => {
+  const [weight, setWeight] = useState("");
+  const [weightUnit, setWeightUnit] = useState<UnitWeight>("lbs");
+  const [height, setHeight] = useState("");
+  const [heightInches, setHeightInches] = useState("");
+  const [heightUnit, setHeightUnit] = useState<UnitHeight>("ft");
+  const [activityLevel, setActivityLevel] = useState<ActivityLevel>("moderate");
 
-  const buildPayload = (): UserProfilePayload => {
+  const setHeightUnitSafe = (unit: UnitHeight) => {
+    setHeightUnit(unit);
+    if (unit === "cm") {
+      setHeightInches("");
+    }
+  };
+
+  const buildPayload = (): MealProfilePayload => {
     const parsedHeight =
-      state.heightUnit === "ft"
-        ? parseFloat(state.height || "0") +
-          parseFloat(state.heightInches || "0") / 12
-        : parseFloat(state.height || "0");
+      heightUnit === "ft"
+        ? parseFloat(height || "0") + parseFloat(heightInches || "0") / 12
+        : parseFloat(height || "0");
 
     return {
-      weight: parseFloat(state.weight),
-      weightUnit: state.weightUnit,
+      weight: parseFloat(weight || "0"),
+      weightUnit,
       height: parsedHeight,
-      heightUnit: state.heightUnit,
-      activityLevel: state.activityLevel,
+      heightUnit,
+      activityLevel,
     };
   };
 
   return {
-    weight: state.weight,
-    setWeight: (value: string) => dispatch({ type: "setWeight", value }),
-    weightUnit: state.weightUnit,
-    setWeightUnit: (value: UnitWeight) =>
-      dispatch({ type: "setWeightUnit", value }),
-    height: state.height,
-    setHeight: (value: string) => dispatch({ type: "setHeight", value }),
-    heightInches: state.heightInches,
-    setHeightInches: (value: string) =>
-      dispatch({ type: "setHeightInches", value }),
-    heightUnit: state.heightUnit,
-    setHeightUnit: (value: UnitHeight) =>
-      dispatch({ type: "setHeightUnit", value }),
-    activityLevel: state.activityLevel,
-    setActivityLevel: (value: ActivityLevel) =>
-      dispatch({ type: "setActivityLevel", value }),
+    weight,
+    setWeight,
+    weightUnit,
+    setWeightUnit,
+    height,
+    setHeight,
+    heightInches,
+    setHeightInches,
+    heightUnit,
+    setHeightUnit: setHeightUnitSafe,
+    activityLevel,
+    setActivityLevel,
     buildPayload,
   } as const;
 };
 
-export const UserProfile: React.FC = () => {
+export function MealProfileForm() {
   const {
     weight,
     setWeight,
@@ -198,23 +153,24 @@ export const UserProfile: React.FC = () => {
     activityLevel,
     setActivityLevel,
     buildPayload,
-  } = useUserProfileForm();
-  const { isLoading, notification, submitProfile } = useUserProfileSubmission();
+  } = useMealProfileForm();
+  const { isLoading, notification, submitProfile } = useMealProfileSubmission();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     await submitProfile(buildPayload());
   };
+
+  const isImperialHeight = heightUnit === "ft";
 
   return (
     <div className="p-6 max-w-md mx-auto bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 transition-all duration-300 hover:shadow-zinc-500/10">
       <div className="flex flex-col gap-6">
         <h2 className="text-2xl font-bold bg-linear-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent text-center">
-          Let's Get Started
+          Let&#39;s personalize your next meal
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Weight Section */}
           <div className="space-y-2">
             <label
               htmlFor="weight"
@@ -227,13 +183,13 @@ export const UserProfile: React.FC = () => {
                 id="weight"
                 type="number"
                 value={weight}
-                onChange={(e) => setWeight(e.target.value)}
+                onChange={(event) => setWeight(event.target.value)}
                 placeholder="0"
                 required
                 className="flex-1 bg-transparent border-none focus:ring-0 px-4 py-2 text-zinc-900 dark:text-white placeholder-zinc-400"
               />
               <div className="flex gap-1 p-1">
-                {(["lbs", "kg"] as UnitWeight[]).map((unit) => (
+                {WEIGHT_UNITS.map((unit) => (
                   <button
                     key={unit}
                     type="button"
@@ -251,7 +207,6 @@ export const UserProfile: React.FC = () => {
             </div>
           </div>
 
-          {/* Height Section */}
           <div className="space-y-2">
             <label
               htmlFor="height"
@@ -265,12 +220,12 @@ export const UserProfile: React.FC = () => {
                   id="height"
                   type="number"
                   value={height}
-                  onChange={(e) => setHeight(e.target.value)}
-                  placeholder={heightUnit === "ft" ? "ft" : "cm"}
+                  onChange={(event) => setHeight(event.target.value)}
+                  placeholder={isImperialHeight ? "ft" : "cm"}
                   required
                   className="w-full bg-transparent border-none focus:ring-0 px-4 py-2 text-zinc-900 dark:text-white placeholder-zinc-400"
                 />
-                {heightUnit === "ft" && (
+                {isImperialHeight ? (
                   <>
                     <span className="text-zinc-400 font-medium select-none">
                       '
@@ -279,7 +234,7 @@ export const UserProfile: React.FC = () => {
                       id="heightInches"
                       type="number"
                       value={heightInches}
-                      onChange={(e) => setHeightInches(e.target.value)}
+                      onChange={(event) => setHeightInches(event.target.value)}
                       placeholder="in"
                       min="0"
                       max="11"
@@ -289,17 +244,14 @@ export const UserProfile: React.FC = () => {
                       "
                     </span>
                   </>
-                )}
+                ) : null}
               </div>
               <div className="flex gap-1 p-1">
-                {(["ft", "cm"] as UnitHeight[]).map((unit) => (
+                {HEIGHT_UNITS.map((unit) => (
                   <button
                     key={unit}
                     type="button"
-                    onClick={() => {
-                      setHeightUnit(unit);
-                      if (unit === "cm") setHeightInches("");
-                    }}
+                    onClick={() => setHeightUnit(unit)}
                     className={`px-3 py-1 text-xs font-semibold rounded-xl transition-all ${
                       heightUnit === unit
                         ? "bg-white dark:bg-zinc-700 text-emerald-600 shadow-sm"
@@ -313,7 +265,6 @@ export const UserProfile: React.FC = () => {
             </div>
           </div>
 
-          {/* Activity Level Section */}
           <div className="space-y-2">
             <label
               htmlFor="activityLevel"
@@ -325,19 +276,16 @@ export const UserProfile: React.FC = () => {
               <select
                 id="activityLevel"
                 value={activityLevel}
-                onChange={(e) =>
-                  setActivityLevel(e.target.value as ActivityLevel)
+                onChange={(event) =>
+                  setActivityLevel(event.target.value as ActivityLevel)
                 }
                 className="w-full appearance-none rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-700 px-4 py-3 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all cursor-pointer"
               >
-                <option value="sedentary">
-                  Sedentary (little or no exercise)
-                </option>
-                <option value="light">Light (exercise 1-3 days/week)</option>
-                <option value="moderate">
-                  Moderate (exercise 4-5 days/week)
-                </option>
-                <option value="high">High (exercise 6-7 days/week)</option>
+                {ACTIVITY_LEVEL_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-500">
                 <svg
@@ -362,7 +310,7 @@ export const UserProfile: React.FC = () => {
           </button>
         </form>
 
-        {notification && (
+        {notification ? (
           <div
             className={`p-4 rounded-2xl text-sm font-medium animate-in fade-in slide-in-from-bottom-2 ${
               notification.type === "success"
@@ -372,8 +320,8 @@ export const UserProfile: React.FC = () => {
           >
             {notification.message}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
-};
+}

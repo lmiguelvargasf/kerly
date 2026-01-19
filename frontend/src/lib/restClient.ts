@@ -24,6 +24,18 @@ type RestCursorPage<T> = {
   };
 };
 
+type RestMealProfileResponse = {
+  message: string;
+};
+
+type RestMealProfileInput = {
+  weight: number;
+  weightUnit: "lbs" | "kg";
+  height: number;
+  heightUnit: "ft" | "cm";
+  activityLevel: "sedentary" | "light" | "moderate" | "high";
+};
+
 const restEndpoint =
   process.env.NEXT_PUBLIC_REST_ENDPOINT ?? "http://localhost:8000/api";
 
@@ -132,4 +144,19 @@ export async function restGetUsersPage(params: {
   }
   const suffix = searchParams.toString();
   return restRequest(`/users${suffix ? `?${suffix}` : ""}`);
+}
+
+export async function restCreateMealProfile(
+  input: RestMealProfileInput,
+): Promise<RestMealProfileResponse> {
+  return restRequest("/meals", {
+    method: "POST",
+    body: JSON.stringify({
+      weight: input.weight,
+      weight_unit: input.weightUnit,
+      height: input.height,
+      height_unit: input.heightUnit,
+      activity_level: input.activityLevel,
+    }),
+  });
 }

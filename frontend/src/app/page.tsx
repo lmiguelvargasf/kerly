@@ -1,4 +1,4 @@
-import { UserProfile } from "@/components/UserProfile";
+import { MealProfileForm } from "@/components/MealProfileForm";
 
 export default function Home() {
   return (
@@ -58,7 +58,7 @@ export default function Home() {
 
         <section className="flex flex-col lg:flex-row justify-center gap-8 items-start">
           <div className="w-full flex justify-center">
-            <UserProfile />
+            <MealProfileForm />
           </div>
         </section>
 
