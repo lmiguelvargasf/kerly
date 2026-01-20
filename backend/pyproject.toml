@@ -18,6 +18,7 @@ dependencies = [
   "starlette-admin>=0.16.0",
   "celery[redis]>=5.3.6",
   "flower>=2.0.1",
+  "httpx>=0.28.1",
 ]
 
 [build-system]
