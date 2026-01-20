@@ -17,4 +17,3 @@ Constraints:
 Output:
 
 - List files changed.
-- Include any Taskfile commands used.
