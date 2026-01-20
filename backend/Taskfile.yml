@@ -33,6 +33,11 @@ tasks:
     cmds:
       - uv run litestar --app backend.application:create_app database make-migrations --autogenerate -m "{{.CLI_ARGS}}"
 
+  revert-migration:
+    desc: Revert the latest migration
+    cmds:
+      - uv run litestar --app backend.application:create_app database downgrade -1 --no-prompt
+
   dev:
     desc: Run dev server
     deps: [migrate]
