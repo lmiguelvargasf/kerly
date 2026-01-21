@@ -29,62 +29,45 @@ async def run_ingestion(
         service = VenueService(session)
         async with httpx.AsyncClient() as client:
             for latitude, longitude in points:
-                await _ingest_point(
-                    latitude,
-                    longitude,
-                    service,
-                    client,
-                    term=term,
-                )
+                offset = 0
+                while True:
+                    try:
+                        results = await search_yelp(
+                            latitude,
+                            longitude,
+                            BASE_RADIUS_M,
+                            term=term,
+                            offset=offset,
+                            client=client,
+                        )
+                    except ApiError as exc:
+                        logger.warning(
+                            "Yelp API call failed lat=%s lng=%s status=%s error=%s",
+                            latitude,
+                            longitude,
+                            exc.status_code,
+                            exc,
+                        )
+                        break
+                    except httpx.RequestError as exc:
+                        logger.warning(
+                            "Yelp API call failed lat=%s lng=%s error=%s",
+                            latitude,
+                            longitude,
+                            exc,
+                        )
+                        break
 
+                    if not results:
+                        break
+                    await _save_businesses(service, results)
 
-async def _ingest_point(
-    latitude: float,
-    longitude: float,
-    service: VenueService,
-    client: httpx.AsyncClient,
-    *,
-    term: str | None,
-) -> None:
-    offset = 0
-    while True:
-        try:
-            results = await search_yelp(
-                latitude,
-                longitude,
-                BASE_RADIUS_M,
-                term=term,
-                offset=offset,
-                client=client,
-            )
-        except ApiError as exc:
-            logger.warning(
-                "Yelp API call failed lat=%s lng=%s status=%s error=%s",
-                latitude,
-                longitude,
-                exc.status_code,
-                exc,
-            )
-            return
-        except httpx.RequestError as exc:
-            logger.warning(
-                "Yelp API call failed lat=%s lng=%s error=%s",
-                latitude,
-                longitude,
-                exc,
-            )
-            return
+                    if len(results) < PAGE_SIZE:
+                        break
 
-        if not results:
-            return
-        await _save_businesses(service, results)
-
-        if len(results) < PAGE_SIZE:
-            return
-
-        offset += len(results)
-        if offset >= MAX_RESULTS_CAP:
-            return
+                    offset += len(results)
+                    if offset >= MAX_RESULTS_CAP:
+                        break
 
 
 async def _save_businesses(
@@ -102,11 +85,8 @@ async def _save_businesses(
 
 
 def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any] | None:
-    business_id = business.get("id")
-    name = business.get("name")
-    if not business_id or not name:
-        return None
-
+    business_id = business["id"]
+    name = business["name"]
     coordinates = business.get("coordinates") or {}
     location = business.get("location") or {}
     attributes = business.get("attributes") or {}
