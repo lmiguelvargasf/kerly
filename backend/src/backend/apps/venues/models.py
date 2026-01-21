@@ -12,6 +12,7 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     name: Mapped[str] = mapped_column(String(255))
     image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     review_count: Mapped[int | None] = mapped_column(Integer, default=None)
     rating: Mapped[float | None] = mapped_column(Float, default=None)
     price: Mapped[str | None] = mapped_column(String(16), default=None)
