@@ -139,6 +139,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} create-admin-user -- {{.CLI_ARGS}}"
 
+  backend:yelp-ingestion:
+    desc: Run Yelp ingestion script
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} yelp-ingestion -- {{.CLI_ARGS}}"
+
   frontend:install:
     desc: Install frontend dependencies
     cmds:

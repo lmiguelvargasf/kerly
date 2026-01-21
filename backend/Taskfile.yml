@@ -90,6 +90,11 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.create_admin_user {{.CLI_ARGS}}
 
+  yelp-ingestion:
+    desc: Run Yelp ingestion script
+    cmds:
+      - uv run python -m backend.scripts.run_yelp_ingestion {{.CLI_ARGS}}
+
   worker:
     desc: Run Celery worker
     deps: [migrate]
