@@ -1,5 +1,4 @@
 import math
-from collections.abc import Iterable
 from dataclasses import dataclass
 
 
@@ -12,8 +11,8 @@ class NeighborhoodConfig:
 
 
 class UnknownNeighborhoodError(ValueError):
-    def __init__(self, neighborhood: str, choices: Iterable[str]) -> None:
-        choices_list = ", ".join(sorted(choices))
+    def __init__(self, neighborhood: str) -> None:
+        choices_list = ", ".join(sorted(NEIGHBORHOODS))
         message = (
             f"Unknown neighborhood '{neighborhood}'. Choose one of: {choices_list}."
         )
@@ -50,7 +49,7 @@ def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
     try:
         return NEIGHBORHOODS[neighborhood]
     except KeyError as exc:
-        raise UnknownNeighborhoodError(neighborhood, NEIGHBORHOODS) from exc
+        raise UnknownNeighborhoodError(neighborhood) from exc
 
 
 def build_search_points(neighborhood: str) -> tuple[tuple[float, float], ...]:
