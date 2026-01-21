@@ -90,6 +90,11 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} dev"
 
+  backend:ipython:
+    desc: Open backend IPython shell
+    cmds:
+      - "{{.BACKEND_TASK}} ipython"
+
   backend:lint:
     desc: Run backend lint
     cmds:
