@@ -78,6 +78,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} migrate:make -- {{.CLI_ARGS}}"
 
+  backend:revert-migration:
+    desc: Revert the latest backend migration
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} revert-migration"
+
   backend:dev:
     desc: Run backend
     deps: ["infra:up"]

@@ -32,6 +32,7 @@ applyTo: "backend/**/*, Taskfile.yml, compose.yaml"
    apply it.
 - Never generate migrations manually. Always generate migrations by running the
    Taskfile command `backend:migrate:make`.
+- To revert the latest migration, run `task backend:revert-migration`.
 - Prefer Taskfile workflows. If a required workflow is missing
    (e.g., “create a migration”), add a Task target rather than documenting
    multi-step manual commands as the official process.
