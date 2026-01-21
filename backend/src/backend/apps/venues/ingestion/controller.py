@@ -87,21 +87,14 @@ async def _save_businesses(
 def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any] | None:
     business_id = business["id"]
     name = business["name"]
-    coordinates = business.get("coordinates") or {}
-    location = business.get("location") or {}
-    attributes = business.get("attributes") or {}
-    hours = business.get("business_hours")
-    if hours is None:
-        hours = business.get("hours")
-    if not isinstance(hours, list):
-        hours = None
-
+    coordinates = business["coordinates"]
+    location = business["location"]
     return {
         "yelp_id": business_id,
         "name": name,
         "image_url": business.get("image_url"),
         "yelp_url": business.get("url"),
-        "menu_url": attributes.get("menu_url"),
+        "menu_url": business["attributes"]["menu_url"],
         "category": VenueCategory.restaurant,
         "review_count": business.get("review_count"),
         "rating": business.get("rating"),
@@ -116,5 +109,5 @@ def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any] | None:
         "zip_code": location.get("zip_code"),
         "state": location.get("state"),
         "country": location.get("country"),
-        "business_hours": hours,
+        "business_hours": business["business_hours"],
     }
