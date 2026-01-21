@@ -30,6 +30,9 @@ applyTo: "backend/**/*, Taskfile.yml, compose.yaml"
 - Do not manually change DB schema/state outside the migration workflow.
 - Any SQLAlchemy model/table change requires a migration and a note on how to
    apply it.
+- Never generate migrations manually. Always generate migrations by running the
+   Taskfile command `backend:migrate:make`.
+- To revert the latest migration, run `task backend:revert-migration`.
 - Prefer Taskfile workflows. If a required workflow is missing
    (e.g., “create a migration”), add a Task target rather than documenting
    multi-step manual commands as the official process.
