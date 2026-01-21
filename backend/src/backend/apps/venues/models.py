@@ -1,4 +1,4 @@
-from enum import StrEnum
+from enum import StrEnum, auto
 
 from advanced_alchemy.base import IdentityAuditBase
 from sqlalchemy import JSON, Float, Integer, String
@@ -9,12 +9,12 @@ from backend.apps.mixins import SoftDeleteMixin
 
 
 class VenueCategory(StrEnum):
-    restaurant = "restaurant"
-    cafe = "cafe"
-    coffee_shop = "coffee_shop"
-    bar = "bar"
-    bakery = "bakery"
-    fast_food = "fast_food"
+    restaurant = auto()
+    cafe = auto()
+    coffee_shop = auto()
+    bar = auto()
+    bakery = auto()
+    fast_food = auto()
 
 
 class VenueModel(SoftDeleteMixin, IdentityAuditBase):

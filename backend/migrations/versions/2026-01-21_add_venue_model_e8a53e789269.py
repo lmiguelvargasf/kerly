@@ -1,8 +1,8 @@
-"""'add venue model'
+"""'Add venue model'
 
-Revision ID: 3ded922c12da
+Revision ID: e8a53e789269
 Revises: 5c9d7140c62b
-Create Date: 2026-01-20 23:53:59.945286
+Create Date: 2026-01-21 00:17:21.076562
 
 """
 
@@ -54,7 +54,7 @@ sa.FernetBackend = FernetBackend
 sa.PGCryptoBackend = PGCryptoBackend
 
 # revision identifiers, used by Alembic.
-revision = "3ded922c12da"
+revision = "e8a53e789269"
 down_revision = "5c9d7140c62b"
 branch_labels = None
 depends_on = None
@@ -105,7 +105,6 @@ def schema_upgrades() -> None:
         name="venue_category",
         create_type=False,
     )
-
     op.create_table(
         "venue",
         sa.Column(
