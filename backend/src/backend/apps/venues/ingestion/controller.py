@@ -96,7 +96,7 @@ def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any]:
         "name": name,
         "image_url": business.get("image_url"),
         "yelp_url": business.get("url"),
-        "menu_url": business["attributes"]["menu_url"],
+        "menu_url": business["attributes"].get("menu_url", ""),
         "category": VenueCategory.restaurant,
         "review_count": business.get("review_count"),
         "rating": business.get("rating"),
