@@ -36,7 +36,7 @@ tasks:
   revert-migration:
     desc: Revert the latest migration
     cmds:
-      - uv run litestar --app backend.application:create_app database downgrade -1 --no-prompt
+      - uv run litestar --app backend.application:create_app database downgrade --no-prompt -- -1
 
   dev:
     desc: Run dev server
