@@ -4,7 +4,7 @@ from backend.apps.venues.ingestion.controller import run_ingestion
 
 
 async def main() -> None:
-    await run_ingestion()
+    await run_ingestion(term="restaurant")
 
 
 if __name__ == "__main__":

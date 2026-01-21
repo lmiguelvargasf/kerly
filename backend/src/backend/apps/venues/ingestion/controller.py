@@ -26,11 +26,13 @@ async def run_ingestion(
     term: str | None = None,
 ) -> None:
     points = build_search_points()
+    logger.info("Starting Yelp ingestion points={} term={}", len(points), term)
 
     async with alchemy_config.get_session() as session:
         service = VenueService(session)
         async with httpx.AsyncClient() as client:
             for latitude, longitude in points:
+                logger.info("Ingesting point lat={} lng={}", latitude, longitude)
                 offset = 0
                 while True:
                     await asyncio.sleep(REQUEST_DELAY_SECONDS)
@@ -45,7 +47,7 @@ async def run_ingestion(
                         )
                     except ApiError as exc:
                         logger.warning(
-                            "Yelp API call failed lat=%s lng=%s status=%s error=%s",
+                            "Yelp API call failed lat={} lng={} status={} error={}",
                             latitude,
                             longitude,
                             exc.status_code,
@@ -54,7 +56,7 @@ async def run_ingestion(
                         break
                     except httpx.RequestError as exc:
                         logger.warning(
-                            "Yelp API call failed lat=%s lng=%s error=%s",
+                            "Yelp API call failed lat={} lng={} error={}",
                             latitude,
                             longitude,
                             exc,
@@ -63,7 +65,17 @@ async def run_ingestion(
 
                     if not results:
                         break
-                    await _save_businesses(service, results)
+                    created, duplicates = await _save_businesses(service, results)
+                    logger.info(
+                        "Saved businesses lat={} lng={} offset={} "
+                        "returned={} created={} duplicates={}",
+                        latitude,
+                        longitude,
+                        offset,
+                        len(results),
+                        created,
+                        duplicates,
+                    )
 
                     if len(results) < PAGE_SIZE:
                         break
@@ -76,14 +88,19 @@ async def run_ingestion(
 async def _save_businesses(
     service: VenueService,
     businesses: Iterable[dict[str, Any]],
-) -> None:
+) -> tuple[int, int]:
+    created = 0
+    duplicates = 0
     for business in businesses:
         mapped = _map_business_to_values(business)
 
         try:
             await service.create(mapped, auto_commit=True)
+            created += 1
         except DuplicateKeyError:
-            continue
+            await service.repository.session.rollback()
+            duplicates += 1
+    return created, duplicates
 
 
 def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any]:
