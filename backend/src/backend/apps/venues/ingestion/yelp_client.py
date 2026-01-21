@@ -8,14 +8,14 @@ from .config import BASE_URL, PAGE_SIZE
 from .errors import ApiError
 
 
-def search_yelp(
+async def search_yelp(
     latitude: float,
     longitude: float,
     radius_m: int,
     *,
     term: str | None = None,
     offset: int = 0,
-    client: httpx.Client,
+    client: httpx.AsyncClient,
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
         "latitude": latitude,
@@ -32,7 +32,7 @@ def search_yelp(
         "Accept": "application/json",
     }
 
-    response = client.get(BASE_URL, params=params, headers=headers, timeout=30.0)
+    response = await client.get(BASE_URL, params=params, headers=headers, timeout=30.0)
 
     if response.is_error:
         raise ApiError(status_code=response.status_code)
