@@ -76,15 +76,14 @@ async def _save_businesses(
 ) -> None:
     for business in businesses:
         mapped = _map_business_to_values(business)
-        if mapped is None:
-            continue
+
         try:
             await service.create(mapped, auto_commit=True)
         except DuplicateKeyError:
             continue
 
 
-def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any] | None:
+def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any]:
     business_id = business["id"]
     name = business["name"]
     coordinates = business["coordinates"]
