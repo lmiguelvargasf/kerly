@@ -1,6 +1,7 @@
 .DS_Store
 .env
 .vscode/python.env
+backend/geo.json
 
 # generated rules
 .cursor/rules
