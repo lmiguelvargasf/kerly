@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Iterable
 from typing import Any
 
@@ -13,6 +14,7 @@ from .config import (
     BASE_RADIUS_M,
     MAX_RESULTS_CAP,
     PAGE_SIZE,
+    REQUEST_DELAY_SECONDS,
     build_search_points,
 )
 from .errors import ApiError
@@ -31,6 +33,7 @@ async def run_ingestion(
             for latitude, longitude in points:
                 offset = 0
                 while True:
+                    await asyncio.sleep(REQUEST_DELAY_SECONDS)
                     try:
                         results = await search_yelp(
                             latitude,
