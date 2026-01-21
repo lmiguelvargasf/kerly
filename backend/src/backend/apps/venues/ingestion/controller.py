@@ -24,9 +24,15 @@ from .yelp_client import search_yelp
 async def run_ingestion(
     *,
     term: str | None = None,
+    neighborhood: str,
 ) -> None:
-    points = build_search_points()
-    logger.info("Starting Yelp ingestion points={} term={}", len(points), term)
+    points = build_search_points(neighborhood=neighborhood)
+    logger.info(
+        "Starting Yelp ingestion neighborhood={} points={} term={}",
+        neighborhood,
+        len(points),
+        term,
+    )
 
     async with alchemy_config.get_session() as session:
         service = VenueService(session)
