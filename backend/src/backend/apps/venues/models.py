@@ -29,7 +29,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     state: Mapped[str | None] = mapped_column(String(32), default=None)
     country: Mapped[str | None] = mapped_column(String(2), default=None)
 
-    categories: Mapped[list[dict[str, str]] | None] = mapped_column(JSON, default=None)
     business_hours: Mapped[list[dict[str, object]] | None] = mapped_column(
         JSON, default=None
     )

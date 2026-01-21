@@ -8,14 +8,8 @@ class VenueAdminView(ModelView):
     name = "Venue"
     identity = "venue"
 
-    exclude_fields_from_list = (
-        "business_hours",
-        "categories",
-    )
-    exclude_fields_from_detail = (
-        "business_hours",
-        "categories",
-    )
+    exclude_fields_from_list = ("business_hours",)
+    exclude_fields_from_detail = ("business_hours",)
     exclude_fields_from_create = (
         "created_at",
         "deleted_at",
