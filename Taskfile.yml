@@ -145,6 +145,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} yelp-ingestion -- {{.CLI_ARGS}}"
 
+  backend:venues:geojson:
+    desc: Export venues to GeoJSON
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} venues:geojson -- {{.CLI_ARGS}}"
+
   frontend:install:
     desc: Install frontend dependencies
     cmds:
