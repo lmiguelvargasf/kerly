@@ -44,6 +44,11 @@ tasks:
     cmds:
       - uv run litestar --app backend.application:create_app run --reload
 
+  ipython:
+    desc: Open IPython shell
+    cmds:
+      - uv run ipython
+
   format:
     desc: Run ruff to format code
     cmds:
