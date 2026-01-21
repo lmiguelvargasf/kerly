@@ -1,0 +1,42 @@
+from typing import Any
+
+import httpx
+
+from backend.config.base import settings
+
+from .config import BASE_URL, PAGE_SIZE
+from .errors import ApiError
+
+
+def search_yelp(
+    latitude: float,
+    longitude: float,
+    radius_m: int,
+    *,
+    term: str | None = None,
+    offset: int = 0,
+    client: httpx.Client,
+) -> list[dict[str, Any]]:
+    params: dict[str, Any] = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "radius": radius_m,
+        "limit": PAGE_SIZE,
+        "offset": offset,
+    }
+    if term:
+        params["term"] = term
+
+    headers = {
+        "Authorization": f"Bearer {settings.yelp_api_key}",
+        "Accept": "application/json",
+    }
+
+    response = client.get(BASE_URL, params=params, headers=headers, timeout=30.0)
+
+    if response.is_error:
+        raise ApiError(status_code=response.status_code)
+
+    payload = response.json()
+    businesses = payload.get("businesses", [])
+    return businesses if isinstance(businesses, list) else []
