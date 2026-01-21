@@ -1,7 +1,5 @@
 import math
 
-from backend.config.base import settings
-
 CENTER_LAT = 37.7879
 CENTER_LNG = -122.4074
 BOX_HALF_WIDTH_M = 600.0
@@ -20,7 +18,6 @@ DEG_LNG_PER_M = 1.0 / (METERS_PER_DEGREE_LAT * LAT_SCALE)
 BASE_URL = "https://api.yelp.com/v3/businesses/search"
 PAGE_SIZE = 50
 MAX_RESULTS_CAP = 240
-YELP_API_KEY = settings.yelp_api_key
 
 
 def build_search_points() -> tuple[tuple[float, float], ...]:
