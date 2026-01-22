@@ -2,6 +2,7 @@ import argparse
 import asyncio
 
 from loguru import logger
+from sqlalchemy import select
 
 from backend.apps.venues.ingestion.fetcher import (
     fetch_menu_ingestion_job,
@@ -61,18 +62,47 @@ async def _dispatch_job(*, venue_id: int, menu_url: str | None = None) -> None:
     )
 
 
+async def _dispatch_all(menu_url: str | None = None) -> None:
+    async with alchemy_config.get_session() as session:
+        stmt = select(VenueModel.id).where(
+            VenueModel.menu_url.is_not(None),
+            VenueModel.menu_url != "",
+        )
+        result = await session.scalars(stmt)
+        venue_ids = result.all()
+
+    if not venue_ids:
+        logger.info("No venues with a menu_url were found.")
+        return
+
+    for venue_id in venue_ids:
+        await _dispatch_job(venue_id=venue_id, menu_url=menu_url)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Fetch a menu artifact for a venue and persist the result."
+        description="Fetch menu artifacts for venues and persist the results."
     )
-    parser.add_argument("--venue-id", type=int, required=True, help="Venue identifier.")
+    parser.add_argument(
+        "--venue-id",
+        type=int,
+        default=None,
+        help="Venue identifier. If omitted, all venues with menus are processed.",
+    )
     parser.add_argument(
         "--menu-url",
         default=None,
-        help="Optional override for the menu URL (falls back to venue.menu_url).",
+        help="Optional override for the menu URL (requires --venue-id).",
     )
     args = parser.parse_args()
-    asyncio.run(_dispatch_job(venue_id=args.venue_id, menu_url=args.menu_url))
+
+    if args.menu_url and args.venue_id is None:
+        parser.error("--menu-url requires --venue-id.")
+
+    if args.venue_id is not None:
+        asyncio.run(_dispatch_job(venue_id=args.venue_id, menu_url=args.menu_url))
+    else:
+        asyncio.run(_dispatch_all(menu_url=args.menu_url))
 
 
 if __name__ == "__main__":
