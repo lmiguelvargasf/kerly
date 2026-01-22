@@ -1,37 +1,27 @@
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, ClassVar
 
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
-from starlette_admin.fields import HasMany, StringField, URLField
+from starlette_admin.fields import HasMany, StringField
 
+from backend.admin.fields import AdminLinkField
 from backend.apps.venues.models import VenueModel
-
-
-class MenuURLField(URLField):
-    render_function_key = "menu_link"
-    display_template = "displays/menu_link.html"
-
-    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
-        if action != RequestAction.LIST:
-            return []
-        return [
-            str(
-                request.url_for(
-                    f"{request.app.state.ROUTE_NAME}:statics",
-                    path="js/menu_link.js",
-                )
-            )
-        ]
 
 
 class VenueAdminView(ModelView):
     label = "Venues"
     name = "Venue"
     identity = "venue"
+
+    link_fields: ClassVar[dict[str, str]] = {
+        "menu_url": "Open Menu",
+        "image_url": "Open Image",
+        "yelp_url": "Open Yelp",
+    }
 
     list_fields = (
         "id",
@@ -93,13 +83,14 @@ class VenueAdminView(ModelView):
         "updated_at",
     )
 
-    @staticmethod
-    def _menu_url_field(field: BaseField) -> BaseField:
+    @classmethod
+    def _link_field(cls, field: BaseField) -> BaseField:
         field_data = field.dict()
         field_data.pop("type", None)
-        field_data["render_function_key"] = "menu_link"
-        field_data["display_template"] = "displays/menu_link.html"
-        return MenuURLField(**field_data)
+        field_data["render_function_key"] = "admin_link"
+        field_data["display_template"] = "displays/admin_link.html"
+        field_data["link_label"] = cls.link_fields.get(field.name, "Open Link")
+        return AdminLinkField(**field_data)
 
     def __init__(
         self,
@@ -121,8 +112,8 @@ class VenueAdminView(ModelView):
         self.fields = [
             HasMany("menu_items", identity="menu-item")
             if field.name == "menu_items"
-            else self._menu_url_field(field)
-            if field.name == "menu_url"
+            else self._link_field(field)
+            if field.name in self.link_fields
             else field
             for field in self.fields
         ]

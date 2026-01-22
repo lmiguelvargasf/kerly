@@ -13,14 +13,17 @@
       return entityMap[s];
     });
   }
-  render.menu_link = function (data, type, full, meta, fieldOptions) {
+  render.admin_link = function (data, type, full, meta, fieldOptions) {
     if (data == null) return null_column();
     if (Array.isArray(data) && data.length === 0) return empty_column();
     if (typeof data === "string" && data.trim() === "") return empty_column();
     const values = Array.isArray(data) ? data : [data];
     if (type !== "display") return values.join(",");
     const title = escapeHtml(values.join(","));
-    const linkLabel = "Open Menu";
+    const linkLabel =
+      fieldOptions && fieldOptions.link_label
+        ? fieldOptions.link_label
+        : "Open Link";
     const links = values
       .map(
         (value) =>
