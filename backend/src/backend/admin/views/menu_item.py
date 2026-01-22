@@ -1,4 +1,8 @@
+from typing import Any
+
+from starlette.requests import Request
 from starlette_admin.contrib.sqla import ModelView
+from starlette_admin.exceptions import FormValidationError
 from starlette_admin.fields import HasOne
 
 from backend.apps.venues.models import MenuItemModel
@@ -50,6 +54,12 @@ class MenuItemAdminView(ModelView):
             HasOne("venue", identity="venue") if field.name == "venue" else field
             for field in self.fields
         ]
+
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
+        venue = data.get("venue")
+        if venue in (None, ""):
+            raise FormValidationError({"venue": "Venue is required."})
+        await super().validate(request, data)
 
 
 view = MenuItemAdminView(MenuItemModel, icon="fa fa-utensils")
