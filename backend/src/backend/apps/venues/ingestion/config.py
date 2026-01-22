@@ -32,6 +32,42 @@ NEIGHBORHOODS: dict[str, NeighborhoodConfig] = {
         box_half_width_m=800.0,
         box_half_height_m=800.0,
     ),
+    "mission": NeighborhoodConfig(
+        center_lat=37.75925,
+        center_lng=-122.41735,
+        box_half_width_m=1261.5,
+        box_half_height_m=1150.9,
+    ),
+    "north_beach": NeighborhoodConfig(
+        center_lat=37.80095,
+        center_lng=-122.41025,
+        box_half_width_m=900.6,
+        box_half_height_m=661.6,
+    ),
+    "hayes_valley": NeighborhoodConfig(
+        center_lat=37.7749,
+        center_lng=-122.4295,
+        box_half_width_m=731.2,
+        box_half_height_m=600.1,
+    ),
+    "haight_ashbury": NeighborhoodConfig(
+        center_lat=37.7695,
+        center_lng=-122.4470,
+        box_half_width_m=527.4,
+        box_half_height_m=444.8,
+    ),
+    "fishermans_wharf": NeighborhoodConfig(
+        center_lat=37.80745,
+        center_lng=-122.41250,
+        box_half_width_m=1010.0,
+        box_half_height_m=383.0,
+    ),
+    "marina_district": NeighborhoodConfig(
+        center_lat=37.80295,
+        center_lng=-122.43525,
+        box_half_width_m=1076.3,
+        box_half_height_m=439.2,
+    ),
 }
 BASE_RADIUS_M = 200
 SPACING_RATIO = 0.75
