@@ -150,6 +150,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} menu-ingestion -- {{.CLI_ARGS}}"
 
+  backend:menu-extraction:
+    desc: Run menu extraction job
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} menu-extraction -- {{.CLI_ARGS}}"
+
   backend:venues:geojson:
     desc: Export venues to GeoJSON
     deps: ["db:up"]

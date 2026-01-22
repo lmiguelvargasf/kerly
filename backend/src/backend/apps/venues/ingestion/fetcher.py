@@ -259,7 +259,7 @@ async def fetch_menu_ingestion_job(
             if success is not None
             else MenuIngestionJobStatus.failed
         )
-        job.attempts = (job.attempts or 0) + attempts
+        job.fetch_attempts = (job.fetch_attempts or 0) + attempts
         job.final_url = final_url
         job.http_status = http_status
         job.content_type_detected = success.content_type_detected if success else None

@@ -121,6 +121,9 @@ class MenuIngestionJobStatus(StrEnum):
     pending = auto()
     fetching = auto()
     fetched = auto()
+    extracting = auto()
+    extracted = auto()
+    failed_extract = auto()
     failed = auto()
 
 
@@ -139,7 +142,8 @@ class MenuIngestionJobModel(IdentityAuditBase):
         nullable=False,
         index=True,
     )
-    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fetch_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    extract_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     http_status: Mapped[int | None] = mapped_column(Integer, default=None)
@@ -156,6 +160,19 @@ class MenuIngestionJobModel(IdentityAuditBase):
     fetched_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTimeUTC(timezone=True),
         default=None,
+    )
+    extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
+        JSON,
+        default=None,
+    )
+    extracted_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTimeUTC(timezone=True),
+        default=None,
+    )
+    extract_model: Mapped[str] = mapped_column(
+        String(128),
+        default="",
+        nullable=False,
     )
     last_error: Mapped[str | None] = mapped_column(String(512), default=None)
 
