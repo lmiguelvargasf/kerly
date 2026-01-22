@@ -38,7 +38,7 @@ RETRYABLE_STATUS_CODES = {
 @dataclass(frozen=True)
 class FetchSettings:
     timeout: httpx.Timeout = field(
-        default_factory=lambda: httpx.Timeout(connect=5.0, read=30.0)
+        default_factory=lambda: httpx.Timeout(timeout=5.0, read=30.0)
     )
     max_bytes: int = MAX_CONTENT_BYTES
     chunk_size: int = 32 * 1024
