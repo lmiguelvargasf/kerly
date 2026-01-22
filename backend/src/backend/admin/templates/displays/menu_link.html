@@ -1,0 +1,5 @@
+{% if data and (data | trim) %}
+    <a href="{{ data }}" target="_blank" rel="noopener noreferrer">Link</a>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}
