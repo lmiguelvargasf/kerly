@@ -208,6 +208,8 @@ async def fetch_menu_ingestion_job(
             last_error = f"normalize_url:{exc}"
         else:
             final_url = normalized_url
+            job.status = MenuIngestionJobStatus.fetching
+            await service.repository.session.commit()
 
             async with _client_context(client, settings.timeout) as active_client:
                 for attempt in range(1, settings.max_retries + 2):
