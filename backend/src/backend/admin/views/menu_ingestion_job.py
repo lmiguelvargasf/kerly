@@ -20,6 +20,8 @@ class MenuIngestionJobAdminView(ModelView):
         "content_type_detected",
         "content_bytes",
         "fetched_at",
+        "extract_model",
+        "extracted_at",
         "last_error",
     )
 
