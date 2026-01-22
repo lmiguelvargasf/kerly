@@ -6,6 +6,7 @@ from enum import StrEnum
 from html.parser import HTMLParser
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from loguru import logger
 from pydantic import BaseModel, Field, field_validator
@@ -163,6 +164,13 @@ def _normalize_menu(menu: ExtractedMenu) -> ExtractedMenu:
     )
 
 
+def _is_rate_limit_error(exc: Exception) -> bool:
+    status_code = getattr(exc, "status_code", None)
+    if status_code == 429:
+        return True
+    return "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc)
+
+
 async def _generate_extraction(
     *,
     client: genai.Client,
@@ -246,6 +254,21 @@ async def extract_menu_items(
                 payload=job.content_blob,
                 model=DEFAULT_EXTRACT_MODEL,
             )
+        except genai_errors.ClientError as exc:
+            if _is_rate_limit_error(exc):
+                logger.warning(
+                    "Menu extraction job {} rate limited; halting retries",
+                    job.id,
+                )
+                job.status = MenuIngestionJobStatus.failed_extract
+                job.last_error = "extract_rate_limited"
+                await service.repository.session.commit()
+                return job
+            logger.exception("Menu extraction job {} failed", job.id)
+            job.status = MenuIngestionJobStatus.failed_extract
+            job.last_error = f"extract_error:{exc.__class__.__name__}"
+            await service.repository.session.commit()
+            return job
         except Exception as exc:  # noqa: BLE001
             logger.exception("Menu extraction job {} failed", job.id)
             job.status = MenuIngestionJobStatus.failed_extract
