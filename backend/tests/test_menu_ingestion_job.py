@@ -1,3 +1,6 @@
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
     MenuIngestionJobStatus,
@@ -63,8 +66,16 @@ async def test_menu_ingestion_job_relationship(db_sessionmaker) -> None:
         venue_id = venue.id
 
     async with db_sessionmaker() as session:
-        fetched_venue = await session.get(VenueModel, venue_id)
-        fetched_job = await session.get(MenuIngestionJobModel, job_id)
+        fetched_venue = await session.scalar(
+            select(VenueModel)
+            .options(selectinload(VenueModel.menu_ingestion_jobs))
+            .where(VenueModel.id == venue_id)
+        )
+        fetched_job = await session.scalar(
+            select(MenuIngestionJobModel)
+            .options(selectinload(MenuIngestionJobModel.venue))
+            .where(MenuIngestionJobModel.id == job_id)
+        )
 
     assert fetched_venue is not None
     assert fetched_job is not None
