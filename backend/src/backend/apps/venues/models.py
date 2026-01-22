@@ -48,6 +48,7 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     business_hours: Mapped[list[dict[str, object]] | None] = mapped_column(
         JSON, default=None
     )
+    raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
     menu_items: Mapped[list[MenuItemModel]] = relationship(
         back_populates="venue",
