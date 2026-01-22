@@ -74,15 +74,16 @@ class VenueAdminView(ModelView):
             identity=identity,
             converter=converter,
         )
-        self.fields.append(
+        self.fields = [
+            *self.fields,
             StringField(
                 "full_address",
                 exclude_from_create=True,
                 exclude_from_edit=True,
                 orderable=False,
                 searchable=False,
-            )
-        )
+            ),
+        ]
 
     def get_fields_list(
         self, request: Request, action: RequestAction = RequestAction.LIST
