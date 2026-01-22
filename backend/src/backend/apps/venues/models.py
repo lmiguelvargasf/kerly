@@ -48,6 +48,8 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         JSON, default=None
     )
 
+    raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
+
     @property
     def full_address(self) -> str | None:
         address_line = (

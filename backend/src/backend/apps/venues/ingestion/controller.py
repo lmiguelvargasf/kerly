@@ -135,4 +135,5 @@ def _map_business_to_values(business: dict[str, Any]) -> dict[str, Any]:
         "state": location.get("state"),
         "country": location.get("country"),
         "business_hours": business["business_hours"],
+        "raw_yelp": business,
     }
