@@ -14,7 +14,7 @@ async def test_menu_item_model_create_and_get(db_sessionmaker) -> None:
         await session.flush()
 
         menu_item = MenuItemModel(
-            venue_id=venue.id,
+            venue=venue,
             position=1,
             name="Avocado Toast",
             description="Sourdough with avocado",
@@ -27,6 +27,9 @@ async def test_menu_item_model_create_and_get(db_sessionmaker) -> None:
             categories=["breakfast", "vegetarian"],
         )
         session.add(menu_item)
+        await session.flush()
+        assert menu_item.venue_id == venue.id
+        assert menu_item.venue is venue
         await session.commit()
         menu_item_id = menu_item.id
         venue_id = venue.id

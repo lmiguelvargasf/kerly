@@ -4,7 +4,7 @@ from enum import StrEnum, auto
 from advanced_alchemy.base import IdentityAuditBase
 from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.apps.mixins import SoftDeleteMixin
 
@@ -48,6 +48,11 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     business_hours: Mapped[list[dict[str, object]] | None] = mapped_column(
         JSON, default=None
     )
+    menu_items: Mapped[list[MenuItemModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        order_by="MenuItemModel.position",
+    )
 
     @property
     def full_address(self) -> str | None:
@@ -69,6 +74,7 @@ class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
         index=True,
         nullable=False,
     )
+    venue: Mapped[VenueModel] = relationship(back_populates="menu_items")
 
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
