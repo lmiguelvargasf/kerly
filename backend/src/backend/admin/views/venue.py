@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, ClassVar
 
 from starlette.requests import Request
 from starlette_admin import BaseField
@@ -8,6 +8,7 @@ from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.fields import HasMany, StringField
 
+from backend.admin.fields import AdminLinkField
 from backend.apps.venues.models import VenueModel
 
 
@@ -15,6 +16,12 @@ class VenueAdminView(ModelView):
     label = "Venues"
     name = "Venue"
     identity = "venue"
+
+    link_fields: ClassVar[dict[str, str]] = {
+        "menu_url": "Open Menu",
+        "image_url": "Open Image",
+        "yelp_url": "Open Yelp",
+    }
 
     list_fields = (
         "id",
@@ -25,6 +32,7 @@ class VenueAdminView(ModelView):
         "rating",
         "price",
         "phone",
+        "menu_url",
         "latitude",
         "longitude",
         "created_at",
@@ -75,6 +83,23 @@ class VenueAdminView(ModelView):
         "updated_at",
     )
 
+    @classmethod
+    def _link_field(cls, field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
+        field_data["render_function_key"] = "admin_link"
+        field_data["display_template"] = "displays/admin_link.html"
+        field_data["link_label"] = cls.link_fields.get(field.name, "Open Link")
+        return AdminLinkField(**field_data)
+
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "menu_items":
+            return HasMany("menu_items", identity="menu-item")
+        if field.name in cls.link_fields:
+            return cls._link_field(field)
+        return field
+
     def __init__(
         self,
         model: type[Any],
@@ -92,12 +117,7 @@ class VenueAdminView(ModelView):
             identity=identity,
             converter=converter,
         )
-        self.fields = [
-            HasMany("menu_items", identity="menu-item")
-            if field.name == "menu_items"
-            else field
-            for field in self.fields
-        ]
+        self.fields = [self._normalize_field(field) for field in self.fields]
         self.fields.append(
             StringField(
                 "full_address",
