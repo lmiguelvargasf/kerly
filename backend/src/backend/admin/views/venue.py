@@ -6,9 +6,26 @@ from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
-from starlette_admin.fields import HasMany, StringField
+from starlette_admin.fields import HasMany, StringField, URLField
 
 from backend.apps.venues.models import VenueModel
+
+
+class MenuURLField(URLField):
+    render_function_key = "menu_link"
+    display_template = "displays/menu_link.html"
+
+    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
+        if action != RequestAction.LIST:
+            return []
+        return [
+            str(
+                request.url_for(
+                    f"{request.app.state.ROUTE_NAME}:statics",
+                    path="js/menu_link.js",
+                )
+            )
+        ]
 
 
 class VenueAdminView(ModelView):
@@ -25,6 +42,7 @@ class VenueAdminView(ModelView):
         "rating",
         "price",
         "phone",
+        "menu_url",
         "latitude",
         "longitude",
         "created_at",
@@ -75,6 +93,14 @@ class VenueAdminView(ModelView):
         "updated_at",
     )
 
+    @staticmethod
+    def _menu_url_field(field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
+        field_data["render_function_key"] = "menu_link"
+        field_data["display_template"] = "displays/menu_link.html"
+        return MenuURLField(**field_data)
+
     def __init__(
         self,
         model: type[Any],
@@ -95,6 +121,8 @@ class VenueAdminView(ModelView):
         self.fields = [
             HasMany("menu_items", identity="menu-item")
             if field.name == "menu_items"
+            else self._menu_url_field(field)
+            if field.name == "menu_url"
             else field
             for field in self.fields
         ]
