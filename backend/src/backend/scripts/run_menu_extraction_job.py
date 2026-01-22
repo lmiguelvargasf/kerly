@@ -12,7 +12,7 @@ from backend.apps.venues.models import MenuIngestionJobModel, MenuIngestionJobSt
 from backend.config.alchemy import alchemy_config
 
 
-async def _dispatch_job(*, job_id: int) -> MenuIngestionJobStatus:
+async def _dispatch_job(*, job_id: int) -> MenuIngestionJobModel:
     job = await extract_menu_items(job_id)
     logger.info(
         "Job #{job_id} extraction finished status={status} extract_attempts={attempts} "
@@ -22,7 +22,7 @@ async def _dispatch_job(*, job_id: int) -> MenuIngestionJobStatus:
         attempts=job.extract_attempts,
         error=job.last_error,
     )
-    return job.status
+    return job
 
 
 async def _dispatch_all(*, venue_id: int | None = None) -> None:
@@ -60,12 +60,16 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
 
     for job_id in job_ids:
         try:
-            status = await _dispatch_job(job_id=job_id)
+            job = await _dispatch_job(job_id=job_id)
+            if job.last_error == "extract_rate_limited":
+                failures += 1
+                logger.warning("Rate limit hit; stopping remaining jobs.")
+                break
         except Exception as exc:  # noqa: BLE001
             failures += 1
             logger.error("Failed to process job {}: {}", job_id, exc)
             continue
-        if status == MenuIngestionJobStatus.extracted:
+        if job.status == MenuIngestionJobStatus.extracted:
             successes += 1
         else:
             failures += 1
