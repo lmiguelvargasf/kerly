@@ -81,9 +81,9 @@ async def _dispatch_all() -> None:
         except (
             MissingMenuUrlError,
             InvalidMenuUrlError,
-        ) as exc:  # pragma: no cover - user feedback
+        ) as exc:
             logger.warning("Skipping venue {}: {}", venue_id, exc)
-        except Exception as exc:  # pragma: no cover - bubble unexpected errors
+        except Exception as exc:
             logger.error("Failed to process venue {}: {}", venue_id, exc)
             raise
 
