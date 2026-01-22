@@ -134,3 +134,8 @@ def data_upgrades() -> None:
 
 def data_downgrades() -> None:
     """Add any optional data downgrade migrations here!"""
+    op.execute(
+        "UPDATE menu_ingestion_job "
+        "SET status = 'failed' "
+        "WHERE status IN ('extracting', 'extracted', 'failed_extract')"
+    )
