@@ -192,7 +192,7 @@ async def extract_menu_items(
         if job.status == MenuIngestionJobStatus.extracted:
             logger.info("Menu extraction job {} already extracted; skipping", job_id)
             return job
-        if job.attempts >= MAX_EXTRACT_ATTEMPTS:
+        if job.extract_attempts >= MAX_EXTRACT_ATTEMPTS:
             logger.warning("Menu extraction job {} exceeded max attempts", job_id)
             return job
         if job.status not in {
@@ -219,7 +219,7 @@ async def extract_menu_items(
             return job
 
         job.status = MenuIngestionJobStatus.extracting
-        job.attempts = (job.attempts or 0) + 1
+        job.extract_attempts = (job.extract_attempts or 0) + 1
         job.last_error = None
         await service.repository.session.commit()
 

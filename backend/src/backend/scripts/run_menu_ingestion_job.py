@@ -75,10 +75,11 @@ async def _dispatch_job(*, venue_id: int) -> None:
     )
     job = await fetch_menu_ingestion_job(job.id)
     logger.info(
-        "Job #{job_id} finished status={status} attempts={attempts} error={error}",
+        "Job #{job_id} finished status={status} "
+        "fetch_attempts={attempts} error={error}",
         job_id=job.id,
         status=job.status.name,
-        attempts=job.attempts,
+        attempts=job.fetch_attempts,
         error=job.last_error,
     )
 

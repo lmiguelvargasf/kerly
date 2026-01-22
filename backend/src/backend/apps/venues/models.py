@@ -142,7 +142,8 @@ class MenuIngestionJobModel(IdentityAuditBase):
         nullable=False,
         index=True,
     )
-    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fetch_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    extract_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     http_status: Mapped[int | None] = mapped_column(Integer, default=None)

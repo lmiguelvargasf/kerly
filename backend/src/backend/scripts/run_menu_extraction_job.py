@@ -15,11 +15,11 @@ from backend.config.alchemy import alchemy_config
 async def _dispatch_job(*, job_id: int) -> MenuIngestionJobStatus:
     job = await extract_menu_items(job_id)
     logger.info(
-        "Job #{job_id} extraction finished status={status} attempts={attempts} "
+        "Job #{job_id} extraction finished status={status} extract_attempts={attempts} "
         "error={error}",
         job_id=job.id,
         status=job.status.name,
-        attempts=job.attempts,
+        attempts=job.extract_attempts,
         error=job.last_error,
     )
     return job.status
@@ -34,7 +34,7 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
                     MenuIngestionJobStatus.failed_extract,
                 ]
             ),
-            MenuIngestionJobModel.attempts < MAX_EXTRACT_ATTEMPTS,
+            MenuIngestionJobModel.extract_attempts < MAX_EXTRACT_ATTEMPTS,
         ]
         if venue_id is not None:
             conditions.append(MenuIngestionJobModel.venue_id == venue_id)
