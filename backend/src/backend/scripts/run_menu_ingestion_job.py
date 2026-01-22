@@ -28,12 +28,12 @@ class InvalidMenuUrlError(SystemExit):
         super().__init__(f"Invalid menu URL: {reason}")
 
 
-async def _dispatch_job(*, venue_id: int, menu_url: str | None = None) -> None:
+async def _dispatch_job(*, venue_id: int) -> None:
     async with alchemy_config.get_session() as session:
         venue = await session.get(VenueModel, venue_id)
         if venue is None:
             raise VenueNotFoundError(venue_id)
-        url = (menu_url or venue.menu_url or "").strip()
+        url = (venue.menu_url or "").strip()
         if not url:
             raise MissingMenuUrlError
         try:
@@ -62,7 +62,7 @@ async def _dispatch_job(*, venue_id: int, menu_url: str | None = None) -> None:
     )
 
 
-async def _dispatch_all(menu_url: str | None = None) -> None:
+async def _dispatch_all() -> None:
     async with alchemy_config.get_session() as session:
         stmt = select(VenueModel.id).where(
             VenueModel.menu_url.is_not(None),
@@ -76,7 +76,7 @@ async def _dispatch_all(menu_url: str | None = None) -> None:
         return
 
     for venue_id in venue_ids:
-        await _dispatch_job(venue_id=venue_id, menu_url=menu_url)
+        await _dispatch_job(venue_id=venue_id)
 
 
 def main() -> None:
@@ -89,20 +89,12 @@ def main() -> None:
         default=None,
         help="Venue identifier. If omitted, all venues with menus are processed.",
     )
-    parser.add_argument(
-        "--menu-url",
-        default=None,
-        help="Optional override for the menu URL (requires --venue-id).",
-    )
     args = parser.parse_args()
 
-    if args.menu_url and args.venue_id is None:
-        parser.error("--menu-url requires --venue-id.")
-
     if args.venue_id is not None:
-        asyncio.run(_dispatch_job(venue_id=args.venue_id, menu_url=args.menu_url))
+        asyncio.run(_dispatch_job(venue_id=args.venue_id))
     else:
-        asyncio.run(_dispatch_all(menu_url=args.menu_url))
+        asyncio.run(_dispatch_all())
 
 
 if __name__ == "__main__":
