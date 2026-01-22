@@ -1,9 +1,10 @@
+from decimal import Decimal
 from enum import StrEnum, auto
 
 from advanced_alchemy.base import IdentityAuditBase
-from sqlalchemy import JSON, Float, Integer, String
+from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.apps.mixins import SoftDeleteMixin
 
@@ -22,12 +23,12 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
 
     yelp_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(255))
-    image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
-    yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
-    menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     category: Mapped[VenueCategory] = mapped_column(
         SAEnum(VenueCategory, name="venue_category")
     )
+    image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     review_count: Mapped[int | None] = mapped_column(Integer, default=None)
     rating: Mapped[float | None] = mapped_column(Float, default=None)
     price: Mapped[str | None] = mapped_column(String(16), default=None)
@@ -40,12 +41,19 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     address2: Mapped[str | None] = mapped_column(String(255), default=None)
     address3: Mapped[str | None] = mapped_column(String(255), default=None)
     city: Mapped[str | None] = mapped_column(String(255), default=None)
-    zip_code: Mapped[str | None] = mapped_column(String(32), default=None)
     state: Mapped[str | None] = mapped_column(String(32), default=None)
+    zip_code: Mapped[str | None] = mapped_column(String(32), default=None)
     country: Mapped[str | None] = mapped_column(String(2), default=None)
 
     business_hours: Mapped[list[dict[str, object]] | None] = mapped_column(
         JSON, default=None
+    )
+
+    menu_items: Mapped[list[MenuItemModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+        order_by="MenuItemModel.position",
     )
 
     @property
@@ -58,3 +66,33 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
             part for part in (address_line, self.city, region, self.country) if part
         )
         return full_address or None
+
+
+class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
+    __tablename__ = "menu_item"
+    __table_args__ = (Index("ix_menu_item_venue_position", "venue_id", "position"),)
+
+    venue_id: Mapped[int] = mapped_column(
+        ForeignKey("venue.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    description: Mapped[str | None] = mapped_column(Text, default=None)
+    image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+
+    price: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), default=None)
+
+    calories: Mapped[int | None] = mapped_column(Integer, default=None)
+    protein_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
+    carbs_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
+    fat_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
+
+    categories: Mapped[list[str] | None] = mapped_column(JSON, default=None)
+
+    venue: Mapped[VenueModel] = relationship(
+        back_populates="menu_items",
+        lazy="raise",
+    )
