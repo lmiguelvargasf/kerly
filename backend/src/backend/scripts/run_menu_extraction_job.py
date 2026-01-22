@@ -12,7 +12,7 @@ from backend.apps.venues.models import MenuIngestionJobModel, MenuIngestionJobSt
 from backend.config.alchemy import alchemy_config
 
 
-async def _dispatch_job(*, job_id: int) -> None:
+async def _dispatch_job(*, job_id: int) -> MenuIngestionJobStatus:
     job = await extract_menu_items(job_id)
     logger.info(
         "Job #{job_id} extraction finished status={status} attempts={attempts} "
@@ -22,6 +22,7 @@ async def _dispatch_job(*, job_id: int) -> None:
         attempts=job.attempts,
         error=job.last_error,
     )
+    return job.status
 
 
 async def _dispatch_all(*, venue_id: int | None = None) -> None:
@@ -49,12 +50,32 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
         logger.info("No menu ingestion jobs ready for extraction.")
         return
 
+    logger.info(
+        "Starting extraction for {total} job(s){venue}",
+        total=len(job_ids),
+        venue=f" venue_id={venue_id}" if venue_id is not None else "",
+    )
+    successes = 0
+    failures = 0
+
     for job_id in job_ids:
         try:
-            await _dispatch_job(job_id=job_id)
-        except Exception as exc:
+            status = await _dispatch_job(job_id=job_id)
+        except Exception as exc:  # noqa: BLE001
+            failures += 1
             logger.error("Failed to process job {}: {}", job_id, exc)
-            raise
+            continue
+        if status == MenuIngestionJobStatus.extracted:
+            successes += 1
+        else:
+            failures += 1
+
+    logger.info(
+        "Extraction finished total={total} success={successes} failures={failures}",
+        total=len(job_ids),
+        successes=successes,
+        failures=failures,
+    )
 
 
 def main() -> None:

@@ -100,6 +100,11 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.run_menu_ingestion_job {{.CLI_ARGS}}
 
+  menu-extraction:
+    desc: Run menu extraction job
+    cmds:
+      - uv run python -m backend.scripts.run_menu_extraction_job {{.CLI_ARGS}}
+
   venues:geojson:
     desc: Export venues to GeoJSON
     cmds:
