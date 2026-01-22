@@ -1,8 +1,20 @@
+import datetime
 from decimal import Decimal
 from enum import StrEnum, auto
 
 from advanced_alchemy.base import IdentityAuditBase
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, Numeric, String, Text
+from advanced_alchemy.types import DateTimeUTC
+from sqlalchemy import (
+    JSON,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -57,6 +69,12 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         order_by="MenuItemModel.position",
     )
 
+    menu_ingestion_jobs: Mapped[list[MenuIngestionJobModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+
     @property
     def full_address(self) -> str | None:
         address_line = (
@@ -95,5 +113,53 @@ class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
 
     venue: Mapped[VenueModel] = relationship(
         back_populates="menu_items",
+        lazy="raise",
+    )
+
+
+class MenuIngestionJobStatus(StrEnum):
+    pending = auto()
+    fetching = auto()
+    fetched = auto()
+    failed = auto()
+
+
+class MenuIngestionJobModel(IdentityAuditBase):
+    __tablename__ = "menu_ingestion_job"
+
+    venue_id: Mapped[int] = mapped_column(
+        ForeignKey("venue.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    menu_url: Mapped[str] = mapped_column(String(2048))
+    status: Mapped[MenuIngestionJobStatus] = mapped_column(
+        SAEnum(MenuIngestionJobStatus, name="menu_ingestion_job_status"),
+        default=MenuIngestionJobStatus.pending,
+        nullable=False,
+        index=True,
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    http_status: Mapped[int | None] = mapped_column(Integer, default=None)
+    content_type_detected: Mapped[str | None] = mapped_column(
+        String(64),
+        default=None,
+    )
+    content_bytes: Mapped[int | None] = mapped_column(Integer, default=None)
+    content_blob: Mapped[bytes | None] = mapped_column(
+        LargeBinary,
+        default=None,
+    )
+    content_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    fetched_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTimeUTC(timezone=True),
+        default=None,
+    )
+    last_error: Mapped[str | None] = mapped_column(String(512), default=None)
+
+    venue: Mapped[VenueModel] = relationship(
+        back_populates="menu_ingestion_jobs",
         lazy="raise",
     )
