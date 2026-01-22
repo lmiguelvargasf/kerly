@@ -37,7 +37,8 @@ async def test_menu_ingestion_job_defaults(db_sessionmaker) -> None:
     assert fetched.venue_id == venue_id
     assert fetched.menu_url == "https://example.com/menu"
     assert fetched.status == MenuIngestionJobStatus.pending
-    assert fetched.attempts == 0
+    assert fetched.fetch_attempts == 0
+    assert fetched.extract_attempts == 0
     assert fetched.final_url is None
     assert fetched.http_status is None
     assert fetched.content_type_detected is None
