@@ -1,0 +1,80 @@
+import argparse
+import asyncio
+
+from loguru import logger
+from sqlalchemy import select
+
+from backend.apps.venues.ingestion.extractor import (
+    MAX_EXTRACT_ATTEMPTS,
+    extract_menu_items,
+)
+from backend.apps.venues.models import MenuIngestionJobModel, MenuIngestionJobStatus
+from backend.config.alchemy import alchemy_config
+
+
+async def _dispatch_job(*, job_id: int) -> None:
+    job = await extract_menu_items(job_id)
+    logger.info(
+        "Job #{job_id} extraction finished status={status} attempts={attempts} "
+        "error={error}",
+        job_id=job.id,
+        status=job.status.name,
+        attempts=job.attempts,
+        error=job.last_error,
+    )
+
+
+async def _dispatch_all(*, venue_id: int | None = None) -> None:
+    async with alchemy_config.get_session() as session:
+        conditions = [
+            MenuIngestionJobModel.status.in_(
+                [
+                    MenuIngestionJobStatus.fetched,
+                    MenuIngestionJobStatus.failed_extract,
+                ]
+            ),
+            MenuIngestionJobModel.attempts < MAX_EXTRACT_ATTEMPTS,
+        ]
+        if venue_id is not None:
+            conditions.append(MenuIngestionJobModel.venue_id == venue_id)
+        stmt = (
+            select(MenuIngestionJobModel.id)
+            .where(*conditions)
+            .order_by(MenuIngestionJobModel.id)
+        )
+        result = await session.scalars(stmt)
+        job_ids = result.all()
+
+    if not job_ids:
+        logger.info("No menu ingestion jobs ready for extraction.")
+        return
+
+    for job_id in job_ids:
+        try:
+            await _dispatch_job(job_id=job_id)
+        except Exception as exc:
+            logger.error("Failed to process job {}: {}", job_id, exc)
+            raise
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Extract menu items from fetched menu artifacts."
+    )
+    parser.add_argument(
+        "--venue-id",
+        type=int,
+        default=None,
+        help="Venue identifier. If omitted, all eligible jobs run.",
+    )
+    args = parser.parse_args()
+
+    try:
+        asyncio.run(_dispatch_all(venue_id=args.venue_id))
+    except Exception as exc:
+        logger.error("{}", exc)
+        raise SystemExit(1) from exc
+
+
+if __name__ == "__main__":
+    main()
