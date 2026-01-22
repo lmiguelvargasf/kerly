@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse, urlunparse
 
 import httpx
+from litestar.status_codes import (
+    HTTP_429_TOO_MANY_REQUESTS,
+    HTTP_500_INTERNAL_SERVER_ERROR,
+    HTTP_502_BAD_GATEWAY,
+    HTTP_503_SERVICE_UNAVAILABLE,
+    HTTP_504_GATEWAY_TIMEOUT,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.venues.models import (
@@ -17,7 +24,15 @@ from backend.apps.venues.services import MenuIngestionJobService
 from backend.config.alchemy import alchemy_config
 
 MAX_CONTENT_BYTES = 20 * 1024 * 1024
-RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
+RETRYABLE_STATUS_CODES = {
+    HTTP_429_TOO_MANY_REQUESTS,
+    HTTP_500_INTERNAL_SERVER_ERROR,
+    HTTP_502_BAD_GATEWAY,
+    HTTP_503_SERVICE_UNAVAILABLE,
+    HTTP_504_GATEWAY_TIMEOUT,
+}
 
 
 @dataclass(frozen=True)
