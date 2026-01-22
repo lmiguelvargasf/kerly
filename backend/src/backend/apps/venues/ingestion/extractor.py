@@ -135,7 +135,7 @@ Output requirements:
     (e.g., "12.00" or "12"). If ambiguous/range/MP/multiple sizes, set price null
     and add a warning with the raw text.
 - Categories: if the menu has headings/sections, add the current heading(s) as
-    categoriesfor each item under it.
+    categories for each item under it.
 
 Exclude non-menu text (hours, location, story/about, reviews, policies).
 """
