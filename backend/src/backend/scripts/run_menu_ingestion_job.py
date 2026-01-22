@@ -82,9 +82,9 @@ async def _dispatch_all() -> None:
             MissingMenuUrlError,
             InvalidMenuUrlError,
         ) as exc:  # pragma: no cover - user feedback
-            logger.warning("Skipping venue %s: %s", venue_id, exc)
+            logger.warning("Skipping venue {}: {}", venue_id, exc)
         except Exception as exc:  # pragma: no cover - bubble unexpected errors
-            logger.error("Failed to process venue %s: %s", venue_id, exc)
+            logger.error("Failed to process venue {}: {}", venue_id, exc)
             raise
 
 
@@ -106,7 +106,7 @@ def main() -> None:
         else:
             asyncio.run(_dispatch_all())
     except (VenueNotFoundError, MissingMenuUrlError, InvalidMenuUrlError) as exc:
-        logger.error("%s", exc)
+        logger.error("{}", exc)
         raise SystemExit(1) from exc
 
 
