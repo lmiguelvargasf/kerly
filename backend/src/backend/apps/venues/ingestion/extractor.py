@@ -226,6 +226,12 @@ async def extract_menu_items(
         active_client = client or genai.Client(api_key=settings.gemini_api_key)
         model_name = job.extract_model or DEFAULT_EXTRACT_MODEL
         job.extract_model = model_name
+        logger.info(
+            "Starting menu extraction job {} content_type={} model={}",
+            job.id,
+            content_type,
+            model_name,
+        )
 
         try:
             extracted = await _generate_extraction(
