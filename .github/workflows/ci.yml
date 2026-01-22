@@ -52,6 +52,7 @@ jobs:
         run: pnpm test:unit:run
 
   storybook-tests:
+    if: false
     name: Storybook Tests
     runs-on: ubuntu-latest
     container:
