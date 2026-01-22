@@ -21,6 +21,18 @@ tasks:
     cmds:
       - "{{.DOCKER_COMPOSE}} up db --wait"
 
+  db:dump:
+    desc: Export the running Postgres data to kerly-dump.sql at the repo root
+    deps: ["db:up"]
+    cmds:
+      - "{{.DOCKER_COMPOSE}} exec db /bin/sh -c \"PGPASSWORD=postgres pg_dump -U postgres app\" > kerly-dump.sql"
+
+  db:load:
+    desc: Populate the Postgres database from kerly-dump.sql
+    deps: ["db:up"]
+    cmds:
+      - "{{.DOCKER_COMPOSE}} exec -T db /bin/sh -c \"PGPASSWORD=postgres psql -U postgres app\" < kerly-dump.sql"
+
   redis:up:
     desc: Start only redis service
     cmds:
