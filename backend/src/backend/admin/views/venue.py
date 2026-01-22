@@ -32,7 +32,17 @@ class VenueAdminView(ModelView):
         "deleted_at",
     )
 
-    exclude_fields_from_detail = ("business_hours",)
+    exclude_fields_from_detail = (
+        "id",
+        "address1",
+        "address2",
+        "address3",
+        "city",
+        "zip_code",
+        "state",
+        "country",
+        "business_hours",
+    )
     exclude_fields_from_create = (
         "created_at",
         "deleted_at",
