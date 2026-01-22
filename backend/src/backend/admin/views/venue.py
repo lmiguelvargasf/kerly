@@ -92,6 +92,14 @@ class VenueAdminView(ModelView):
         field_data["link_label"] = cls.link_fields.get(field.name, "Open Link")
         return AdminLinkField(**field_data)
 
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "menu_items":
+            return HasMany("menu_items", identity="menu-item")
+        if field.name in cls.link_fields:
+            return cls._link_field(field)
+        return field
+
     def __init__(
         self,
         model: type[Any],
@@ -109,14 +117,7 @@ class VenueAdminView(ModelView):
             identity=identity,
             converter=converter,
         )
-        self.fields = [
-            HasMany("menu_items", identity="menu-item")
-            if field.name == "menu_items"
-            else self._link_field(field)
-            if field.name in self.link_fields
-            else field
-            for field in self.fields
-        ]
+        self.fields = [self._normalize_field(field) for field in self.fields]
         self.fields.append(
             StringField(
                 "full_address",
