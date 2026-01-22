@@ -14,6 +14,7 @@ from litestar.status_codes import (
     HTTP_503_SERVICE_UNAVAILABLE,
     HTTP_504_GATEWAY_TIMEOUT,
 )
+from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.venues.models import (
@@ -195,6 +196,9 @@ async def fetch_menu_ingestion_job(
     async with _session_from(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
+        if job.status == MenuIngestionJobStatus.fetched:
+            logger.info("Menu ingestion job {} already fetched; skipping", job_id)
+            return job
         attempts = 0
         success: FetchSuccess | None = None
         last_error: str | None = None
