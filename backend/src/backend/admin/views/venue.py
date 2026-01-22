@@ -6,7 +6,7 @@ from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
-from starlette_admin.fields import StringField
+from starlette_admin.fields import HasMany, StringField
 
 from backend.apps.venues.models import VenueModel
 
@@ -93,15 +93,20 @@ class VenueAdminView(ModelView):
             converter=converter,
         )
         self.fields = [
-            *self.fields,
+            HasMany("menu_items", identity="menu-item")
+            if field.name == "menu_items"
+            else field
+            for field in self.fields
+        ]
+        self.fields.append(
             StringField(
                 "full_address",
                 exclude_from_create=True,
                 exclude_from_edit=True,
                 orderable=False,
                 searchable=False,
-            ),
-        ]
+            )
+        )
 
     def get_fields_list(
         self, request: Request, action: RequestAction = RequestAction.LIST
