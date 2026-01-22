@@ -42,6 +42,7 @@ applyTo: "**/*.py"
 ## Repo constraints
 
 - Python `>=3.14` (modern syntax only when needed).
+- Do not use `from __future__ import annotations` since we target 3.14+.
 - Dependencies managed with `uv`; do not add packages without explicit
   permission.
 - Backend logic stays in `backend/`; do not import from `frontend/` into backend

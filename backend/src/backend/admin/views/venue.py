@@ -96,6 +96,8 @@ class VenueAdminView(ModelView):
     def _normalize_field(cls, field: BaseField) -> BaseField:
         if field.name == "menu_items":
             return HasMany("menu_items", identity="menu-item")
+        if field.name == "menu_ingestion_jobs":
+            return HasMany("menu_ingestion_jobs", identity="menu-ingestion-job")
         if field.name in cls.link_fields:
             return cls._link_field(field)
         return field

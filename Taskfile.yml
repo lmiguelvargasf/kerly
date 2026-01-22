@@ -144,6 +144,11 @@ tasks:
     deps: ["db:up"]
     cmds:
       - "{{.BACKEND_TASK}} yelp-ingestion -- {{.CLI_ARGS}}"
+  backend:menu-ingestion:
+    desc: Run menu ingestion fetch job
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} menu-ingestion -- {{.CLI_ARGS}}"
 
   backend:venues:geojson:
     desc: Export venues to GeoJSON
