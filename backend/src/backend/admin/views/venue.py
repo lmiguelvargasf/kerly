@@ -1,9 +1,12 @@
 from collections.abc import Sequence
+from typing import Any
 
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
+from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
+from starlette_admin.fields import StringField
 
 from backend.apps.venues.models import VenueModel
 
@@ -17,6 +20,7 @@ class VenueAdminView(ModelView):
         "id",
         "name",
         "category",
+        "full_address",
         "review_count",
         "rating",
         "price",
@@ -52,6 +56,33 @@ class VenueAdminView(ModelView):
         "created_at",
         "updated_at",
     )
+
+    def __init__(
+        self,
+        model: type[Any],
+        icon: str | None = None,
+        name: str | None = None,
+        label: str | None = None,
+        identity: str | None = None,
+        converter: BaseSQLAModelConverter | None = None,
+    ) -> None:
+        super().__init__(
+            model=model,
+            icon=icon,
+            name=name,
+            label=label,
+            identity=identity,
+            converter=converter,
+        )
+        self.fields.append(
+            StringField(
+                "full_address",
+                exclude_from_create=True,
+                exclude_from_edit=True,
+                orderable=False,
+                searchable=False,
+            )
+        )
 
     def get_fields_list(
         self, request: Request, action: RequestAction = RequestAction.LIST
