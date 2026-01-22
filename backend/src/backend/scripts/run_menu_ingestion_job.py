@@ -8,7 +8,11 @@ from backend.apps.venues.ingestion.fetcher import (
     fetch_menu_ingestion_job,
     normalize_url,
 )
-from backend.apps.venues.models import VenueModel
+from backend.apps.venues.models import (
+    MenuIngestionJobModel,
+    MenuIngestionJobStatus,
+    VenueModel,
+)
 from backend.apps.venues.services import MenuIngestionJobService
 from backend.config.alchemy import alchemy_config
 
@@ -40,6 +44,23 @@ async def _dispatch_job(*, venue_id: int) -> None:
             normalized = normalize_url(url)
         except ValueError as exc:
             raise InvalidMenuUrlError(str(exc)) from exc
+
+        existing = await session.scalar(
+            select(MenuIngestionJobModel)
+            .where(
+                MenuIngestionJobModel.venue_id == venue.id,
+                MenuIngestionJobModel.menu_url == normalized,
+                MenuIngestionJobModel.status == MenuIngestionJobStatus.fetched,
+            )
+            .order_by(MenuIngestionJobModel.id.desc())
+        )
+        if existing is not None:
+            logger.info(
+                "Venue {} already has fetched job {}; skipping",
+                venue.id,
+                existing.id,
+            )
+            return
 
         service = MenuIngestionJobService(session)
         job = await service.create(
