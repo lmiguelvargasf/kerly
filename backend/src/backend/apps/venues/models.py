@@ -47,3 +47,14 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     business_hours: Mapped[list[dict[str, object]] | None] = mapped_column(
         JSON, default=None
     )
+
+    @property
+    def full_address(self) -> str | None:
+        address_line = (
+            ", ".join(part for part in (self.address1, self.address2) if part) or None
+        )
+        region = " ".join(part for part in (self.state, self.zip_code) if part) or None
+        full_address = ", ".join(
+            part for part in (address_line, self.city, region, self.country) if part
+        )
+        return full_address or None
