@@ -224,13 +224,12 @@ async def extract_menu_items(
         await service.repository.session.commit()
 
         active_client = client or genai.Client(api_key=settings.gemini_api_key)
-        model_name = job.extract_model or DEFAULT_EXTRACT_MODEL
-        job.extract_model = model_name
+        job.extract_model = DEFAULT_EXTRACT_MODEL
         logger.info(
             "Starting menu extraction job {} content_type={} model={}",
             job.id,
             content_type,
-            model_name,
+            DEFAULT_EXTRACT_MODEL,
         )
 
         try:
@@ -238,7 +237,7 @@ async def extract_menu_items(
                 client=active_client,
                 content_type=content_type,
                 payload=job.content_blob,
-                model=model_name,
+                model=DEFAULT_EXTRACT_MODEL,
             )
         except Exception as exc:  # noqa: BLE001
             job.status = MenuIngestionJobStatus.failed_extract

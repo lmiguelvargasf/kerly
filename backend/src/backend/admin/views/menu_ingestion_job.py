@@ -29,10 +29,16 @@ class MenuIngestionJobAdminView(ModelView):
     exclude_fields_from_create = (
         "created_at",
         "updated_at",
+        "fetched_at",
+        "extracted_at",
+        "content_blob",
     )
     exclude_fields_from_edit = (
         "created_at",
         "updated_at",
+        "fetched_at",
+        "extracted_at",
+        "content_blob",
     )
 
     searchable_fields = (
