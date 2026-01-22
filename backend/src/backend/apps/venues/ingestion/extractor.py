@@ -2,6 +2,7 @@ import asyncio
 import datetime
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from enum import StrEnum
 from html.parser import HTMLParser
 
 from google import genai
@@ -18,8 +19,14 @@ from backend.apps.venues.services import MenuIngestionJobService
 from backend.config.alchemy import alchemy_config
 from backend.config.base import settings
 
-DEFAULT_EXTRACT_MODEL = "gemini-2.5-flash"
-MAX_EXTRACT_ATTEMPTS = 3
+
+class GeminiExtractModel(StrEnum):
+    gemini_3_flash_preview = "gemini-3-flash-preview"
+    gemini_2_5_flash = "gemini-2.5-flash"
+
+
+DEFAULT_EXTRACT_MODEL = GeminiExtractModel.gemini_3_flash_preview.value
+MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
 
 
@@ -240,6 +247,7 @@ async def extract_menu_items(
                 model=DEFAULT_EXTRACT_MODEL,
             )
         except Exception as exc:  # noqa: BLE001
+            logger.exception("Menu extraction job {} failed", job.id)
             job.status = MenuIngestionJobStatus.failed_extract
             job.last_error = f"extract_error:{exc.__class__.__name__}"
             await service.repository.session.commit()
