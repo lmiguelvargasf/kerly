@@ -76,7 +76,16 @@ async def _dispatch_all() -> None:
         return
 
     for venue_id in venue_ids:
-        await _dispatch_job(venue_id=venue_id)
+        try:
+            await _dispatch_job(venue_id=venue_id)
+        except (
+            MissingMenuUrlError,
+            InvalidMenuUrlError,
+        ) as exc:  # pragma: no cover - user feedback
+            logger.warning("Skipping venue %s: %s", venue_id, exc)
+        except Exception as exc:  # pragma: no cover - bubble unexpected errors
+            logger.error("Failed to process venue %s: %s", venue_id, exc)
+            raise
 
 
 def main() -> None:
@@ -91,10 +100,14 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if args.venue_id is not None:
-        asyncio.run(_dispatch_job(venue_id=args.venue_id))
-    else:
-        asyncio.run(_dispatch_all())
+    try:
+        if args.venue_id is not None:
+            asyncio.run(_dispatch_job(venue_id=args.venue_id))
+        else:
+            asyncio.run(_dispatch_all())
+    except (VenueNotFoundError, MissingMenuUrlError, InvalidMenuUrlError) as exc:
+        logger.error("%s", exc)
+        raise SystemExit(1) from exc
 
 
 if __name__ == "__main__":
