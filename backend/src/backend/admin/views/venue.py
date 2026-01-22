@@ -32,7 +32,6 @@ class VenueAdminView(ModelView):
         "deleted_at",
     )
 
-    exclude_fields_from_list = ("business_hours",)
     exclude_fields_from_detail = ("business_hours",)
     exclude_fields_from_create = (
         "created_at",
@@ -45,14 +44,23 @@ class VenueAdminView(ModelView):
         "updated_at",
     )
 
-    searchable_fields = ("name", "city", "state", "yelp_id", "menu_url")
+    searchable_fields = (
+        "name",
+        "category",
+        "rating",
+        "review_count",
+        "price",
+        "city",
+        "state",
+        "yelp_id",
+        "menu_url",
+    )
     sortable_fields = (
         "id",
         "name",
-        "city",
-        "state",
         "rating",
         "review_count",
+        "price",
         "created_at",
         "updated_at",
     )
