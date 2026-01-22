@@ -1,6 +1,10 @@
+from typing import ClassVar
+
+from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
+from backend.admin.fields import AdminLinkField
 from backend.apps.venues.models import MenuIngestionJobModel
 
 
@@ -8,6 +12,11 @@ class MenuIngestionJobAdminView(ModelView):
     label = "Menu Ingestion Jobs"
     name = "Menu Ingestion Job"
     identity = "menu-ingestion-job"
+
+    link_fields: ClassVar[dict[str, str]] = {
+        "menu_url": "Open Menu",
+        "final_url": "Open Final URL",
+    }
 
     list_fields = (
         "id",
@@ -67,10 +76,24 @@ class MenuIngestionJobAdminView(ModelView):
         super().__init__(
             model=model, icon=icon, name=name, label=label, identity=identity
         )
-        self.fields = [
-            HasOne("venue", identity="venue") if field.name == "venue" else field
-            for field in self.fields
-        ]
+        self.fields = [self._normalize_field(field) for field in self.fields]
+
+    @classmethod
+    def _link_field(cls, field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
+        field_data["render_function_key"] = "admin_link"
+        field_data["display_template"] = "displays/admin_link.html"
+        field_data["link_label"] = cls.link_fields.get(field.name, "Open Link")
+        return AdminLinkField(**field_data)
+
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "venue":
+            return HasOne("venue", identity="venue")
+        if field.name in cls.link_fields:
+            return cls._link_field(field)
+        return field
 
 
 view = MenuIngestionJobAdminView(MenuIngestionJobModel, icon="fa fa-download")
