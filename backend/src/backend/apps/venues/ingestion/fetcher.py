@@ -22,7 +22,7 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.config.alchemy import alchemy_config
+from backend.apps.venues.session import session_from
 
 MAX_CONTENT_BYTES = 20 * 1024 * 1024
 
@@ -132,17 +132,6 @@ def sniff_kind(content_type_header: str | None, preview_bytes: bytes) -> str:
 
 
 @asynccontextmanager
-async def _session_from(
-    session: AsyncSession | None,
-) -> AsyncIterator[AsyncSession]:
-    if session is not None:
-        yield session
-        return
-    async with alchemy_config.get_session() as new_session:
-        yield new_session
-
-
-@asynccontextmanager
 async def _client_context(
     client: httpx.AsyncClient | None,
     client_timeout: httpx.Timeout,
@@ -193,7 +182,7 @@ async def fetch_menu_ingestion_job(
 ) -> MenuIngestionJobModel:
     settings = settings or FetchSettings()
 
-    async with _session_from(session) as db_session:
+    async with session_from(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
         if job.status == MenuIngestionJobStatus.fetched:

@@ -1,6 +1,4 @@
 import datetime
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -14,20 +12,9 @@ from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJo
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
 from backend.apps.venues.models import MenuItemModel, VenueModel
-from backend.config.alchemy import alchemy_config
+from backend.apps.venues.session import session_from
 
 MAX_RESOLVE_ATTEMPTS = 3
-
-
-@asynccontextmanager
-async def _session_from(
-    session: AsyncSession | None,
-) -> AsyncIterator[AsyncSession]:
-    if session is not None:
-        yield session
-        return
-    async with alchemy_config.get_session() as new_session:
-        yield new_session
 
 
 def _build_venue_snapshot(venue: VenueModel) -> dict[str, object | None]:
@@ -56,7 +43,7 @@ async def resolve_macro_enrichment_job(
     client: genai.Client | None = None,
     session: AsyncSession | None = None,
 ) -> MacroEnrichmentJobModel:
-    async with _session_from(session) as db_session:
+    async with session_from(session) as db_session:
         service = MacroEnrichmentJobService(db_session)
         job = await service.get(job_id)
         if job.status in {

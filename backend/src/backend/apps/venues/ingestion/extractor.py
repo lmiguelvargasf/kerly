@@ -1,7 +1,5 @@
 import asyncio
 import datetime
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from enum import StrEnum
 from html.parser import HTMLParser
 
@@ -18,7 +16,7 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.config.alchemy import alchemy_config
+from backend.apps.venues.session import session_from
 from backend.config.base import settings
 
 
@@ -79,17 +77,6 @@ class _HTMLTextExtractor(HTMLParser):
 
     def text(self) -> str:
         return " ".join(self._parts)
-
-
-@asynccontextmanager
-async def _session_from(
-    session: AsyncSession | None,
-) -> AsyncIterator[AsyncSession]:
-    if session is not None:
-        yield session
-        return
-    async with alchemy_config.get_session() as new_session:
-        yield new_session
 
 
 def _decode_bytes(payload: bytes) -> str:
@@ -202,7 +189,7 @@ async def extract_menu_items(
     client: genai.Client | None = None,
     session: AsyncSession | None = None,
 ) -> MenuIngestionJobModel:
-    async with _session_from(session) as db_session:
+    async with session_from(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
         if job.status == MenuIngestionJobStatus.extracted:
