@@ -163,7 +163,10 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     job = await session.get(MenuIngestionJobModel, job_id)
     if job is None:
         raise MenuIngestionJobNotFoundError(job_id)
-    if job.status != MenuIngestionJobStatus.extracted:
+    if job.status not in {
+        MenuIngestionJobStatus.extracted,
+        MenuIngestionJobStatus.validated,
+    }:
         logger.info(
             "Skipping persistence for job {} with status {}",
             job_id,
@@ -180,6 +183,10 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     menu = ExtractedMenu.model_validate(job.extracted_payload)
     warnings = list(menu.warnings or [])
     confidence = menu.confidence
+
+    job.status = MenuIngestionJobStatus.validated
+    job.last_error = None
+    await session.commit()
 
     items_total = len(menu.items)
     deduped = _dedupe_payload(menu.items)

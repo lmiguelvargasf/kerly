@@ -20,7 +20,14 @@ async def _dispatch_job(*, job_id: int) -> MenuIngestionJobModel | None:
 
 async def _dispatch_all(*, venue_id: int | None = None) -> None:
     async with alchemy_config.get_session() as session:
-        conditions = [MenuIngestionJobModel.status == MenuIngestionJobStatus.extracted]
+        conditions = [
+            MenuIngestionJobModel.status.in_(
+                [
+                    MenuIngestionJobStatus.extracted,
+                    MenuIngestionJobStatus.validated,
+                ]
+            )
+        ]
         if venue_id is not None:
             conditions.append(MenuIngestionJobModel.venue_id == venue_id)
         stmt = (
