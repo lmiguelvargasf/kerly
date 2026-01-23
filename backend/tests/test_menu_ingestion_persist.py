@@ -94,6 +94,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
     assert items[0].normalized_name == "burger"
     assert items[0].dedupe_key == "burger|p=12.00"
     assert items[0].price == Decimal("12.00")
+    assert items[0].categories == ["entrees"]
 
     async with db_sessionmaker() as session:
         job = MenuIngestionJobModel(
