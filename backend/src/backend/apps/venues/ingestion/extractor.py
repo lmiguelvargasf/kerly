@@ -12,6 +12,7 @@ from loguru import logger
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.apps.meals.agent.client import is_rate_limit_error
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
     MenuIngestionJobStatus,
@@ -171,13 +172,6 @@ def _normalize_menu(menu: ExtractedMenu) -> ExtractedMenu:
     )
 
 
-def _is_rate_limit_error(exc: Exception) -> bool:
-    status_code = getattr(exc, "status_code", None)
-    if status_code == 429:
-        return True
-    return "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc)
-
-
 async def _generate_extraction(
     *,
     client: genai.Client,
@@ -270,7 +264,7 @@ async def extract_menu_items(
                 )
                 break
             except genai_errors.ClientError as exc:
-                if _is_rate_limit_error(exc):
+                if is_rate_limit_error(exc):
                     if index < len(GEMINI_MODELS) - 1:
                         logger.warning(
                             "Menu extraction job {} rate limited on {}; "

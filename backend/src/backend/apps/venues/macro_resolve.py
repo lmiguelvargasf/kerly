@@ -7,6 +7,7 @@ from google.genai import errors as genai_errors
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.apps.meals.agent.client import is_rate_limit_error
 from backend.apps.meals.agent.resolve import resolve_macro_payload
 from backend.apps.meals.agent.schema import normalize_macro_payload
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
@@ -27,13 +28,6 @@ async def _session_from(
         return
     async with alchemy_config.get_session() as new_session:
         yield new_session
-
-
-def _is_rate_limit_error(exc: Exception) -> bool:
-    status_code = getattr(exc, "status_code", None)
-    if status_code == 429:
-        return True
-    return "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc)
 
 
 def _build_venue_snapshot(venue: VenueModel) -> dict[str, object | None]:
@@ -119,7 +113,7 @@ async def resolve_macro_enrichment_job(
                 client=client,
             )
         except genai_errors.ClientError as exc:
-            if _is_rate_limit_error(exc):
+            if is_rate_limit_error(exc):
                 job.status = MacroEnrichmentJobStatus.failed_resolve
                 job.last_error = "resolve_rate_limited"
                 await service.repository.session.commit()
