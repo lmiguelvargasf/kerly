@@ -12,7 +12,10 @@ from backend.config.alchemy import alchemy_config
 async def _dispatch_job(*, job_id: int) -> MenuIngestionJobModel | None:
     async with alchemy_config.get_session() as session:
         await persist_menu_items(job_id, session)
-        return await session.get(MenuIngestionJobModel, job_id)
+        job = await session.get(MenuIngestionJobModel, job_id)
+        if job is not None:
+            await session.refresh(job)
+        return job
 
 
 async def _dispatch_all(*, venue_id: int | None = None) -> None:
