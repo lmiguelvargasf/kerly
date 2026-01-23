@@ -53,6 +53,15 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
             continue
 
         if job.status == MenuIngestionJobStatus.done:
+            summary = job.persist_summary or {}
+            logger.info(
+                "Job #{job_id} persisted items created={created} updated={updated} "
+                "skipped={skipped}",
+                job_id=job.id,
+                created=summary.get("items_created", 0),
+                updated=summary.get("items_updated", 0),
+                skipped=summary.get("items_skipped", 0),
+            )
             successes += 1
         else:
             failures += 1
