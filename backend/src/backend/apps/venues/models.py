@@ -1,6 +1,7 @@
 import datetime
 from decimal import Decimal
 from enum import StrEnum, auto
+from typing import TypedDict
 
 from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -89,7 +91,10 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
 
 class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
     __tablename__ = "menu_item"
-    __table_args__ = (Index("ix_menu_item_venue_position", "venue_id", "position"),)
+    __table_args__ = (
+        Index("ix_menu_item_venue_position", "venue_id", "position"),
+        UniqueConstraint("venue_id", "dedupe_key", name="uq_menu_item_venue_dedupe"),
+    )
 
     venue_id: Mapped[int] = mapped_column(
         ForeignKey("venue.id", ondelete="CASCADE"),
@@ -99,6 +104,18 @@ class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    normalized_name: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        default="",
+        index=True,
+    )
+    dedupe_key: Mapped[str] = mapped_column(
+        String(512),
+        nullable=False,
+        default="",
+        index=True,
+    )
     description: Mapped[str | None] = mapped_column(Text, default=None)
     image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
 
@@ -123,8 +140,21 @@ class MenuIngestionJobStatus(StrEnum):
     fetched = auto()
     extracting = auto()
     extracted = auto()
+    validated = auto()
+    done = auto()
     failed_extract = auto()
     failed = auto()
+
+
+class MenuIngestionPersistSummary(TypedDict):
+    items_total: int
+    items_created: int
+    items_updated: int
+    items_skipped: int
+    deduped_within_payload: int
+    warnings: list[str]
+    confidence: float | None
+    errors: list[str]
 
 
 class MenuIngestionJobModel(IdentityAuditBase):
@@ -162,6 +192,10 @@ class MenuIngestionJobModel(IdentityAuditBase):
         default=None,
     )
     extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
+        JSON,
+        default=None,
+    )
+    persist_summary: Mapped[MenuIngestionPersistSummary | None] = mapped_column(
         JSON,
         default=None,
     )

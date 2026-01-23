@@ -157,10 +157,17 @@ def _normalize_menu(menu: ExtractedMenu) -> ExtractedMenu:
     cleaned = [item for item in menu.items if item.name.strip()]
     for index, item in enumerate(cleaned):
         item.position = index
+    warnings = list(menu.warnings or [])
+    if not cleaned:
+        if "no_items_extracted" not in warnings:
+            warnings.append("no_items_extracted")
+        confidence = 0.0
+    else:
+        confidence = menu.confidence if menu.confidence is not None else 0.7
     return ExtractedMenu(
         items=cleaned,
-        warnings=menu.warnings,
-        confidence=menu.confidence,
+        warnings=warnings,
+        confidence=confidence,
     )
 
 
