@@ -1,12 +1,13 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class MacroEnrichmentResolvedPayload(BaseModel):
-    calories: float
-    protein_g: float
-    carbs_g: float
-    fat_g: float
+    calories: float | None
+    protein_g: float | None
+    carbs_g: float | None
+    fat_g: float | None
     confidence: float
-    warnings: list[str]
-    sources: list[str]
-    serving_basis: str
+    warnings: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)
+    serving_basis: str = "per_item"
