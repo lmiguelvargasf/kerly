@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     gemini_api_key: str
     rate_limit_per_minute_anonymous: int = 10
     rate_limit_per_minute_authenticated: int = 100
+    macro_enrichment_threshold: float = 0.7
 
     celery_broker_url: str
     celery_result_backend: str

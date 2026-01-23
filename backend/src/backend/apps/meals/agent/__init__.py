@@ -1,0 +1,3 @@
+"""
+Meals macro agent package.
+"""
