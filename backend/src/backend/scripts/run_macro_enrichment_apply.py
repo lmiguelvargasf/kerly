@@ -21,11 +21,13 @@ async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> Non
             MacroEnrichmentJobModel.apply_attempts < MAX_APPLY_ATTEMPTS,
             MacroEnrichmentJobModel.target_type == "menu_item",
         )
+        # Join to filter out orphaned jobs targeting deleted menu items.
+        stmt = stmt.join(
+            MenuItemModel,
+            MenuItemModel.id == MacroEnrichmentJobModel.target_id,
+        )
         if venue_id is not None:
-            stmt = stmt.join(
-                MenuItemModel,
-                MenuItemModel.id == MacroEnrichmentJobModel.target_id,
-            ).where(MenuItemModel.venue_id == venue_id)
+            stmt = stmt.where(MenuItemModel.venue_id == venue_id)
         result = await session.scalars(stmt.order_by(MacroEnrichmentJobModel.id))
         job_ids = result.all()
 
