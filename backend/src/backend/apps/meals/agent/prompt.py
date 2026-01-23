@@ -8,8 +8,7 @@ def build_prompt(
 ) -> str:
     return f"""
 You are a nutrition grounding agent. Your job is to populate macros for ONE menu
-item,
-per serving basis = PER MENU ITEM.
+item, per serving basis = PER MENU ITEM.
 
 HARD RULES
 - Use only grounded information from sources you can cite (official restaurant
