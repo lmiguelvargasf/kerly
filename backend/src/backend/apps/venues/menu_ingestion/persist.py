@@ -164,34 +164,17 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     if job is None:
         raise MenuIngestionJobNotFoundError(job_id)
     if job.status != MenuIngestionJobStatus.extracted:
-        job.status = MenuIngestionJobStatus.failed
-        job.last_error = "persist_invalid_status"
-        job.persist_summary = _build_summary(
-            items_total=0,
-            items_created=0,
-            items_updated=0,
-            items_skipped=0,
-            deduped_within_payload=0,
-            warnings=[],
-            confidence=None,
-            errors=["persist_invalid_status"],
+        logger.info(
+            "Skipping persistence for job {} with status {}",
+            job_id,
+            job.status.name,
         )
-        await session.commit()
         return
     if job.extracted_payload is None:
-        job.status = MenuIngestionJobStatus.failed
-        job.last_error = "persist_missing_payload"
-        job.persist_summary = _build_summary(
-            items_total=0,
-            items_created=0,
-            items_updated=0,
-            items_skipped=0,
-            deduped_within_payload=0,
-            warnings=[],
-            confidence=None,
-            errors=["persist_missing_payload"],
+        logger.warning(
+            "Skipping persistence for job {} with missing extracted payload",
+            job_id,
         )
-        await session.commit()
         return
 
     menu = ExtractedMenu.model_validate(job.extracted_payload)

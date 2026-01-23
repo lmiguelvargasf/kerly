@@ -168,6 +168,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} menu-extraction -- {{.CLI_ARGS}}"
 
+  backend:menu-persist:
+    desc: Run menu persistence job
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} menu-persist -- {{.CLI_ARGS}}"
+
   backend:venues:geojson:
     desc: Export venues to GeoJSON
     deps: ["db:up"]
