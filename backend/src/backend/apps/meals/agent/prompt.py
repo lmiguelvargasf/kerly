@@ -23,13 +23,9 @@ ABSOLUTE RULES (non-negotiable)
 SEARCH PROCEDURE (do this in order)
 1) Determine if the venue is a chain:
    - If yes, prioritize official chain nutrition pages/PDFs.
-2) Run up to 6 searches total, stopping early if you find official nutrition:
-   A. "{{venue.name}} nutrition pdf"
-   B. "{{venue.name}} nutrition facts calories"
-   C. "{{venue.name}} {{venue.city}} {{venue.state}} nutrition"
-   D. "{{venue.name}} {{item.name}} nutrition"
-   E. "{{item.name}} site:<venue menu_url domain>" (if menu_url exists)
-   F. "{{item.name}} macros calories protein carbs fat"
+2) Run up to 2 searches total, stopping early if you find official nutrition:
+    - "{{venue.name}} nutrition pdf OR nutrition facts OR calories"
+    - "{{venue.name}} {{item.name}} calories protein carbs fat"
 3) Prefer sources in this order:
    - Official restaurant/brand domain, PDFs, or official nutrition pages
    - Government/academic sources
