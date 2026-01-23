@@ -110,6 +110,16 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.run_menu_persist_job {{.CLI_ARGS}}
 
+  macro-enrichment:resolve:
+    desc: Resolve macros for menu items
+    cmds:
+      - uv run python -m backend.scripts.run_macro_enrichment_resolve {{.CLI_ARGS}}
+
+  macro-enrichment:apply:
+    desc: Apply resolved macros to menu items
+    cmds:
+      - uv run python -m backend.scripts.run_macro_enrichment_apply {{.CLI_ARGS}}
+
   venues:geojson:
     desc: Export venues to GeoJSON
     cmds:

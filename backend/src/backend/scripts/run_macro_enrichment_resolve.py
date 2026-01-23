@@ -1,0 +1,107 @@
+import argparse
+import asyncio
+
+from loguru import logger
+from sqlalchemy import select
+
+from backend.apps.meals.macro_enrichment import (
+    MAX_RESOLVE_ATTEMPTS,
+    resolve_macro_enrichment_job,
+)
+from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
+from backend.apps.venues.models import MenuItemModel
+from backend.config.alchemy import alchemy_config
+from backend.config.base import settings
+
+
+async def _ensure_job(*, menu_item_id: int) -> int:
+    async with alchemy_config.get_session() as session:
+        stmt = (
+            select(MacroEnrichmentJobModel)
+            .where(
+                MacroEnrichmentJobModel.target_type == "menu_item",
+                MacroEnrichmentJobModel.target_id == menu_item_id,
+            )
+            .order_by(MacroEnrichmentJobModel.id.desc())
+        )
+        job = await session.scalar(stmt)
+        if job is None:
+            job = MacroEnrichmentJobModel(
+                target_type="menu_item",
+                target_id=menu_item_id,
+                apply_threshold=settings.macro_enrichment_threshold,
+            )
+            session.add(job)
+            await session.commit()
+        return job.id
+
+
+async def _dispatch_all(*, venue_id: int | None = None) -> None:
+    async with alchemy_config.get_session() as session:
+        stmt = select(MenuItemModel.id)
+        if venue_id is not None:
+            stmt = stmt.where(MenuItemModel.venue_id == venue_id)
+        result = await session.scalars(stmt.order_by(MenuItemModel.id))
+        menu_item_ids = result.all()
+
+    if not menu_item_ids:
+        logger.info("No menu items found for macro resolution.")
+        return
+
+    logger.info(
+        "Starting macro resolution for {total} menu item(s){venue}",
+        total=len(menu_item_ids),
+        venue=f" venue_id={venue_id}" if venue_id is not None else "",
+    )
+
+    successes = 0
+    failures = 0
+
+    for menu_item_id in menu_item_ids:
+        job_id = await _ensure_job(menu_item_id=menu_item_id)
+        job = await resolve_macro_enrichment_job(job_id)
+        if job.status == MacroEnrichmentJobStatus.resolved:
+            successes += 1
+            continue
+        if (
+            job.status
+            in {
+                MacroEnrichmentJobStatus.resolving,
+                MacroEnrichmentJobStatus.failed_resolve,
+            }
+            and job.resolve_attempts < MAX_RESOLVE_ATTEMPTS
+        ):
+            failures += 1
+            continue
+        failures += 1
+
+    logger.info(
+        "Macro resolution finished total={total} success={successes} "
+        "failures={failures}",
+        total=len(menu_item_ids),
+        successes=successes,
+        failures=failures,
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Resolve macros for menu items using Gemini."
+    )
+    parser.add_argument(
+        "--venue-id",
+        type=int,
+        default=None,
+        help="Venue identifier. If omitted, all menu items run.",
+    )
+    args = parser.parse_args()
+
+    try:
+        asyncio.run(_dispatch_all(venue_id=args.venue_id))
+    except Exception as exc:
+        logger.error("{}", exc)
+        raise SystemExit(1) from exc
+
+
+if __name__ == "__main__":
+    main()
