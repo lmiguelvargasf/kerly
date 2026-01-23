@@ -32,7 +32,10 @@ async def _ensure_job(*, menu_item_id: int) -> int:
                 apply_threshold=settings.macro_enrichment_threshold,
             )
             session.add(job)
-            await session.commit()
+        elif job.apply_threshold != settings.macro_enrichment_threshold:
+            job.apply_threshold = settings.macro_enrichment_threshold
+
+        await session.commit()
         return job.id
 
 
