@@ -16,13 +16,4 @@ class MacroEnrichmentResolvedPayload(BaseModel):
 def normalize_macro_payload(
     payload: MacroEnrichmentResolvedPayload,
 ) -> dict[str, object]:
-    data = payload.model_dump(mode="json")
-    if data.get("warnings") is None:
-        data["warnings"] = []
-    if data.get("errors") is None:
-        data["errors"] = []
-    if data.get("sources") is None:
-        data["sources"] = []
-    if not data.get("serving_basis"):
-        data["serving_basis"] = "per_item"
-    return data
+    return payload.model_dump(mode="json")
