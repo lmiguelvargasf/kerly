@@ -61,6 +61,10 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
         try:
             job_id = await _ensure_job(menu_item_id=menu_item_id)
             job = await resolve_macro_enrichment_job(job_id)
+            if job.last_error == "resolve_rate_limited":
+                failures += 1
+                logger.warning("Rate limit hit; stopping remaining jobs.")
+                break
             # Successfully resolved
             if job.status == MacroEnrichmentJobStatus.resolved:
                 successes += 1
