@@ -1,3 +1,14 @@
+"""Apply resolved macro enrichment jobs to menu items.
+
+This script takes MacroEnrichmentJob records that have been resolved (LLM extraction
+complete) and applies the extracted macronutrient data to the actual MenuItemModel
+records if the confidence threshold is met.
+
+Two-phase macro enrichment pipeline:
+1. Resolve: Extract macros via LLM (run_macro_enrichment_resolve.py)
+2. Apply: Persist macros to menu items if confidence >= threshold (this script)
+"""
+
 import argparse
 import asyncio
 

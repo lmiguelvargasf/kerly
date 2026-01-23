@@ -1,3 +1,15 @@
+"""Resolve macro enrichment jobs by extracting macronutrient data via LLM.
+
+This script processes menu items and uses Gemini LLM to extract macronutrient
+information (protein, carbs, fat, calories) from menu item descriptions.
+Results are stored in MacroEnrichmentJob records with status 'resolved'.
+
+Two-phase macro enrichment pipeline:
+1. Resolve: Extract macros via LLM (this script)
+2. Apply: Persist macros to menu items if confidence >= threshold
+   (run_macro_enrichment_apply.py)
+"""
+
 import argparse
 import asyncio
 
