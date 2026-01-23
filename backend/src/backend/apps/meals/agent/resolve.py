@@ -51,4 +51,4 @@ async def resolve_macro_payload(
                 raise
             raise
 
-    raise RuntimeError("resolve_error:unknown")
+    raise RuntimeError("resolve_error:all_models_exhausted")
