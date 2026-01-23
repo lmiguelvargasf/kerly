@@ -248,6 +248,7 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
             errors=[],
         )
         await session.commit()
+        await session.refresh(job)
     except Exception as exc:
         logger.exception("Menu ingestion persist failed for job {}", job_id)
         await session.rollback()
