@@ -26,7 +26,7 @@ class GeminiExtractModel(StrEnum):
     gemini_2_5_flash = "gemini-2.5-flash"
 
 
-DEFAULT_EXTRACT_MODEL = GeminiExtractModel.gemini_3_flash_preview.value
+GEMINI_MODELS = [model.value for model in GeminiExtractModel]
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
 
@@ -246,40 +246,62 @@ async def extract_menu_items(
         await service.repository.session.commit()
 
         active_client = client or genai.Client(api_key=settings.gemini_api_key)
-        job.extract_model = DEFAULT_EXTRACT_MODEL
         logger.info(
-            "Starting menu extraction job {} content_type={} model={}",
+            "Starting menu extraction job {} content_type={} models={}",
             job.id,
             content_type,
-            DEFAULT_EXTRACT_MODEL,
+            ",".join(GEMINI_MODELS),
         )
 
-        try:
-            extracted = await _generate_extraction(
-                client=active_client,
-                content_type=content_type,
-                payload=job.content_blob,
-                model=DEFAULT_EXTRACT_MODEL,
+        extracted: ExtractedMenu | None = None
+        for index, model in enumerate(GEMINI_MODELS):
+            job.extract_model = model
+            logger.info(
+                "Attempting menu extraction job {} with model {}",
+                job.id,
+                model,
             )
-        except genai_errors.ClientError as exc:
-            if _is_rate_limit_error(exc):
-                logger.warning(
-                    "Menu extraction job {} rate limited; halting retries",
-                    job.id,
+            try:
+                extracted = await _generate_extraction(
+                    client=active_client,
+                    content_type=content_type,
+                    payload=job.content_blob,
+                    model=model,
                 )
+                break
+            except genai_errors.ClientError as exc:
+                if _is_rate_limit_error(exc):
+                    if index < len(GEMINI_MODELS) - 1:
+                        logger.warning(
+                            "Menu extraction job {} rate limited on {}; "
+                            "trying next model",
+                            job.id,
+                            model,
+                        )
+                        continue
+                    logger.warning(
+                        "Menu extraction job {} rate limited; halting retries",
+                        job.id,
+                    )
+                    job.status = MenuIngestionJobStatus.failed_extract
+                    job.last_error = "extract_rate_limited"
+                    await service.repository.session.commit()
+                    return job
+                logger.exception("Menu extraction job {} failed", job.id)
                 job.status = MenuIngestionJobStatus.failed_extract
-                job.last_error = "extract_rate_limited"
+                job.last_error = f"extract_error:{exc.__class__.__name__}"
                 await service.repository.session.commit()
                 return job
-            logger.exception("Menu extraction job {} failed", job.id)
+            except Exception as exc:  # noqa: BLE001
+                logger.exception("Menu extraction job {} failed", job.id)
+                job.status = MenuIngestionJobStatus.failed_extract
+                job.last_error = f"extract_error:{exc.__class__.__name__}"
+                await service.repository.session.commit()
+                return job
+
+        if extracted is None:
             job.status = MenuIngestionJobStatus.failed_extract
-            job.last_error = f"extract_error:{exc.__class__.__name__}"
-            await service.repository.session.commit()
-            return job
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("Menu extraction job {} failed", job.id)
-            job.status = MenuIngestionJobStatus.failed_extract
-            job.last_error = f"extract_error:{exc.__class__.__name__}"
+            job.last_error = "extract_error:unknown"
             await service.repository.session.commit()
             return job
 
