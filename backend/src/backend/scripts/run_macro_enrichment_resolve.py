@@ -1,3 +1,15 @@
+"""Resolve macro enrichment jobs by extracting macronutrient data via LLM.
+
+This script processes menu items and uses Gemini LLM to extract macronutrient
+information (protein, carbs, fat, calories) from menu item descriptions.
+Results are stored in MacroEnrichmentJob records with status 'resolved'.
+
+Two-phase macro enrichment pipeline:
+1. Resolve: Extract macros via LLM (this script)
+2. Apply: Persist macros to menu items if confidence >= threshold
+   (run_macro_enrichment_apply.py)
+"""
+
 import argparse
 import asyncio
 
@@ -39,11 +51,17 @@ async def _ensure_job(*, menu_item_id: int) -> int:
         return job.id
 
 
-async def _dispatch_all(*, venue_id: int | None = None) -> None:
+async def _dispatch_all(
+    *,
+    venue_id: int | None = None,
+    menu_item_id: int | None = None,
+) -> None:
     async with alchemy_config.get_session() as session:
         stmt = select(MenuItemModel.id)
         if venue_id is not None:
             stmt = stmt.where(MenuItemModel.venue_id == venue_id)
+        if menu_item_id is not None:
+            stmt = stmt.where(MenuItemModel.id == menu_item_id)
         result = await session.scalars(stmt.order_by(MenuItemModel.id))
         menu_item_ids = result.all()
 
@@ -54,7 +72,13 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
     logger.info(
         "Starting macro resolution for {total} menu item(s){venue}",
         total=len(menu_item_ids),
-        venue=f" venue_id={venue_id}" if venue_id is not None else "",
+        venue=(
+            f" venue_id={venue_id}"
+            if venue_id is not None
+            else f" menu_item_id={menu_item_id}"
+            if menu_item_id is not None
+            else ""
+        ),
     )
 
     successes = 0
@@ -103,16 +127,28 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Resolve macros for menu items using Gemini."
     )
-    parser.add_argument(
+    filter_group = parser.add_mutually_exclusive_group()
+    filter_group.add_argument(
         "--venue-id",
         type=int,
         default=None,
         help="Venue identifier. If omitted, all menu items run.",
     )
+    filter_group.add_argument(
+        "--menu-item-id",
+        type=int,
+        default=None,
+        help="Menu item identifier. If omitted, all menu items run.",
+    )
     args = parser.parse_args()
 
     try:
-        asyncio.run(_dispatch_all(venue_id=args.venue_id))
+        asyncio.run(
+            _dispatch_all(
+                venue_id=args.venue_id,
+                menu_item_id=args.menu_item_id,
+            )
+        )
     except Exception as exc:
         logger.error("{}", exc)
         raise SystemExit(1) from exc
