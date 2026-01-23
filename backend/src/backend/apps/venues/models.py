@@ -16,11 +16,16 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
 )
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.apps.mixins import SoftDeleteMixin
+from backend.apps.venues.menu_ingestion.normalize import (
+    make_dedupe_key,
+    normalize_name,
+)
 
 
 class VenueCategory(StrEnum):
@@ -113,7 +118,6 @@ class MenuItemModel(SoftDeleteMixin, IdentityAuditBase):
     dedupe_key: Mapped[str] = mapped_column(
         String(512),
         nullable=False,
-        default="",
         index=True,
     )
     description: Mapped[str | None] = mapped_column(Text, default=None)
@@ -214,3 +218,31 @@ class MenuIngestionJobModel(IdentityAuditBase):
         back_populates="menu_ingestion_jobs",
         lazy="raise",
     )
+
+
+def _apply_menu_item_dedupe_fields(target: MenuItemModel) -> None:
+    if not target.name:
+        return
+    normalized = normalize_name(target.name)
+    if not target.normalized_name or target.normalized_name != normalized:
+        target.normalized_name = normalized
+    if not target.dedupe_key:
+        target.dedupe_key = make_dedupe_key(normalized, target.price)
+
+
+@event.listens_for(MenuItemModel, "before_insert")
+def _menu_item_before_insert(
+    _: object,
+    __: object,
+    target: MenuItemModel,
+) -> None:
+    _apply_menu_item_dedupe_fields(target)
+
+
+@event.listens_for(MenuItemModel, "before_update")
+def _menu_item_before_update(
+    _: object,
+    __: object,
+    target: MenuItemModel,
+) -> None:
+    _apply_menu_item_dedupe_fields(target)
