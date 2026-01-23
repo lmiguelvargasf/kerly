@@ -61,9 +61,11 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
         try:
             job_id = await _ensure_job(menu_item_id=menu_item_id)
             job = await resolve_macro_enrichment_job(job_id)
+            # Successfully resolved
             if job.status == MacroEnrichmentJobStatus.resolved:
                 successes += 1
                 continue
+            # Still resolving or failed but has retries remaining
             if (
                 job.status
                 in {
@@ -74,6 +76,7 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
             ):
                 failures += 1
                 continue
+            # Exceeded max resolve attempts or ended in unexpected state
             failures += 1
         except Exception as exc:  # noqa: BLE001
             failures += 1
