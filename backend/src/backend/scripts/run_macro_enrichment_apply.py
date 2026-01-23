@@ -41,19 +41,29 @@ async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> Non
 
     applied = 0
     skipped = 0
+    failed = 0
 
     for job_id in job_ids:
-        job = await apply_macro_enrichment_job(job_id, threshold=threshold)
-        if job.status == MacroEnrichmentJobStatus.applied:
-            applied += 1
-        elif job.status == MacroEnrichmentJobStatus.skipped_low_confidence:
-            skipped += 1
+        try:
+            job = await apply_macro_enrichment_job(job_id, threshold=threshold)
+            if job.status == MacroEnrichmentJobStatus.applied:
+                applied += 1
+            elif job.status == MacroEnrichmentJobStatus.skipped_low_confidence:
+                skipped += 1
+            else:
+                failed += 1
+        except Exception as exc:  # noqa: BLE001
+            failed += 1
+            logger.error("Failed to process job {}: {}", job_id, exc)
+            continue
 
     logger.info(
-        "Macro apply finished total={total} applied={applied} skipped={skipped}",
+        "Macro apply finished total={total} applied={applied} skipped={skipped} "
+        "failed={failed}",
         total=len(job_ids),
         applied=applied,
         skipped=skipped,
+        failed=failed,
     )
 
 

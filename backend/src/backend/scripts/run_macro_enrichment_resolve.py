@@ -58,22 +58,27 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
     failures = 0
 
     for menu_item_id in menu_item_ids:
-        job_id = await _ensure_job(menu_item_id=menu_item_id)
-        job = await resolve_macro_enrichment_job(job_id)
-        if job.status == MacroEnrichmentJobStatus.resolved:
-            successes += 1
-            continue
-        if (
-            job.status
-            in {
-                MacroEnrichmentJobStatus.resolving,
-                MacroEnrichmentJobStatus.failed_resolve,
-            }
-            and job.resolve_attempts < MAX_RESOLVE_ATTEMPTS
-        ):
+        try:
+            job_id = await _ensure_job(menu_item_id=menu_item_id)
+            job = await resolve_macro_enrichment_job(job_id)
+            if job.status == MacroEnrichmentJobStatus.resolved:
+                successes += 1
+                continue
+            if (
+                job.status
+                in {
+                    MacroEnrichmentJobStatus.resolving,
+                    MacroEnrichmentJobStatus.failed_resolve,
+                }
+                and job.resolve_attempts < MAX_RESOLVE_ATTEMPTS
+            ):
+                failures += 1
+                continue
             failures += 1
+        except Exception as exc:  # noqa: BLE001
+            failures += 1
+            logger.error("Failed to process menu item {}: {}", menu_item_id, exc)
             continue
-        failures += 1
 
     logger.info(
         "Macro resolution finished total={total} success={successes} "
