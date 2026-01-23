@@ -267,4 +267,10 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
                 errors=[error],
             )
             await session.commit()
+        else:
+            logger.error(
+                "Menu ingestion persist failed for job {}, "
+                "but job could not be reloaded",
+                job_id,
+            )
         raise
