@@ -14,7 +14,12 @@ from backend.config.alchemy import alchemy_config
 from backend.config.base import settings
 
 
-async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> None:
+async def _dispatch_all(
+    *,
+    venue_id: int | None = None,
+    menu_item_id: int | None = None,
+    threshold: float,
+) -> None:
     async with alchemy_config.get_session() as session:
         stmt = select(MacroEnrichmentJobModel.id).where(
             MacroEnrichmentJobModel.status == MacroEnrichmentJobStatus.resolved,
@@ -28,6 +33,8 @@ async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> Non
         )
         if venue_id is not None:
             stmt = stmt.where(MenuItemModel.venue_id == venue_id)
+        if menu_item_id is not None:
+            stmt = stmt.where(MenuItemModel.id == menu_item_id)
         result = await session.scalars(stmt.order_by(MacroEnrichmentJobModel.id))
         job_ids = result.all()
 
@@ -38,7 +45,13 @@ async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> Non
     logger.info(
         "Starting macro apply for {total} job(s){venue}",
         total=len(job_ids),
-        venue=f" venue_id={venue_id}" if venue_id is not None else "",
+        venue=(
+            f" venue_id={venue_id}"
+            if venue_id is not None
+            else f" menu_item_id={menu_item_id}"
+            if menu_item_id is not None
+            else ""
+        ),
     )
 
     applied = 0
@@ -71,11 +84,18 @@ async def _dispatch_all(*, venue_id: int | None = None, threshold: float) -> Non
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Apply resolved macros to menu items.")
-    parser.add_argument(
+    filter_group = parser.add_mutually_exclusive_group()
+    filter_group.add_argument(
         "--venue-id",
         type=int,
         default=None,
         help="Venue identifier. If omitted, all eligible jobs run.",
+    )
+    filter_group.add_argument(
+        "--menu-item-id",
+        type=int,
+        default=None,
+        help="Menu item identifier. If omitted, all eligible jobs run.",
     )
     parser.add_argument(
         "--threshold",
@@ -86,7 +106,13 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
-        asyncio.run(_dispatch_all(venue_id=args.venue_id, threshold=args.threshold))
+        asyncio.run(
+            _dispatch_all(
+                venue_id=args.venue_id,
+                menu_item_id=args.menu_item_id,
+                threshold=args.threshold,
+            )
+        )
     except Exception as exc:
         logger.error("{}", exc)
         raise SystemExit(1) from exc
