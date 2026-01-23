@@ -4,11 +4,11 @@ import asyncio
 from loguru import logger
 from sqlalchemy import select
 
-from backend.apps.meals.macro_enrichment import (
+from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
+from backend.apps.venues.macro_resolve import (
     MAX_RESOLVE_ATTEMPTS,
     resolve_macro_enrichment_job,
 )
-from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.venues.models import MenuItemModel
 from backend.config.alchemy import alchemy_config
 from backend.config.base import settings
