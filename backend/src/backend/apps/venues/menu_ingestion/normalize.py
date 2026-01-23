@@ -29,4 +29,4 @@ def to_decimal(value: float | None) -> Decimal | None:
 
 def make_dedupe_key(normalized_name: str, price: Decimal | None) -> str:
     """Create a stable dedupe key for a menu item."""
-    return f"{normalized_name}|p={price or 'null'}"
+    return f"{normalized_name}|p={price if price is not None else 'null'}"

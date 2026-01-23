@@ -49,6 +49,30 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
                 "fat_g": None,
                 "categories": None,
             },
+            {
+                "position": 2,
+                "name": "Water",
+                "description": None,
+                "image_url": None,
+                "price": "0.00",
+                "calories": None,
+                "protein_g": None,
+                "carbs_g": None,
+                "fat_g": None,
+                "categories": None,
+            },
+            {
+                "position": 3,
+                "name": "Water",
+                "description": None,
+                "image_url": None,
+                "price": None,
+                "calories": None,
+                "protein_g": None,
+                "carbs_g": None,
+                "fat_g": None,
+                "categories": None,
+            },
         ],
         "warnings": [],
         "confidence": 0.7,
@@ -79,8 +103,8 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
     assert job is not None
     assert job.status == MenuIngestionJobStatus.done
     assert job.persist_summary == {
-        "items_total": 2,
-        "items_created": 1,
+        "items_total": 4,
+        "items_created": 3,
         "items_updated": 0,
         "items_skipped": 0,
         "deduped_within_payload": 1,
@@ -88,13 +112,17 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         "confidence": 0.7,
         "errors": [],
     }
-    assert len(items) == 1
+    assert len(items) == 3
     assert items[0].name == "Burger"
     assert items[0].description == "Juicy"
     assert items[0].normalized_name == "burger"
     assert items[0].dedupe_key == "burger|p=12.00"
     assert items[0].price == Decimal("12.00")
     assert items[0].categories == ["entrees"]
+    assert {item.dedupe_key for item in items if item.name == "Water"} == {
+        "water|p=0.00",
+        "water|p=null",
+    }
 
     async with db_sessionmaker() as session:
         job = MenuIngestionJobModel(
@@ -122,5 +150,5 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
     assert second_job.status == MenuIngestionJobStatus.done
     assert second_job.persist_summary["items_created"] == 0
     assert second_job.persist_summary["items_updated"] == 0
-    assert second_job.persist_summary["items_skipped"] == 1
-    assert len(items) == 1
+    assert second_job.persist_summary["items_skipped"] == 3
+    assert len(items) == 3
