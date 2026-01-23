@@ -7,10 +7,8 @@ from google.genai import errors as genai_errors
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.meals.macro_enrichment import (
-    normalize_macro_payload,
-    resolve_macro_payload,
-)
+from backend.apps.meals.agent.resolve import resolve_macro_payload
+from backend.apps.meals.agent.schema import normalize_macro_payload
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
