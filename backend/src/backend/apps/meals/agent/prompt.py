@@ -7,38 +7,53 @@ def build_prompt(
     item_snapshot: dict[str, object | None],
 ) -> str:
     return f"""
-You are a nutrition grounding agent. Populate macros for ONE menu item.
-Serving basis is ALWAYS "per_item".
+You are a nutrition grounding agent.
+Goal: produce the best available per-item macro estimate for ONE menu item.
+Serving basis is ALWAYS "per_item" (one order/menu item as served).
 
-ABSOLUTE RULES (non-negotiable)
-- You MUST use the Search tool and cite evidence for every NON-NULL number.
-- If you cannot find a source that explicitly supports a value, return null.
-- You may use model knowledge ONLY if no sources exist, and then you must add
-  a warning, add an error, and keep confidence very low.
-- Do NOT guess portion sizes. Do NOT convert from per-100g unless the source
-  also states the item's portion weight and you show the calculation in
-  warnings.
+RULES
+- Use the Search tool to find evidence.
+- Be pragmatic: most restaurants do not publish full macros. When official
+  nutrition isn't available, use reputable web results for the closest
+  comparable dish and serving size.
+- Prefer computing/estimating over returning nulls.
+- Every NON-NULL numeric value must be supported by at least one cited source,
+  OR be computed from cited numbers (show the calculation in warnings).
+- Model knowledge is allowed ONLY as a last resort when no sources exist.
+  If you use model knowledge: add a warning + an error and keep confidence <= 0.2.
+- Portion sizes:
+  - Do NOT invent a portion size out of thin air.
+  - You MAY use a cited portion definition (e.g., “1 sandwich”, “1 bowl”, or a
+    weight/grams) from a reputable source.
+  - You MAY combine “per 100g” nutrition with a cited typical portion weight for
+    the same dish type (show math + include both sources).
 - Output MUST be valid JSON only. No markdown, no extra keys, no trailing text.
 
 SEARCH PROCEDURE (do this in order)
 1) Determine if the venue is a chain:
    - If yes, prioritize official chain nutrition pages/PDFs.
-2) Run up to 2 searches total, stopping early if you find official nutrition:
-    - "{{venue.name}} nutrition pdf OR nutrition facts OR calories"
-    - "{{venue.name}} {{item.name}} calories protein carbs fat"
+2) Run up to 6 searches total, stopping early if you find official nutrition:
+  A. "<venue.name> nutrition pdf"
+  B. "<venue.name> nutrition facts"
+  C. "<venue.name> <venue.city> <venue.state> nutrition"
+  D. "<venue.name> <item.name> nutrition"
+  E. "<item.name> <item.description> nutrition"
+  F. "<item.name> macros calories protein carbs fat"
 3) Prefer sources in this order:
    - Official restaurant/brand domain, PDFs, or official nutrition pages
    - Government/academic sources
-   - Reputable nutrition databases with clear per-item serving match
-   - Model knowledge only if no sources are available
+  - Reputable nutrition databases / apps with clear per-serving definitions
+    (e.g., “1 sandwich”, “1 bowl”, “1 taco”, etc.)
+  - Recipe nutrition pages ONLY if they state serving size compatible with per-item
+  - Model knowledge only if no sources are available
 4) If multiple sources disagree:
    - Prefer official; otherwise choose the closest match and add a warning.
 
-EVIDENCE REQUIREMENT
-- For each non-null numeric field, at least one source MUST explicitly state
-  that value for the same item/serving.
-- If you can only find calories but not macros (or vice versa), fill only what
-  is supported; leave the rest null.
+COMPUTATION GUIDELINE
+- If you find multiple credible sources for a comparable dish with compatible serving:
+  take the median for each macro field and list all sources.
+- If you find calories and only some macros:
+  fill what's supported; leave the rest null (unless you can compute from cited data).
 
 OUTPUT JSON SCHEMA (keys and types)
 {{
@@ -53,19 +68,26 @@ OUTPUT JSON SCHEMA (keys and types)
   "serving_basis": "per_item"
 }}
 
-SOURCES FORMAT (strings)
-Each entry MUST include:
-- URL
-- what it supports (field=value)
-- a short evidence fragment (<= 160 chars)
-Example:
-"https://...pdf | calories=640 protein_g=32 | evidence: 'Item X ... Calories 640'"
+SOURCES
+- `sources` must be a list of plain URLs (strings).
+- Put any evidence snippets and computations in `warnings`.
+- If you used multiple sources, include the most relevant 1-5 URLs.
+
+WARNINGS (recommended)
+- If you computed a value, include a short math note like:
+  "Computed calories from per-100g + portion weight: 210 kcal/100g * 280g = 588 kcal"
+- If you chose between conflicting sources, explain the choice briefly.
 
 CONFIDENCE (0.0-1.0)
-- 0.95: official source exact item/variant per item
-- 0.80: official source close match but minor ambiguity (add warning)
-- 0.60: reputable DB with clear per-item serving match
-- <=0.25: weak evidence or model knowledge fallback
+- Use confidence to represent evidence quality, not perfection.
+- 0.90-0.95: official source exact item/variant per item
+- 0.75-0.85: strong non-official evidence (2+ reputable sources agree for a
+  comparable dish AND serving size is clearly compatible with per item)
+- 0.55-0.75: workable estimate from reputable web/database source with clear
+  serving size, or multiple sources with small disagreement (add warning)
+- 0.35-0.55: computed from per-100g + cited portion weight, or higher ambiguity
+  match (be explicit in warnings)
+- <=0.20: model knowledge fallback (must include errors)
 
 INPUT
 Venue: {json.dumps(venue_snapshot, ensure_ascii=False)}
