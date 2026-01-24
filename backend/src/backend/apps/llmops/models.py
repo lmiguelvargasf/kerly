@@ -1,0 +1,91 @@
+from enum import StrEnum, auto
+
+from advanced_alchemy.base import IdentityAuditBase
+from advanced_alchemy.types import BigIntIdentity
+from sqlalchemy import (
+    JSON,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    desc,
+)
+from sqlalchemy import Enum as SAEnum
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy_utils import generic_relationship
+
+
+class RunStatus(StrEnum):
+    success = auto()
+    error = auto()
+
+
+class PromptModel(IdentityAuditBase):
+    __tablename__ = "prompt"
+    __table_args__ = (
+        UniqueConstraint("agent_name", "version", name="uq_prompt_agent_version"),
+        Index(
+            "ix_prompt_agent_name_version_desc",
+            "agent_name",
+            desc("version"),
+        ),
+    )
+
+    agent_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+
+    runs: Mapped[list[RunModel]] = relationship(
+        back_populates="prompt",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+
+
+class RunModel(IdentityAuditBase):
+    __tablename__ = "run"
+    __table_args__ = (
+        Index("ix_run_job_lookup", "job_type", "job_id"),
+        UniqueConstraint(
+            "job_type",
+            "job_id",
+            "stage",
+            "attempt",
+            name="uq_run_job_stage_attempt",
+        ),
+    )
+
+    job_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    job_id: Mapped[int] = mapped_column(BigIntIdentity, nullable=False)
+
+    prompt_id: Mapped[int] = mapped_column(
+        ForeignKey("prompt.id"),
+        nullable=False,
+        index=True,
+    )
+
+    stage: Mapped[str] = mapped_column(String(64), nullable=False)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str] = mapped_column(String(128), nullable=False)
+
+    input_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
+    output_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
+
+    latency_ms: Mapped[int | None] = mapped_column(Integer, default=None)
+    status: Mapped[RunStatus] = mapped_column(
+        SAEnum(RunStatus, name="run_status"),
+        nullable=False,
+    )
+
+    error: Mapped[str | None] = mapped_column(String(512), default=None)
+    confidence: Mapped[float | None] = mapped_column(Float, default=None)
+
+    prompt: Mapped[PromptModel] = relationship(
+        back_populates="runs",
+        lazy="raise",
+    )
+
+    job: Mapped[object] = generic_relationship("job_type", "job_id")
