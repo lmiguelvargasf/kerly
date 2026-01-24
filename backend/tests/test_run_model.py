@@ -78,10 +78,9 @@ async def test_run_model_prompt_relationship_requires_eager_loading(
 
     async with db_sessionmaker() as session:
         fetched = await session.get(RunModel, run_id)
-
-    assert fetched is not None
-    with pytest.raises(InvalidRequestError):
-        _ = fetched.prompt
+        assert fetched is not None
+        with pytest.raises(InvalidRequestError):
+            _ = fetched.prompt
 
     async with db_sessionmaker() as session:
         stmt = (selectinload(RunModel.prompt),)
