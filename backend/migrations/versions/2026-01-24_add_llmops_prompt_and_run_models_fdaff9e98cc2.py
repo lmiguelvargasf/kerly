@@ -154,7 +154,10 @@ def schema_upgrades() -> None:
         sa.Column("created_at", sa.DateTimeUTC(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTimeUTC(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
-            ["prompt_id"], ["prompt.id"], name=op.f("fk_run_prompt_id_prompt")
+            ["prompt_id"],
+            ["prompt.id"],
+            name=op.f("fk_run_prompt_id_prompt"),
+            ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_run")),
         sa.UniqueConstraint(

@@ -62,7 +62,7 @@ class RunModel(IdentityAuditBase):
     job_id: Mapped[int] = mapped_column(BigIntIdentity, nullable=False)
 
     prompt_id: Mapped[int] = mapped_column(
-        ForeignKey("prompt.id"),
+        ForeignKey("prompt.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
