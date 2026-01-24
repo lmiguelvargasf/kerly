@@ -1,6 +1,8 @@
 from .macro_enrichment_job import view as macro_enrichment_job_view
 from .menu_ingestion_job import view as menu_ingestion_job_view
 from .menu_item import view as menu_item_view
+from .prompt import view as prompt_view
+from .run import view as run_view
 from .user import view as user_view
 from .venue import view as venue_view
 
@@ -10,4 +12,6 @@ ADMIN_VIEWS = [
     menu_item_view,
     menu_ingestion_job_view,
     macro_enrichment_job_view,
+    prompt_view,
+    run_view,
 ]
