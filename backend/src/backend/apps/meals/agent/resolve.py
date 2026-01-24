@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -26,9 +27,10 @@ async def resolve_macro_payload(
     for index, model in enumerate(GEMINI_MACRO_MODELS):
         logger.info("Resolving macros with model {}", model)
         try:
+            grounding_tool = types.Tool(google_search=types.GoogleSearch())
             config = types.GenerateContentConfig(
-                response_mime_type="application/json",
                 response_schema=MacroEnrichmentResolvedPayload,
+                tools=[grounding_tool],
             )
             response = await asyncio.to_thread(
                 active_client.models.generate_content,
@@ -37,6 +39,18 @@ async def resolve_macro_payload(
                 config=config,
             )
             parsed = response.parsed
+            if parsed is None:
+                text = response.text
+                if not text:
+                    raise RuntimeError("resolve_error:empty_response")
+                if text.startswith("```"):
+                    text = text.strip()
+                    text = text.removeprefix("```json").removeprefix("```")
+                    text = text.removesuffix("```").strip()
+                try:
+                    parsed = json.loads(text)
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError("resolve_error:invalid_json") from exc
             if isinstance(parsed, MacroEnrichmentResolvedPayload):
                 return parsed, model
             return MacroEnrichmentResolvedPayload.model_validate(parsed), model
