@@ -20,7 +20,6 @@ class MenuIngestionJobAdminView(ModelView):
     }
 
     list_fields = (
-        "id",
         "venue",
         "menu_url",
         "status",
@@ -33,7 +32,15 @@ class MenuIngestionJobAdminView(ModelView):
         "fetched_at",
         "extract_model",
         "extracted_at",
+    )
+
+    exclude_fields_from_list = (
+        "content_blob",
+        "content_sha256",
+        "extracted_payload",
+        "persist_summary",
         "last_error",
+        "id",
     )
 
     exclude_fields_from_create = (
