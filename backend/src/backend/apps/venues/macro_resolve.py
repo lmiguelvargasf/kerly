@@ -98,6 +98,9 @@ async def resolve_macro_enrichment_job(
                 venue_snapshot=_build_venue_snapshot(menu_item.venue),
                 item_snapshot=_build_item_snapshot(menu_item),
                 client=client,
+                session=db_session,
+                job_id=job.id,
+                attempt=job.resolve_attempts,
             )
         except genai_errors.ClientError as exc:
             if is_rate_limit_error(exc):

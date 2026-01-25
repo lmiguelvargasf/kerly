@@ -16,6 +16,7 @@ class PromptAdminView(ModelView):
     identity = "prompt"
 
     exclude_fields_from_list = (
+        "id",
         "content",
         "runs",
     )

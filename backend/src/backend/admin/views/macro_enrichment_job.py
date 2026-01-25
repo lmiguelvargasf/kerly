@@ -13,7 +13,6 @@ class MacroEnrichmentJobAdminView(ModelView):
     identity = "macro-enrichment-job"
 
     list_fields = (
-        "id",
         "target_type",
         "target_id",
         "status",
@@ -23,9 +22,14 @@ class MacroEnrichmentJobAdminView(ModelView):
         "apply_threshold",
         "resolved_at",
         "applied_at",
-        "last_error",
         "created_at",
         "updated_at",
+    )
+
+    exclude_fields_from_list = (
+        "id",
+        "last_error",
+        "resolved_payload",
     )
 
     exclude_fields_from_create = (
