@@ -143,6 +143,8 @@ def _build_input_json(kwargs: Mapping[str, object]) -> dict[str, object] | None:
 
 
 def _is_jsonable(value: object) -> bool:
+    if value is None:
+        return True
     if isinstance(value, (str, int, float, bool)):
         return True
     if isinstance(value, list):

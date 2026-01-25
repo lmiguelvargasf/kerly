@@ -76,6 +76,11 @@ async def resolve_macro_payload(
                     text = text.strip()
                     text = text.removeprefix("```json").removeprefix("```")
                     text = text.removesuffix("```").strip()
+                text = text.strip()
+                if text.startswith("{{") and text.endswith(
+                    "}}"
+                ):  # model returned double braces
+                    text = text[1:-1].strip()
                 try:
                     parsed = json.loads(text)
                 except json.JSONDecodeError as exc:
