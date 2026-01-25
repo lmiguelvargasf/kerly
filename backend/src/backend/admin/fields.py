@@ -1,8 +1,11 @@
 from dataclasses import dataclass
 
+import mistune
 from starlette.requests import Request
 from starlette_admin._types import RequestAction
-from starlette_admin.fields import URLField
+from starlette_admin.fields import TextAreaField, URLField
+
+_markdown_renderer = mistune.create_markdown(escape=True)
 
 
 @dataclass
@@ -22,3 +25,15 @@ class AdminLinkField(URLField):
                 )
             )
         ]
+
+
+@dataclass
+class MarkdownField(TextAreaField):
+    display_template: str = "displays/markdown.html"
+
+    async def serialize_value(
+        self, request: Request, value: object, action: RequestAction
+    ) -> object:
+        if action == RequestAction.DETAIL and value not in (None, ""):
+            return _markdown_renderer(str(value))
+        return value

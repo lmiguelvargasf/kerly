@@ -1,6 +1,8 @@
+from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasMany
 
+from backend.admin.fields import MarkdownField
 from backend.apps.llmops.models import PromptModel
 
 
@@ -39,6 +41,17 @@ class PromptAdminView(ModelView):
         "updated_at",
     )
 
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "runs":
+            return HasMany("runs", identity="run")
+        if field.name == "content":
+            field_data = field.dict()
+            field_data.pop("type", None)
+            field_data["display_template"] = "displays/markdown.html"
+            return MarkdownField(**field_data)
+        return field
+
     def __init__(
         self,
         model: type[PromptModel],
@@ -50,10 +63,7 @@ class PromptAdminView(ModelView):
         super().__init__(
             model=model, icon=icon, name=name, label=label, identity=identity
         )
-        self.fields = [
-            HasMany("runs", identity="run") if field.name == "runs" else field
-            for field in self.fields
-        ]
+        self.fields = [self._normalize_field(field) for field in self.fields]
 
 
 view = PromptAdminView(PromptModel, icon="fa fa-file-alt")
