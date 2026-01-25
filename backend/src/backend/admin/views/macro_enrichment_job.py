@@ -1,5 +1,9 @@
+from typing import ClassVar
+
+from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 
+from backend.admin.fields import PrettyJSONField
 from backend.apps.meals.models import MacroEnrichmentJobModel
 
 
@@ -53,6 +57,32 @@ class MacroEnrichmentJobAdminView(ModelView):
         "created_at",
         "updated_at",
     )
+
+    pretty_json_fields: ClassVar[set[str]] = {
+        "resolved_payload",
+    }
+
+    def __init__(
+        self,
+        model: type[MacroEnrichmentJobModel],
+        icon: str | None = None,
+        name: str | None = None,
+        label: str | None = None,
+        identity: str | None = None,
+    ) -> None:
+        super().__init__(
+            model=model, icon=icon, name=name, label=label, identity=identity
+        )
+        self.fields = [self._normalize_field(field) for field in self.fields]
+
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name in cls.pretty_json_fields:
+            field_data = field.dict()
+            field_data.pop("type", None)
+            field_data.pop("display_template", None)
+            return PrettyJSONField(**field_data)
+        return field
 
 
 view = MacroEnrichmentJobAdminView(MacroEnrichmentJobModel, icon="fa fa-flask")

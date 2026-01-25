@@ -1,0 +1,5 @@
+{% if data is not none %}
+    {{ data | safe }}
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}
