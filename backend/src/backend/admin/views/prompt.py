@@ -1,3 +1,5 @@
+from typing import Any
+
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
@@ -70,7 +72,7 @@ class PromptAdminView(ModelView):
         )
         self.fields = [self._normalize_field(field) for field in self.fields]
 
-    async def validate(self, request: Request, data: dict[str, int | None]) -> None:
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
         await super().validate(request, data)
         version = data.get("version")
         if version is None or version <= 0:
