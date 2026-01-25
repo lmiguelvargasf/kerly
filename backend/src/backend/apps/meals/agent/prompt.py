@@ -35,7 +35,7 @@ SEARCH PROCEDURE (do this in order)
 2) Run up to 6 searches total, stopping early if you find official nutrition:
   A. "<venue.name> nutrition pdf"
   B. "<venue.name> nutrition facts"
-  C. "<venue.name> <venue.city> <venue.state> nutrition"
+  C. "<venue.name> <venue.address> nutrition"
   D. "<venue.name> <item.name> nutrition"
   E. "<item.name> <item.description> nutrition"
   F. "<item.name> macros calories protein carbs fat"
@@ -67,6 +67,13 @@ OUTPUT JSON SCHEMA (keys and types)
   "sources": string[],
   "serving_basis": "per_item"
 }}
+
+FINAL RESPONSE
+- Return exactly one JSON object that matches the schema above.
+- Do not add explanations, lists, markdown, or any extra text before or after the JSON.
+- Do not wrap the JSON in code fences.
+- Start with {{ and end with }} on the same response.
+- If a value is unknown, set it to `null`; do not fabricate keys or formats.
 
 SOURCES
 - `sources` must be a list of plain URLs (strings).

@@ -31,6 +31,7 @@ async def resolve_macro_payload(
             config = types.GenerateContentConfig(
                 response_schema=MacroEnrichmentResolvedPayload,
                 tools=[grounding_tool],
+                temperature=0.2,
             )
             response = await asyncio.to_thread(
                 active_client.models.generate_content,
