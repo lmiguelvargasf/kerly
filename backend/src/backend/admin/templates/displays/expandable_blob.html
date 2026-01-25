@@ -1,0 +1,75 @@
+{% if data %}
+    {% set container_id = "blob-field-" ~ field.id %}
+    {% set content_id = container_id ~ "-content" %}
+    <div class="expandable-blob-field" data-kind="{{ data.kind }}">
+        <div class="expandable-blob-toolbar">
+            <div class="expandable-blob-meta" aria-label="Content metadata">
+                <span class="expandable-blob-kind">{{ data.kind | title }}</span>
+                <span class="expandable-blob-mime">{{ data.mime }}</span>
+                <span class="expandable-blob-length">{{ data.length }} bytes</span>
+            </div>
+            <div class="expandable-blob-actions">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary expandable-blob-toggle"
+                    data-blob-target="{{ content_id }}"
+                    aria-controls="{{ content_id }}"
+                    aria-expanded="false"
+                >
+                    View content
+                </button>
+                {% if data.embed_url %}
+                    <a
+                        class="btn btn-sm btn-outline-primary expandable-blob-open"
+                        href="{{ data.embed_url }}"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Open in new tab
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div
+            id="{{ content_id }}"
+            class="expandable-blob-content"
+            aria-live="polite"
+        >
+            {% if data.kind == "html" %}
+                <div class="expandable-blob-frame">
+                    <iframe
+                        sandbox="allow-same-origin"
+                        title="HTML preview"
+                        srcdoc="{{ data.text | e }}"
+                    ></iframe>
+                </div>
+            {% elif data.kind == "pdf" %}
+                {% if data.embed_url %}
+                    <div class="expandable-blob-frame">
+                        <iframe
+                            title="PDF preview"
+                            src="{{ data.embed_url }}"
+                        ></iframe>
+                    </div>
+                {% else %}
+                    <pre class="expandable-blob-pre">{{ data.text | e }}</pre>
+                {% endif %}
+            {% elif data.kind == "image" %}
+                {% if data.embed_url %}
+                    <div class="expandable-blob-image">
+                        <img
+                            alt="Image preview"
+                            src="{{ data.embed_url }}"
+                        />
+                    </div>
+                {% else %}
+                    <pre class="expandable-blob-pre">{{ data.text | e }}</pre>
+                {% endif %}
+            {% else %}
+                <pre class="expandable-blob-pre">{{ data.text | e }}</pre>
+            {% endif %}
+        </div>
+    </div>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}

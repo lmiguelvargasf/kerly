@@ -4,7 +4,7 @@ from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
-from backend.admin.fields import AdminLinkField
+from backend.admin.fields import AdminLinkField, ExpandableBlobField
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.venues.models import MenuIngestionJobModel
 
@@ -20,7 +20,6 @@ class MenuIngestionJobAdminView(ModelView):
     }
 
     list_fields = (
-        "id",
         "venue",
         "menu_url",
         "status",
@@ -33,7 +32,15 @@ class MenuIngestionJobAdminView(ModelView):
         "fetched_at",
         "extract_model",
         "extracted_at",
+    )
+
+    exclude_fields_from_list = (
+        "content_blob",
+        "content_sha256",
+        "extracted_payload",
+        "persist_summary",
         "last_error",
+        "id",
     )
 
     exclude_fields_from_create = (
@@ -54,6 +61,7 @@ class MenuIngestionJobAdminView(ModelView):
     searchable_fields = (
         "menu_url",
         "status",
+        "content_type_detected",
         "last_error",
     )
     sortable_fields = (
@@ -95,6 +103,11 @@ class MenuIngestionJobAdminView(ModelView):
     def _normalize_field(cls, field: BaseField) -> BaseField:
         if field.name == "venue":
             return HasOne("venue", identity="venue")
+        if field.name == "content_blob":
+            field_data = field.dict()
+            field_data.pop("type", None)
+            field_data.pop("display_template", None)
+            return ExpandableBlobField(**field_data)
         if field.name in cls.link_fields:
             return cls._link_field(field)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)

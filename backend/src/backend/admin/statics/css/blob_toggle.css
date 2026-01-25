@@ -1,0 +1,71 @@
+.expandable-blob-field {
+  margin-top: 0.75rem;
+}
+
+.expandable-blob-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.expandable-blob-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.expandable-blob-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.expandable-blob-content {
+  border: 1px solid #d3d7dc;
+  border-radius: 0.25rem;
+  background-color: #fff;
+  max-height: 0;
+  overflow: hidden;
+  padding: 0;
+  transition: max-height 0.3s ease, padding 0.25s ease;
+}
+
+.expandable-blob-content.expanded {
+  padding: 0.5rem;
+  max-height: 80vh;
+}
+
+.expandable-blob-frame iframe,
+.expandable-blob-image img {
+  width: 100%;
+  border: none;
+  border-radius: 0.25rem;
+}
+
+.expandable-blob-frame iframe {
+  min-height: 360px;
+}
+
+.expandable-blob-image {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.25rem 0;
+}
+
+.expandable-blob-image img {
+  max-height: 420px;
+  object-fit: contain;
+}
+
+.expandable-blob-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+}
