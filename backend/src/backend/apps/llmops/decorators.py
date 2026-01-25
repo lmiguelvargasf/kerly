@@ -1,5 +1,6 @@
 import contextlib
 import functools
+import inspect
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, ParamSpec, TypedDict, TypeVar, cast
@@ -49,9 +50,7 @@ def trace_run(
 
             # Pre-fetch prompt to get ID (and ensure it exists)
             # Accessing prompt here also means we don't need to fetch it inside the func
-            # if we pass it along, but for decoupling, we'll just fetch it for the ID.
-            # Optimization: The decorated function likely fetches it too.
-            # Ideally, we'd pass the prompt object, but let's keep it simple for now.
+            # if we pass it along, and the function accepts it.
             try:
                 prompt_model = await get_prompt(
                     session,
@@ -61,6 +60,11 @@ def trace_run(
             except LookupError:
                 # If prompt fetch fails, just run the function (it will likely fail too)
                 return await func(*args, **kwargs)
+
+            # Optimization: If the decorated function accepts 'prompt_model', pass it
+            # to avoid a double fetch.
+            if "prompt_model" in inspect.signature(func).parameters:
+                kwargs["prompt_model"] = prompt_model  # type: ignore
 
             start_time = time.time()
             status = RunStatus.success

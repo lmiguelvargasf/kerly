@@ -6,6 +6,7 @@ from google.genai import types
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.llmops.decorators import trace_run
+from backend.apps.llmops.models import PromptModel
 from backend.apps.llmops.services import get_prompt
 from backend.apps.venues.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.venues.agent.schema import ExtractedMenu
@@ -112,14 +113,16 @@ async def extract_menu_from_content(
     session: AsyncSession | None = None,
     job_id: int | None = None,
     attempt: int = 1,
+    prompt_model: PromptModel | None = None,
 ) -> ExtractedMenu:
-    async with session_from(session) as db_session:
-        prompt_model = await get_prompt(
-            db_session,
-            agent_name=AGENT_NAME,
-            version=AGENT_VERSION,
-        )
-        prompt_text = prompt_model.content
+    if prompt_model is None:
+        async with session_from(session) as db_session:
+            prompt_model = await get_prompt(
+                db_session,
+                agent_name=AGENT_NAME,
+                version=AGENT_VERSION,
+            )
+    prompt_text = prompt_model.content
 
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
