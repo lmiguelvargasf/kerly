@@ -16,8 +16,14 @@ class RunAdminView(ModelView):
     name = "Run"
     identity = "run"
 
-    list_fields = (
+    exclude_fields_from_list = (
         "id",
+        "input_json",
+        "output_json",
+        "error",
+    )
+
+    list_fields = (
         "job_type",
         "job_id",
         "prompt",
@@ -26,7 +32,6 @@ class RunAdminView(ModelView):
         "model",
         "latency_ms",
         "status",
-        "error",
         "confidence",
         "created_at",
         "updated_at",
