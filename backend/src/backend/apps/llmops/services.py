@@ -72,5 +72,8 @@ async def create_run(
         confidence=confidence,
     )
     session.add(run)
-    await session.commit()
+    if session.in_transaction():
+        await session.flush()
+    else:
+        await session.commit()
     return run
