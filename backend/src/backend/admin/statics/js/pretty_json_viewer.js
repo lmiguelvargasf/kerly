@@ -1,9 +1,9 @@
-(function () {
-  const decoder = document.createElement("textarea");
+(() => {
+  const parser = new DOMParser();
 
   function decodeHtmlEntities(value) {
-    decoder.innerHTML = value;
-    return decoder.value;
+    const doc = parser.parseFromString(value, "text/html");
+    return doc.body ? doc.body.textContent ?? "" : "";
   }
 
   function initPrettyJsonViewers() {
