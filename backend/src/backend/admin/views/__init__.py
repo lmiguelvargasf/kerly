@@ -12,8 +12,14 @@ ADMIN_VIEWS = [
     user_view,
     venue_view,
     menu_item_view,
-    menu_ingestion_job_view,
-    macro_enrichment_job_view,
+    DropDown(
+        "Jobs",
+        icon="fa fa-cogs",
+        views=[
+            menu_ingestion_job_view,
+            macro_enrichment_job_view,
+        ],
+    ),
     DropDown(
         "LLMOps",
         icon="fa fa-robot",
