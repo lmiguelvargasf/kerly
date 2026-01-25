@@ -6,6 +6,8 @@ from starlette_admin._types import RequestAction
 from starlette_admin.fields import TextAreaField, URLField
 
 _markdown_renderer = mistune.create_markdown(escape=True)
+_TOASTUI_CSS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor.min.css"
+_TOASTUI_JS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"
 
 
 @dataclass
@@ -30,6 +32,22 @@ class AdminLinkField(URLField):
 @dataclass
 class MarkdownField(TextAreaField):
     display_template: str = "displays/markdown.html"
+    form_template: str = "forms/markdown_editor.html"
+
+    def _render_editor(self, action: RequestAction) -> bool:
+        return action in (RequestAction.CREATE, RequestAction.EDIT)
+
+    def additional_css_links(
+        self, request: Request, action: RequestAction
+    ) -> list[str]:
+        if not self._render_editor(action):
+            return []
+        return [_TOASTUI_CSS_URL]
+
+    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
+        if not self._render_editor(action):
+            return []
+        return [_TOASTUI_JS_URL]
 
     async def serialize_value(
         self, request: Request, value: object, action: RequestAction

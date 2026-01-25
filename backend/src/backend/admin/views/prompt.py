@@ -46,6 +46,7 @@ class PromptAdminView(ModelView):
             return HasMany(**field_data)
         if field.name == "content":
             field_data["display_template"] = "displays/markdown.html"
+            field_data["form_template"] = "forms/markdown_editor.html"
             return MarkdownField(**field_data)
         return field
 
