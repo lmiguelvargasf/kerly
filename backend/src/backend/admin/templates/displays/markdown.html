@@ -1,0 +1,5 @@
+{% if data and (data | trim) %}
+    <div class="markdown">{{ data | safe }}</div>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}

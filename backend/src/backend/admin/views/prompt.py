@@ -1,5 +1,8 @@
+from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
+from starlette_admin.fields import HasMany
 
+from backend.admin.fields import MarkdownField
 from backend.apps.llmops.models import PromptModel
 
 
@@ -8,13 +11,9 @@ class PromptAdminView(ModelView):
     name = "Prompt"
     identity = "prompt"
 
-    list_fields = (
-        "id",
-        "agent_name",
-        "version",
+    exclude_fields_from_list = (
         "content",
-        "created_at",
-        "updated_at",
+        "runs",
     )
 
     exclude_fields_from_create = (
@@ -37,6 +36,31 @@ class PromptAdminView(ModelView):
         "created_at",
         "updated_at",
     )
+
+    @classmethod
+    def _normalize_field(cls, field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
+        if field.name == "runs":
+            field_data["identity"] = "run"
+            return HasMany(**field_data)
+        if field.name == "content":
+            field_data["display_template"] = "displays/markdown.html"
+            return MarkdownField(**field_data)
+        return field
+
+    def __init__(
+        self,
+        model: type[PromptModel],
+        icon: str | None = None,
+        name: str | None = None,
+        label: str | None = None,
+        identity: str | None = None,
+    ) -> None:
+        super().__init__(
+            model=model, icon=icon, name=name, label=label, identity=identity
+        )
+        self.fields = [self._normalize_field(field) for field in self.fields]
 
 
 view = PromptAdminView(PromptModel, icon="fa fa-file-alt")
