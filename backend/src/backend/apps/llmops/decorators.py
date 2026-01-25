@@ -2,7 +2,7 @@ import contextlib
 import functools
 import time
 from collections.abc import Awaitable, Callable
-from typing import Any, ParamSpec, TypeVar, cast
+from typing import Any, ParamSpec, TypedDict, TypeVar, cast
 
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +14,14 @@ P = ParamSpec("P")
 R = TypeVar("R")
 
 
+class TraceRunKwargs(TypedDict, total=False):
+    session: AsyncSession | None
+    job_id: int | None
+    model: str
+    attempt: int
+    content_type: str | None
+
+
 def trace_run(
     agent_name: str,
     agent_version: int,
@@ -23,12 +31,16 @@ def trace_run(
     def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
         @functools.wraps(func)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            # Extract arguments expected for logging
-            session: AsyncSession | None = kwargs.get("session")  # type: ignore
-            job_id: int | None = kwargs.get("job_id")  # type: ignore
-            model: str = kwargs.get("model", "unknown")  # type: ignore
-            attempt: int = kwargs.get("attempt", 1)  # type: ignore
-            content_type: str | None = kwargs.get("content_type")  # type: ignore
+            # Extract arguments expected for logging.
+            # We use a cast to tell the type checker to treat kwargs as having
+            # these potential keys. The actual runtime validation happens when
+            # the decorated function consumes the arguments (or fails here).
+            params = cast(TraceRunKwargs, kwargs)
+            session = params.get("session")
+            job_id = params.get("job_id")
+            model = params.get("model", "unknown")
+            attempt = params.get("attempt", 1)
+            content_type = params.get("content_type")
 
             if not session or not job_id:
                 # If we don't have a session or job_id, we can't log the run properly.
