@@ -86,7 +86,7 @@ async def test_trace_run_skips_without_session_or_job_id(
     assert len(runs) == 0
 
 
-async def test_trace_run_injects_prompt_model(db_session: AsyncSession) -> None:
+async def test_trace_run_injects_prompt(db_session: AsyncSession) -> None:
     # Setup prompt
     prompt = PromptModel(
         agent_name="test_agent",
@@ -102,11 +102,11 @@ async def test_trace_run_injects_prompt_model(db_session: AsyncSession) -> None:
     async def check_prompt_func(
         session: AsyncSession,
         job_id: int,
-        prompt_model: PromptModel | None = None,
+        prompt: PromptModel | None = None,
         **kwargs,
     ):
         nonlocal received_prompt
-        received_prompt = prompt_model
+        received_prompt = prompt
         return "ok"
 
     # Execute
