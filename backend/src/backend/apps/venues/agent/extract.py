@@ -3,9 +3,14 @@ from html.parser import HTMLParser
 
 from google import genai
 from google.genai import types
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.venues.agent.prompt import PROMPT
+from backend.apps.llmops.decorators import trace_run
+from backend.apps.llmops.models import PromptModel
+from backend.apps.llmops.services import get_prompt
+from backend.apps.venues.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.venues.agent.schema import ExtractedMenu
+from backend.apps.venues.session import session_from
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -59,17 +64,18 @@ def _detect_image_mime(payload: bytes) -> str:
 def _build_contents(
     content_type: str,
     payload: bytes,
+    prompt: str,
 ) -> list[str | types.Part]:
     if content_type == "html":
-        return [PROMPT, _extract_visible_text(payload)]
+        return [prompt, _extract_visible_text(payload)]
     if content_type == "pdf":
         return [
-            PROMPT,
+            prompt,
             types.Part.from_bytes(data=payload, mime_type="application/pdf"),
         ]
     image_mime = _detect_image_mime(payload)
     return [
-        PROMPT,
+        prompt,
         types.Part.from_bytes(data=payload, mime_type=image_mime),
     ]
 
@@ -92,18 +98,38 @@ def _normalize_menu(menu: ExtractedMenu) -> ExtractedMenu:
     )
 
 
+@trace_run(
+    agent_name=AGENT_NAME,
+    agent_version=AGENT_VERSION,
+    stage="extract",
+    job_type="menu_ingestion_job",
+)
 async def extract_menu_from_content(
     *,
     client: genai.Client,
     content_type: str,
     payload: bytes,
     model: str,
+    session: AsyncSession | None = None,
+    job_id: int | None = None,
+    attempt: int = 1,
+    prompt: PromptModel | None = None,
 ) -> ExtractedMenu:
+    if prompt is None:
+        async with session_from(session) as db_session:
+            prompt = await get_prompt(
+                db_session,
+                agent_name=AGENT_NAME,
+                version=AGENT_VERSION,
+            )
+    prompt_text = prompt.content
+
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
         response_schema=ExtractedMenu,
     )
-    contents = _build_contents(content_type, payload)
+    contents = _build_contents(content_type, payload, prompt_text)
+
     response = await asyncio.to_thread(
         client.models.generate_content,
         model=model,
