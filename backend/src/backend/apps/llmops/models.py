@@ -4,6 +4,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import BigIntIdentity
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     Float,
     ForeignKey,
     Index,
@@ -32,6 +33,7 @@ class PromptModel(IdentityAuditBase):
             "agent_name",
             desc("version"),
         ),
+        CheckConstraint("version > 0", name="ck_prompt_version_positive"),
     )
 
     agent_name: Mapped[str] = mapped_column(String(128), nullable=False)

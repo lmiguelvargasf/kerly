@@ -6,7 +6,7 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.venues.ingestion.extractor import ExtractedMenu, ExtractedMenuItem
+from backend.apps.venues.agent import ExtractedMenu, ExtractedMenuItem
 from backend.apps.venues.menu_ingestion.normalize import (
     make_dedupe_key,
     normalize_name,

@@ -12,6 +12,24 @@
     {% endif %}
 </div>
 {% include "forms/_error.html" %}
+<style>
+    .toastui-editor-contents pre,
+    .toastui-editor-contents code {
+        color: #0f172a;
+        background-color: #f8fafc;
+    }
+
+    .toastui-editor-contents pre {
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 12px;
+    }
+
+    .toastui-editor-contents code {
+        padding: 2px 4px;
+        border-radius: 4px;
+    }
+</style>
 <script>
     (function () {
         const hiddenInputId = "{{ field.id }}";
