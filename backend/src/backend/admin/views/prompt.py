@@ -11,13 +11,9 @@ class PromptAdminView(ModelView):
     name = "Prompt"
     identity = "prompt"
 
-    list_fields = (
-        "id",
-        "agent_name",
-        "version",
+    exclude_fields_from_list = (
         "content",
-        "created_at",
-        "updated_at",
+        "runs",
     )
 
     exclude_fields_from_create = (
@@ -43,11 +39,12 @@ class PromptAdminView(ModelView):
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
         if field.name == "runs":
-            return HasMany("runs", identity="run")
+            field_data["identity"] = "run"
+            return HasMany(**field_data)
         if field.name == "content":
-            field_data = field.dict()
-            field_data.pop("type", None)
             field_data["display_template"] = "displays/markdown.html"
             return MarkdownField(**field_data)
         return field
