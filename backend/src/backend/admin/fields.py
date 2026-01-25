@@ -65,10 +65,6 @@ class MarkdownField(TextAreaField):
 class PrettyJSONField(JSONField):
     display_template: str = "displays/pretty_json.html"
 
-    def __post_init__(self) -> None:
-        super().__post_init__()
-        self.display_template = "displays/pretty_json.html"
-
     def additional_css_links(
         self, request: Request, action: RequestAction
     ) -> list[str]:
