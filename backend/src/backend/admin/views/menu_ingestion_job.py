@@ -66,7 +66,7 @@ class MenuIngestionJobAdminView(ModelView):
         "fetched_at",
     )
     pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set(
-        {"extracted_payload"}
+        {"extracted_payload", "persist_summary"}
     )
 
     def __init__(
