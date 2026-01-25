@@ -113,16 +113,16 @@ async def extract_menu_from_content(
     session: AsyncSession | None = None,
     job_id: int | None = None,
     attempt: int = 1,
-    prompt_model: PromptModel | None = None,
+    prompt: PromptModel | None = None,
 ) -> ExtractedMenu:
-    if prompt_model is None:
+    if prompt is None:
         async with session_from(session) as db_session:
-            prompt_model = await get_prompt(
+            prompt = await get_prompt(
                 db_session,
                 agent_name=AGENT_NAME,
                 version=AGENT_VERSION,
             )
-    prompt_text = prompt_model.content
+    prompt_text = prompt.content
 
     config = types.GenerateContentConfig(
         response_mime_type="application/json",

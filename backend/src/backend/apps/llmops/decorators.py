@@ -52,7 +52,7 @@ def trace_run(
             # Accessing prompt here also means we don't need to fetch it inside the func
             # if we pass it along, and the function accepts it.
             try:
-                prompt_model = await get_prompt(
+                prompt = await get_prompt(
                     session,
                     agent_name=agent_name,
                     version=agent_version,
@@ -61,13 +61,13 @@ def trace_run(
                 # If prompt fetch fails, just run the function (it will likely fail too)
                 return await func(*args, **kwargs)
 
-            # Optimization: If the decorated function accepts 'prompt_model', pass it
+            # Optimization: If the decorated function accepts 'prompt', pass it
             # to avoid a double fetch.
-            if "prompt_model" in inspect.signature(func).parameters:
+            if "prompt" in inspect.signature(func).parameters:
                 # We ignore the type here because ParamSpec.kwargs is strictly
                 # typed to the decorated function's signature, but we've
                 # checked for the parameter.
-                kwargs["prompt_model"] = prompt_model  # type: ignore[assignment]
+                kwargs["prompt"] = prompt  # type: ignore[assignment]
 
             start_time = time.time()
             status = RunStatus.success
@@ -93,7 +93,7 @@ def trace_run(
                 with contextlib.suppress(Exception):
                     await create_run(
                         session,
-                        prompt_id=prompt_model.id,
+                        prompt_id=prompt.id,
                         job_type=job_type,
                         job_id=job_id,
                         stage=stage,
