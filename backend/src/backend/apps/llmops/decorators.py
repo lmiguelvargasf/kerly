@@ -2,7 +2,7 @@ import contextlib
 import functools
 import inspect
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, ParamSpec, TypedDict, TypeVar, cast
 
 from pydantic import BaseModel
@@ -21,6 +21,8 @@ class TraceRunKwargs(TypedDict, total=False):
     model: str
     attempt: int
     content_type: str | None
+    prompt: object
+    client: object
 
 
 def trace_run(
@@ -75,6 +77,11 @@ def trace_run(
             result: Any = None
             output_json: dict[str, Any] | None = None
             confidence: float | None = None
+            input_json: dict[str, Any] | None = None
+            if content_type:
+                input_json = {"content_type": content_type}
+            else:
+                input_json = _build_input_json(kwargs)
 
             try:
                 result = await func(*args, **kwargs)
@@ -84,6 +91,16 @@ def trace_run(
                 elif isinstance(result, dict):
                     output_json = cast(dict[str, Any], result)
                     confidence = output_json.get("confidence")
+                elif isinstance(result, tuple) and result:
+                    primary = result[0]
+                    if isinstance(primary, BaseModel):
+                        output_json = primary.model_dump(mode="json")
+                        confidence = getattr(primary, "confidence", None)
+                    elif isinstance(primary, dict):
+                        output_json = cast(dict[str, Any], primary)
+                        confidence = output_json.get("confidence")
+                    if len(result) > 1 and isinstance(result[1], str):
+                        model = result[1]
             except Exception as exc:
                 status = RunStatus.error
                 error = f"{exc.__class__.__name__}: {exc!s}"
@@ -99,9 +116,7 @@ def trace_run(
                         stage=stage,
                         attempt=attempt,
                         model=model,
-                        input_json={"content_type": content_type}
-                        if content_type
-                        else None,
+                        input_json=input_json,
                         output_json=output_json,
                         latency_ms=latency_ms,
                         status=status,
@@ -114,3 +129,24 @@ def trace_run(
         return wrapper
 
     return decorator
+
+
+def _build_input_json(kwargs: Mapping[str, object]) -> dict[str, object] | None:
+    excluded = {"session", "client", "prompt", "model"}
+    payload: dict[str, object] = {}
+    for key, value in kwargs.items():
+        if key in excluded or value is None:
+            continue
+        if _is_jsonable(value):
+            payload[key] = value
+    return payload or None
+
+
+def _is_jsonable(value: object) -> bool:
+    if isinstance(value, (str, int, float, bool)):
+        return True
+    if isinstance(value, list):
+        return all(_is_jsonable(item) for item in value)
+    if isinstance(value, dict):
+        return all(isinstance(k, str) and _is_jsonable(v) for k, v in value.items())
+    return False
