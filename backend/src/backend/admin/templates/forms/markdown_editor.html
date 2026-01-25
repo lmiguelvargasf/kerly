@@ -1,0 +1,56 @@
+{% set initial_markdown = data | default("", true) %}
+<div class="{% if error %}{{ field.error_class }}{% endif %}">
+    <div class="toastui-editor-wrapper" id="{{ field.id }}-editor" aria-label="{{ field.label }}"></div>
+    <input
+        type="hidden"
+        id="{{ field.id }}"
+        name="{{ field.id }}"
+        value="{{ initial_markdown | e }}"
+    />
+    {% if field.help_text %}
+        <small class="form-hint">{{ field.help_text }}</small>
+    {% endif %}
+</div>
+{% include "forms/_error.html" %}
+<script>
+    (function () {
+        const hiddenInputId = "{{ field.id }}";
+        const editorContainerId = "{{ field.id }}-editor";
+        const initialValue = {{ initial_markdown | tojson | safe }};
+
+        function initEditor() {
+            if (typeof toastui === "undefined" || typeof toastui.Editor === "undefined") {
+                return;
+            }
+            const hiddenInput = document.getElementById(hiddenInputId);
+            const editorContainer = document.getElementById(editorContainerId);
+            if (!hiddenInput || !editorContainer) {
+                return;
+            }
+            hiddenInput.value = initialValue;
+            const editor = new toastui.Editor({
+                el: editorContainer,
+                height: "400px",
+                initialEditType: "markdown",
+                previewStyle: "vertical",
+                usageStatistics: false,
+                hideModeSwitch: false,
+                initialValue: initialValue,
+            });
+            const syncValue = () => {
+                hiddenInput.value = editor.getMarkdown();
+            };
+            editor.on("change", syncValue);
+            const parentForm = hiddenInput.closest("form");
+            if (parentForm) {
+                parentForm.addEventListener("submit", syncValue);
+            }
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initEditor);
+        } else {
+            initEditor();
+        }
+    })();
+</script>
