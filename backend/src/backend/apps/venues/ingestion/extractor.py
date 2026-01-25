@@ -1,6 +1,5 @@
 import asyncio
 import datetime
-from enum import StrEnum
 from html.parser import HTMLParser
 
 from google import genai
@@ -10,6 +9,7 @@ from loguru import logger
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.ai import GeminiModel
 from backend.apps.meals.agent.client import is_rate_limit_error
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
@@ -19,13 +19,8 @@ from backend.apps.venues.services import MenuIngestionJobService
 from backend.apps.venues.session import session_from
 from backend.config.base import settings
 
+GEMINI_MODELS = [model.value for model in GeminiModel]
 
-class GeminiExtractModel(StrEnum):
-    gemini_3_flash_preview = "gemini-3-flash-preview"
-    gemini_2_5_flash = "gemini-2.5-flash"
-
-
-GEMINI_MODELS = [model.value for model in GeminiExtractModel]
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
 
