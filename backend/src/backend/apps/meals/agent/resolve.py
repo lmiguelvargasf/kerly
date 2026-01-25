@@ -44,9 +44,12 @@ async def resolve_macro_payload(
                 version=AGENT_VERSION,
             )
 
-    prompt_text = prompt.content.format(
-        venue_json=json.dumps(venue_snapshot, ensure_ascii=False),
-        item_json=json.dumps(item_snapshot, ensure_ascii=False),
+    prompt_text = prompt.content.replace(
+        "{venue_json}",
+        json.dumps(venue_snapshot, ensure_ascii=False),
+    ).replace(
+        "{item_json}",
+        json.dumps(item_snapshot, ensure_ascii=False),
     )
 
     for index, model in enumerate(GEMINI_MACRO_MODELS):
