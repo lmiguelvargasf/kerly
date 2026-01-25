@@ -61,6 +61,7 @@ class MenuIngestionJobAdminView(ModelView):
     searchable_fields = (
         "menu_url",
         "status",
+        "content_type_detected",
         "last_error",
     )
     sortable_fields = (
