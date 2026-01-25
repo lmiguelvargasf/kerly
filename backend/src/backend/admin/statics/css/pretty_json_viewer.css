@@ -1,0 +1,17 @@
+.pretty-json-viewer {
+  max-width: 100%;
+  width: 100%;
+}
+
+.pretty-json-viewer .jsoneditor {
+  max-width: 100%;
+  width: 100%;
+}
+
+.pretty-json-viewer .jsoneditor-value.jsoneditor-url,
+.pretty-json-viewer a.jsoneditor-value.jsoneditor-url {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  display: inline;
+}

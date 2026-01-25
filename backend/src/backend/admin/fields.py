@@ -9,6 +9,7 @@ _markdown_renderer = mistune.create_markdown(escape=True)
 _TOASTUI_CSS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor.min.css"
 _TOASTUI_JS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"
 _JSONEDITOR_CSS_PATH = "css/jsoneditor.min.css"
+_PRETTY_JSON_CSS_PATH = "css/pretty_json_viewer.css"
 _JSONEDITOR_JS_PATH = "js/vendor/jsoneditor.min.js"
 _PRETTY_JSON_JS_PATH = "js/pretty_json_viewer.js"
 
@@ -78,6 +79,14 @@ class PrettyJSONField(JSONField):
                     request.url_for(
                         f"{request.app.state.ROUTE_NAME}:statics",
                         path=_JSONEDITOR_CSS_PATH,
+                    )
+                )
+            )
+            links.append(
+                str(
+                    request.url_for(
+                        f"{request.app.state.ROUTE_NAME}:statics",
+                        path=_PRETTY_JSON_CSS_PATH,
                     )
                 )
             )
