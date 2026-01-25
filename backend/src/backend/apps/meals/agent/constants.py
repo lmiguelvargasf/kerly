@@ -1,2 +1,2 @@
-AGENT_NAME = "macro-enrichment-agent"
+AGENT_NAME = "nutrition-macro-estimator"
 AGENT_VERSION = 1
