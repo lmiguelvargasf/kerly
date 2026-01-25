@@ -1,0 +1,97 @@
+import contextlib
+import functools
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any, ParamSpec, TypeVar, cast
+
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.apps.llmops.models import RunStatus
+from backend.apps.llmops.services import create_run, get_prompt
+
+P = ParamSpec("P")
+R = TypeVar("R")
+
+
+def trace_run(
+    agent_name: str,
+    agent_version: int,
+    stage: str = "default",
+    job_type: str = "default",
+) -> Callable[[Callable[P, Awaitable[R]]], Callable[P, Awaitable[R]]]:
+    def decorator(func: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+        @functools.wraps(func)
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            # Extract arguments expected for logging
+            session: AsyncSession | None = kwargs.get("session")  # type: ignore
+            job_id: int | None = kwargs.get("job_id")  # type: ignore
+            model: str = kwargs.get("model", "unknown")  # type: ignore
+            attempt: int = kwargs.get("attempt", 1)  # type: ignore
+            content_type: str | None = kwargs.get("content_type")  # type: ignore
+
+            if not session or not job_id:
+                # If we don't have a session or job_id, we can't log the run properly.
+                # Just execute the function.
+                return await func(*args, **kwargs)
+
+            # Pre-fetch prompt to get ID (and ensure it exists)
+            # Accessing prompt here also means we don't need to fetch it inside the func
+            # if we pass it along, but for decoupling, we'll just fetch it for the ID.
+            # Optimization: The decorated function likely fetches it too.
+            # Ideally, we'd pass the prompt object, but let's keep it simple for now.
+            try:
+                prompt_model = await get_prompt(
+                    session,
+                    agent_name=agent_name,
+                    version=agent_version,
+                )
+            except LookupError:
+                # If prompt fetch fails, just run the function (it will likely fail too)
+                return await func(*args, **kwargs)
+
+            start_time = time.time()
+            status = RunStatus.success
+            error: str | None = None
+            result: Any = None
+            output_json: dict[str, Any] | None = None
+            confidence: float | None = None
+
+            try:
+                result = await func(*args, **kwargs)
+                if isinstance(result, BaseModel):
+                    output_json = result.model_dump(mode="json")
+                    confidence = getattr(result, "confidence", None)
+                elif isinstance(result, dict):
+                    output_json = cast(dict[str, Any], result)
+                    confidence = result.get("confidence")  # type: ignore
+            except Exception as exc:
+                status = RunStatus.error
+                error = f"{exc.__class__.__name__}: {exc!s}"
+                raise
+            finally:
+                latency_ms = int((time.time() - start_time) * 1000)
+                with contextlib.suppress(Exception):
+                    await create_run(
+                        session,
+                        prompt_id=prompt_model.id,
+                        job_type=job_type,
+                        job_id=job_id,
+                        stage=stage,
+                        attempt=attempt,
+                        model=model,
+                        input_json={"content_type": content_type}
+                        if content_type
+                        else None,
+                        output_json=output_json,
+                        latency_ms=latency_ms,
+                        status=status,
+                        error=error,
+                        confidence=confidence,
+                    )
+
+            return result
+
+        return wrapper
+
+    return decorator

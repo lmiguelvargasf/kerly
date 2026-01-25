@@ -87,6 +87,9 @@ async def extract_menu_items(
                     content_type=content_type,
                     payload=job.content_blob,
                     model=model,
+                    session=db_session,
+                    job_id=job.id,
+                    attempt=(job.extract_attempts or 0) + 1,
                 )
                 break
             except genai_errors.ClientError as exc:

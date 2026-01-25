@@ -2,7 +2,7 @@ from advanced_alchemy.extensions.litestar import repository, service
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import PromptModel, RunModel
+from .models import PromptModel, RunModel, RunStatus
 
 
 class PromptService(service.SQLAlchemyAsyncRepositoryService[PromptModel]):
@@ -39,3 +39,38 @@ async def get_prompt(
     if prompt is None:
         raise PromptNotFoundError(agent_name, version)
     return prompt
+
+
+async def create_run(
+    session: AsyncSession,
+    *,
+    prompt_id: int,
+    job_type: str,
+    job_id: int,
+    stage: str,
+    attempt: int,
+    model: str,
+    input_json: dict[str, object] | None = None,
+    output_json: dict[str, object] | None = None,
+    latency_ms: int | None = None,
+    status: RunStatus,
+    error: str | None = None,
+    confidence: float | None = None,
+) -> RunModel:
+    run = RunModel(
+        prompt_id=prompt_id,
+        job_type=job_type,
+        job_id=job_id,
+        stage=stage,
+        attempt=attempt,
+        model=model,
+        input_json=input_json,
+        output_json=output_json,
+        latency_ms=latency_ms,
+        status=status,
+        error=error,
+        confidence=confidence,
+    )
+    session.add(run)
+    await session.commit()
+    return run
