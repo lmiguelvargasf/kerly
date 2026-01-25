@@ -1,4 +1,22 @@
 {% if data and (data | trim) %}
+    <style>
+        .markdown pre,
+        .markdown code {
+            color: #0f172a;
+            background-color: #f8fafc;
+        }
+
+        .markdown pre {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .markdown code {
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+    </style>
     <div class="markdown">{{ data | safe }}</div>
 {% else %}
     {% include "displays/_empty.html" %}
