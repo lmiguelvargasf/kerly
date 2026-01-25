@@ -64,7 +64,10 @@ def trace_run(
             # Optimization: If the decorated function accepts 'prompt_model', pass it
             # to avoid a double fetch.
             if "prompt_model" in inspect.signature(func).parameters:
-                kwargs["prompt_model"] = prompt_model  # type: ignore
+                # We ignore the type here because ParamSpec.kwargs is strictly
+                # typed to the decorated function's signature, but we've
+                # checked for the parameter.
+                kwargs["prompt_model"] = prompt_model  # type: ignore[assignment]
 
             start_time = time.time()
             status = RunStatus.success
@@ -80,7 +83,7 @@ def trace_run(
                     confidence = getattr(result, "confidence", None)
                 elif isinstance(result, dict):
                     output_json = cast(dict[str, Any], result)
-                    confidence = result.get("confidence")  # type: ignore
+                    confidence = output_json.get("confidence")
             except Exception as exc:
                 status = RunStatus.error
                 error = f"{exc.__class__.__name__}: {exc!s}"
