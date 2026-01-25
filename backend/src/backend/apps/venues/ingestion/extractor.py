@@ -1,16 +1,13 @@
-import asyncio
 import datetime
-from html.parser import HTMLParser
 
 from google import genai
 from google.genai import errors as genai_errors
-from google.genai import types
 from loguru import logger
-from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai import GeminiModel
 from backend.apps.meals.agent.client import is_rate_limit_error
+from backend.apps.venues.agent import ExtractedMenu, extract_menu_from_content
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
     MenuIngestionJobStatus,
@@ -23,159 +20,6 @@ GEMINI_MODELS = [model.value for model in GeminiModel]
 
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
-
-
-class ExtractedMenuItem(BaseModel):
-    position: int = Field(ge=0)
-    name: str
-    description: str | None = None
-    image_url: str | None = None
-    price: str | None = None
-    calories: int | None = None
-    protein_g: float | None = None
-    carbs_g: float | None = None
-    fat_g: float | None = None
-    categories: list[str] | None = None
-
-    @field_validator("name")
-    @classmethod
-    def _strip_name(cls, value: str) -> str:
-        return value.strip()
-
-
-class ExtractedMenu(BaseModel):
-    items: list[ExtractedMenuItem]
-    warnings: list[str] | None = None
-    confidence: float | None = None
-
-
-class _HTMLTextExtractor(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self._parts: list[str] = []
-        self._skip_depth = 0
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag in {"script", "style", "noscript"}:
-            self._skip_depth += 1
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in {"script", "style", "noscript"} and self._skip_depth:
-            self._skip_depth -= 1
-
-    def handle_data(self, data: str) -> None:
-        if self._skip_depth:
-            return
-        chunk = " ".join(data.split())
-        if chunk:
-            self._parts.append(chunk)
-
-    def text(self) -> str:
-        return " ".join(self._parts)
-
-
-def _decode_bytes(payload: bytes) -> str:
-    try:
-        return payload.decode("utf-8")
-    except UnicodeDecodeError:
-        return payload.decode("latin-1", errors="replace")
-
-
-def _extract_visible_text(payload: bytes) -> str:
-    parser = _HTMLTextExtractor()
-    parser.feed(_decode_bytes(payload))
-    return parser.text()
-
-
-def _detect_image_mime(payload: bytes) -> str:
-    if payload.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if payload.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if payload.startswith(b"RIFF") and len(payload) >= 12 and payload[8:12] == b"WEBP":
-        return "image/webp"
-    return "image/jpeg"
-
-
-def _build_contents(
-    content_type: str,
-    payload: bytes,
-) -> list[str | types.Part]:
-    prompt = """
-Extract menu items from the content into JSON that matches the provided schema.
-
-Include an item when it has a dish/drink name and (optionally) description and/or price.
-
-Output requirements:
-
-- Strictly follow schema; return JSON only.
-- Maintain menu order; assign position sequentially starting at 0.
-- Names: title-case or as shown; remove trailing dots and leader characters.
-- Description: only what is written; no guessing.
-- Nutrition: only populate calories/protein_g/carbs_g/fat_g if explicitly stated;
-    otherwise null.
-- Price: if a single price is shown, return it as a string numeric
-    (e.g., "12.00" or "12"). If ambiguous/range/MP/multiple sizes, set price null
-    and add a warning with the raw text.
-- Categories: if the menu has headings/sections, add the current heading(s) as
-    categories for each item under it.
-
-Exclude non-menu text (hours, location, story/about, reviews, policies).
-"""
-    if content_type == "html":
-        return [prompt, _extract_visible_text(payload)]
-    if content_type == "pdf":
-        return [
-            prompt,
-            types.Part.from_bytes(data=payload, mime_type="application/pdf"),
-        ]
-    image_mime = _detect_image_mime(payload)
-    return [
-        prompt,
-        types.Part.from_bytes(data=payload, mime_type=image_mime),
-    ]
-
-
-def _normalize_menu(menu: ExtractedMenu) -> ExtractedMenu:
-    cleaned = [item for item in menu.items if item.name.strip()]
-    for index, item in enumerate(cleaned):
-        item.position = index
-    warnings = list(menu.warnings or [])
-    if not cleaned:
-        if "no_items_extracted" not in warnings:
-            warnings.append("no_items_extracted")
-        confidence = 0.0
-    else:
-        confidence = menu.confidence if menu.confidence is not None else 0.7
-    return ExtractedMenu(
-        items=cleaned,
-        warnings=warnings,
-        confidence=confidence,
-    )
-
-
-async def _generate_extraction(
-    *,
-    client: genai.Client,
-    content_type: str,
-    payload: bytes,
-    model: str,
-) -> ExtractedMenu:
-    config = types.GenerateContentConfig(
-        response_mime_type="application/json",
-        response_schema=ExtractedMenu,
-    )
-    contents = _build_contents(content_type, payload)
-    response = await asyncio.to_thread(
-        client.models.generate_content,
-        model=model,
-        contents=contents,
-        config=config,
-    )
-    parsed = response.parsed
-    if isinstance(parsed, ExtractedMenu):
-        return _normalize_menu(parsed)
-    return _normalize_menu(ExtractedMenu.model_validate(parsed))
 
 
 async def extract_menu_items(
@@ -238,7 +82,7 @@ async def extract_menu_items(
                 model,
             )
             try:
-                extracted = await _generate_extraction(
+                extracted = await extract_menu_from_content(
                     client=active_client,
                     content_type=content_type,
                     payload=job.content_blob,
