@@ -5,8 +5,7 @@ from google.genai import errors as genai_errors
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.ai import GeminiModel
-from backend.apps.meals.agent.client import is_rate_limit_error
+from backend.ai import GEMINI_MODELS, is_rate_limit_error
 from backend.apps.venues.agent import ExtractedMenu, extract_menu_from_content
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
@@ -15,8 +14,6 @@ from backend.apps.venues.models import (
 from backend.apps.venues.services import MenuIngestionJobService
 from backend.apps.venues.session import session_from
 from backend.config.base import settings
-
-GEMINI_MODELS = [model.value for model in GeminiModel]
 
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
