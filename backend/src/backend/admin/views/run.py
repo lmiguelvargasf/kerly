@@ -4,6 +4,10 @@ from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
+from backend.admin.views.helpers import (
+    pretty_json_fields_set,
+    wrap_pretty_json_field,
+)
 from backend.apps.llmops.models import RunModel
 
 
@@ -62,6 +66,9 @@ class RunAdminView(ModelView):
     relationship_fields: ClassVar[dict[str, str]] = {
         "prompt": "prompt",
     }
+    pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set(
+        {"input_json", "output_json"}
+    )
 
     def __init__(
         self,
@@ -81,7 +88,7 @@ class RunAdminView(ModelView):
         identity = cls.relationship_fields.get(field.name)
         if identity is not None:
             return HasOne(field.name, identity=identity)
-        return field
+        return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
 
 view = RunAdminView(RunModel, icon="fa fa-play")

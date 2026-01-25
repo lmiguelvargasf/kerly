@@ -1,0 +1,20 @@
+{% if data is not none %}
+    {% set container_id = "json-viewer-" ~ field.id %}
+    {% set data_id = "json-data-" ~ field.id %}
+    {% set fallback_id = "json-fallback-" ~ field.id %}
+    <div
+        id="{{ container_id }}"
+        class="pretty-json-viewer"
+        data-json-id="{{ data_id }}"
+        data-fallback-id="{{ fallback_id }}"
+        style="min-height: 160px; max-height: 420px; overflow: auto;"
+    >
+        <pre
+            id="{{ fallback_id }}"
+            style="white-space: pre; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"
+        >{{ data | tojson }}</pre>
+    </div>
+    <script type="application/json" id="{{ data_id }}">{{ data | tojson }}</script>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}

@@ -5,6 +5,7 @@ from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
 from backend.admin.fields import AdminLinkField
+from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.venues.models import MenuIngestionJobModel
 
 
@@ -64,6 +65,9 @@ class MenuIngestionJobAdminView(ModelView):
         "content_bytes",
         "fetched_at",
     )
+    pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set(
+        {"extracted_payload", "persist_summary"}
+    )
 
     def __init__(
         self,
@@ -93,7 +97,7 @@ class MenuIngestionJobAdminView(ModelView):
             return HasOne("venue", identity="venue")
         if field.name in cls.link_fields:
             return cls._link_field(field)
-        return field
+        return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
 
 view = MenuIngestionJobAdminView(MenuIngestionJobModel, icon="fa fa-download")
