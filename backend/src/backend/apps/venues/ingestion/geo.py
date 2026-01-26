@@ -1,22 +1,17 @@
 import math
 
 from .config import NEIGHBORHOODS, NeighborhoodConfig, settings
-
-
-class UnknownNeighborhoodError(ValueError):
-    def __init__(self, neighborhood: str) -> None:
-        choices_list = ", ".join(sorted(NEIGHBORHOODS))
-        message = (
-            f"Unknown neighborhood '{neighborhood}'. Choose one of: {choices_list}."
-        )
-        super().__init__(message)
+from .errors import UnknownNeighborhoodError
 
 
 def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
     try:
         return NEIGHBORHOODS[neighborhood]
     except KeyError as exc:
-        raise UnknownNeighborhoodError(neighborhood) from exc
+        raise UnknownNeighborhoodError(
+            neighborhood,
+            choices=tuple(sorted(NEIGHBORHOODS)),
+        ) from exc
 
 
 def build_search_points(neighborhood: str) -> tuple[tuple[float, float], ...]:

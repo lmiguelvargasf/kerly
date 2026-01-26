@@ -4,3 +4,12 @@ class ApiError(RuntimeError):
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
+
+
+class UnknownNeighborhoodError(ValueError):
+    def __init__(self, neighborhood: str, *, choices: tuple[str, ...]) -> None:
+        choices_list = ", ".join(choices)
+        message = (
+            f"Unknown neighborhood '{neighborhood}'. Choose one of: {choices_list}."
+        )
+        super().__init__(message)
