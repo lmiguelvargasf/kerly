@@ -41,7 +41,10 @@ async def search_yelp(
     )
 
     if response.is_error:
-        raise YelpApiError(status_code=response.status_code)
+        raise YelpApiError(
+            status_code=response.status_code,
+            error_text=response.text,
+        )
 
     payload = response.json()
     businesses = payload.get("businesses", [])
