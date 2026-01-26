@@ -11,8 +11,8 @@ from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import settings
-from .errors import ApiError
+from .config import NeighborhoodConfig, settings
+from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
 from .yelp_client import search_yelp
@@ -21,9 +21,9 @@ from .yelp_client import search_yelp
 async def run_ingestion(
     *,
     term: str | None = None,
-    neighborhood: str,
+    neighborhood: NeighborhoodConfig,
 ) -> None:
-    points = build_search_points(neighborhood=neighborhood)
+    points = build_search_points(neighborhood)
     logger.info(
         "Starting Yelp ingestion neighborhood={} points={} term={}",
         neighborhood,
@@ -36,25 +36,30 @@ async def run_ingestion(
         httpx.AsyncClient() as client,
     ):
         service = VenueService(session)
-        for latitude, longitude in points:
-            logger.info("Ingesting point lat={} lng={}", latitude, longitude)
+        for point in points:
+            logger.info(
+                "Ingesting point lat={} lng={}",
+                point.latitude,
+                point.longitude,
+            )
             offset = 0
+            collected: list[dict[str, Any]] = []
             while True:
                 await asyncio.sleep(settings.request_delay_seconds)
                 try:
                     results = await search_yelp(
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         settings.base_radius_m,
                         term=term,
                         offset=offset,
                         client=client,
                     )
-                except ApiError as exc:
+                except YelpApiError as exc:
                     logger.warning(
                         "Yelp API call failed lat={} lng={} status={} error={}",
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         exc.status_code,
                         exc,
                     )
@@ -62,25 +67,15 @@ async def run_ingestion(
                 except httpx.RequestError as exc:
                     logger.warning(
                         "Yelp API call failed lat={} lng={} error={}",
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         exc,
                     )
                     break
 
                 if not results:
                     break
-                created, duplicates = await _save_businesses(service, results)
-                logger.info(
-                    "Saved businesses lat={} lng={} offset={} "
-                    "returned={} created={} duplicates={}",
-                    latitude,
-                    longitude,
-                    offset,
-                    len(results),
-                    created,
-                    duplicates,
-                )
+                collected.extend(results)
 
                 if len(results) < settings.page_size:
                     break
@@ -88,6 +83,18 @@ async def run_ingestion(
                 offset += len(results)
                 if offset >= settings.max_results_cap:
                     break
+
+            if not collected:
+                continue
+            created, duplicates = await _save_businesses(service, collected)
+            logger.info(
+                "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
+                point.latitude,
+                point.longitude,
+                len(collected),
+                created,
+                duplicates,
+            )
 
 
 async def _save_businesses(

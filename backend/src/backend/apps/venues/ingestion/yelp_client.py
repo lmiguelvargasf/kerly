@@ -5,7 +5,7 @@ import httpx
 from backend.config.base import settings as app_settings
 
 from .config import settings as ingestion_settings
-from .errors import ApiError
+from .errors import YelpApiError
 
 
 async def search_yelp(
@@ -40,7 +40,7 @@ async def search_yelp(
     )
 
     if response.is_error:
-        raise ApiError(status_code=response.status_code)
+        raise YelpApiError(status_code=response.status_code)
 
     payload = response.json()
     businesses = payload.get("businesses", [])

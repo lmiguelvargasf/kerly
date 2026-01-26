@@ -1,6 +1,4 @@
-class ApiError(RuntimeError):
-    def __init__(
-        self, status_code: int | None = None, message: str = "Yelp API error"
-    ) -> None:
-        super().__init__(message)
+class YelpApiError(RuntimeError):
+    def __init__(self, status_code: int | None = None) -> None:
+        super().__init__(f"Error with status code {status_code}")
         self.status_code = status_code

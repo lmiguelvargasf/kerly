@@ -21,7 +21,15 @@ def main() -> None:
         help="Search term to use with Yelp.",
     )
     args = parser.parse_args()
-    asyncio.run(run_ingestion(term=args.term, neighborhood=args.neighborhood))
+    try:
+        config = NEIGHBORHOODS[args.neighborhood]
+    except KeyError:
+        choices = ", ".join(sorted(NEIGHBORHOODS))
+        parser.error(
+            f"Unknown neighborhood '{args.neighborhood}'. Choose one of: {choices}."
+        )
+        return
+    asyncio.run(run_ingestion(term=args.term, neighborhood=config))
 
 
 if __name__ == "__main__":
