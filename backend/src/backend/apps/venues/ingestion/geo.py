@@ -11,6 +11,29 @@ class Point:
     longitude: float
 
 
+@dataclass(frozen=True, slots=True)
+class BoundingBox:
+    min_lat: float
+    max_lat: float
+    min_lng: float
+    max_lng: float
+
+    @classmethod
+    def from_config(
+        cls,
+        config: NeighborhoodConfig,
+        *,
+        deg_lat_per_m: float,
+        deg_lng_per_m: float,
+    ) -> BoundingBox:
+        return cls(
+            min_lat=config.center_lat - config.box_half_height_m * deg_lat_per_m,
+            max_lat=config.center_lat + config.box_half_height_m * deg_lat_per_m,
+            min_lng=config.center_lng - config.box_half_width_m * deg_lng_per_m,
+            max_lng=config.center_lng + config.box_half_width_m * deg_lng_per_m,
+        )
+
+
 def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
     try:
         return NEIGHBORHOODS[neighborhood]
@@ -31,18 +54,19 @@ def build_search_points(neighborhood: str) -> list[Point]:
     delta_lat = spacing_m * deg_lat_per_m
     delta_lng = spacing_m * deg_lng_per_m
 
-    min_lat = config.center_lat - config.box_half_height_m * deg_lat_per_m
-    max_lat = config.center_lat + config.box_half_height_m * deg_lat_per_m
-    min_lng = config.center_lng - config.box_half_width_m * deg_lng_per_m
-    max_lng = config.center_lng + config.box_half_width_m * deg_lng_per_m
+    bounds = BoundingBox.from_config(
+        config,
+        deg_lat_per_m=deg_lat_per_m,
+        deg_lng_per_m=deg_lng_per_m,
+    )
 
     points: list[Point] = []
     row = 0
-    lat = min_lat
-    while lat <= max_lat + settings.grid_epsilon:
+    lat = bounds.min_lat
+    while lat <= bounds.max_lat + settings.grid_epsilon:
         offset = delta_lng / 2.0 if row % 2 == 1 else 0.0
-        lng = min_lng + offset
-        while lng <= max_lng + settings.grid_epsilon:
+        lng = bounds.min_lng + offset
+        while lng <= bounds.max_lng + settings.grid_epsilon:
             points.append(Point(latitude=lat, longitude=lng))
             lng += delta_lng
         lat += delta_lat
