@@ -4,7 +4,7 @@ import asyncio
 from loguru import logger
 from sqlalchemy import select
 
-from backend.apps.venues.ingestion.fetcher import (
+from backend.apps.venues.menu_ingestion.fetcher import (
     fetch_menu_ingestion_job,
     normalize_url,
 )
