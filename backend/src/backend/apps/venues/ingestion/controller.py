@@ -45,6 +45,10 @@ async def run_ingestion(
             offset = 0
             collected: list[dict[str, Any]] = []
             while True:
+                remaining = settings.max_results_cap - offset
+                if remaining <= 0:
+                    break
+                limit = min(settings.page_size, remaining)
                 await asyncio.sleep(settings.request_delay_seconds)
                 try:
                     results = await search_yelp(
@@ -53,6 +57,7 @@ async def run_ingestion(
                         settings.base_radius_m,
                         term=term,
                         offset=offset,
+                        limit=limit,
                         client=client,
                     )
                 except YelpApiError as exc:

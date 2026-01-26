@@ -15,13 +15,14 @@ async def search_yelp(
     *,
     term: str | None = None,
     offset: int = 0,
+    limit: int = ingestion_settings.page_size,
     client: httpx.AsyncClient,
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
         "latitude": latitude,
         "longitude": longitude,
         "radius": radius_m,
-        "limit": ingestion_settings.page_size,
+        "limit": limit,
         "offset": offset,
     }
     if term:
