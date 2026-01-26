@@ -29,61 +29,63 @@ async def run_ingestion(
         term,
     )
 
-    async with alchemy_config.get_session() as session:
+    async with (
+        alchemy_config.get_session() as session,
+        httpx.AsyncClient() as client,
+    ):
         service = VenueService(session)
-        async with httpx.AsyncClient() as client:
-            for latitude, longitude in points:
-                logger.info("Ingesting point lat={} lng={}", latitude, longitude)
-                offset = 0
-                while True:
-                    await asyncio.sleep(settings.request_delay_seconds)
-                    try:
-                        results = await search_yelp(
-                            latitude,
-                            longitude,
-                            settings.base_radius_m,
-                            term=term,
-                            offset=offset,
-                            client=client,
-                        )
-                    except ApiError as exc:
-                        logger.warning(
-                            "Yelp API call failed lat={} lng={} status={} error={}",
-                            latitude,
-                            longitude,
-                            exc.status_code,
-                            exc,
-                        )
-                        break
-                    except httpx.RequestError as exc:
-                        logger.warning(
-                            "Yelp API call failed lat={} lng={} error={}",
-                            latitude,
-                            longitude,
-                            exc,
-                        )
-                        break
-
-                    if not results:
-                        break
-                    created, duplicates = await _save_businesses(service, results)
-                    logger.info(
-                        "Saved businesses lat={} lng={} offset={} "
-                        "returned={} created={} duplicates={}",
+        for latitude, longitude in points:
+            logger.info("Ingesting point lat={} lng={}", latitude, longitude)
+            offset = 0
+            while True:
+                await asyncio.sleep(settings.request_delay_seconds)
+                try:
+                    results = await search_yelp(
                         latitude,
                         longitude,
-                        offset,
-                        len(results),
-                        created,
-                        duplicates,
+                        settings.base_radius_m,
+                        term=term,
+                        offset=offset,
+                        client=client,
                     )
+                except ApiError as exc:
+                    logger.warning(
+                        "Yelp API call failed lat={} lng={} status={} error={}",
+                        latitude,
+                        longitude,
+                        exc.status_code,
+                        exc,
+                    )
+                    break
+                except httpx.RequestError as exc:
+                    logger.warning(
+                        "Yelp API call failed lat={} lng={} error={}",
+                        latitude,
+                        longitude,
+                        exc,
+                    )
+                    break
 
-                    if len(results) < settings.page_size:
-                        break
+                if not results:
+                    break
+                created, duplicates = await _save_businesses(service, results)
+                logger.info(
+                    "Saved businesses lat={} lng={} offset={} "
+                    "returned={} created={} duplicates={}",
+                    latitude,
+                    longitude,
+                    offset,
+                    len(results),
+                    created,
+                    duplicates,
+                )
 
-                    offset += len(results)
-                    if offset >= settings.max_results_cap:
-                        break
+                if len(results) < settings.page_size:
+                    break
+
+                offset += len(results)
+                if offset >= settings.max_results_cap:
+                    break
 
 
 async def _save_businesses(
