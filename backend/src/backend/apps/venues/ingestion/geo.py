@@ -17,7 +17,7 @@ def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
 def build_search_points(neighborhood: str) -> tuple[tuple[float, float], ...]:
     config = get_neighborhood_config(neighborhood)
     spacing_m = settings.base_radius_m * settings.spacing_ratio
-    deg_lat_per_m = 1.0 / settings.meters_per_degree_lat
+    deg_lat_per_m = settings.deg_lat_per_m
     lat_scale = max(math.cos(math.radians(config.center_lat)), 0.01)
     deg_lng_per_m = 1.0 / (settings.meters_per_degree_lat * lat_scale)
 
