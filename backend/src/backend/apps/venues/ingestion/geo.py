@@ -1,7 +1,14 @@
 import math
+from dataclasses import dataclass
 
 from .config import NEIGHBORHOODS, NeighborhoodConfig, settings
 from .errors import UnknownNeighborhoodError
+
+
+@dataclass(frozen=True, slots=True)
+class Point:
+    latitude: float
+    longitude: float
 
 
 def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
@@ -14,7 +21,7 @@ def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
         ) from exc
 
 
-def build_search_points(neighborhood: str) -> tuple[tuple[float, float], ...]:
+def build_search_points(neighborhood: str) -> tuple[Point, ...]:
     config = get_neighborhood_config(neighborhood)
     spacing_m = settings.base_radius_m * settings.spacing_ratio
     deg_lat_per_m = settings.deg_lat_per_m
@@ -29,14 +36,14 @@ def build_search_points(neighborhood: str) -> tuple[tuple[float, float], ...]:
     min_lng = config.center_lng - config.box_half_width_m * deg_lng_per_m
     max_lng = config.center_lng + config.box_half_width_m * deg_lng_per_m
 
-    points: list[tuple[float, float]] = []
+    points: list[Point] = []
     row = 0
     lat = min_lat
     while lat <= max_lat + settings.grid_epsilon:
         offset = delta_lng / 2.0 if row % 2 == 1 else 0.0
         lng = min_lng + offset
         while lng <= max_lng + settings.grid_epsilon:
-            points.append((lat, lng))
+            points.append(Point(latitude=lat, longitude=lng))
             lng += delta_lng
         lat += delta_lat
         row += 1

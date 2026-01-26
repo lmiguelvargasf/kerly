@@ -36,15 +36,19 @@ async def run_ingestion(
         httpx.AsyncClient() as client,
     ):
         service = VenueService(session)
-        for latitude, longitude in points:
-            logger.info("Ingesting point lat={} lng={}", latitude, longitude)
+        for point in points:
+            logger.info(
+                "Ingesting point lat={} lng={}",
+                point.latitude,
+                point.longitude,
+            )
             offset = 0
             while True:
                 await asyncio.sleep(settings.request_delay_seconds)
                 try:
                     results = await search_yelp(
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         settings.base_radius_m,
                         term=term,
                         offset=offset,
@@ -53,8 +57,8 @@ async def run_ingestion(
                 except ApiError as exc:
                     logger.warning(
                         "Yelp API call failed lat={} lng={} status={} error={}",
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         exc.status_code,
                         exc,
                     )
@@ -62,8 +66,8 @@ async def run_ingestion(
                 except httpx.RequestError as exc:
                     logger.warning(
                         "Yelp API call failed lat={} lng={} error={}",
-                        latitude,
-                        longitude,
+                        point.latitude,
+                        point.longitude,
                         exc,
                     )
                     break
@@ -74,8 +78,8 @@ async def run_ingestion(
                 logger.info(
                     "Saved businesses lat={} lng={} offset={} "
                     "returned={} created={} duplicates={}",
-                    latitude,
-                    longitude,
+                    point.latitude,
+                    point.longitude,
                     offset,
                     len(results),
                     created,
