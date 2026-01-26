@@ -21,7 +21,7 @@ def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
         ) from exc
 
 
-def build_search_points(neighborhood: str) -> tuple[Point, ...]:
+def build_search_points(neighborhood: str) -> list[Point]:
     config = get_neighborhood_config(neighborhood)
     spacing_m = settings.base_radius_m * settings.spacing_ratio
     deg_lat_per_m = settings.deg_lat_per_m
@@ -48,4 +48,4 @@ def build_search_points(neighborhood: str) -> tuple[Point, ...]:
         lat += delta_lat
         row += 1
 
-    return tuple(points)
+    return points
