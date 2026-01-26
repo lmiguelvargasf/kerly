@@ -43,6 +43,7 @@ async def run_ingestion(
                 point.longitude,
             )
             offset = 0
+            collected: list[dict[str, Any]] = []
             while True:
                 await asyncio.sleep(settings.request_delay_seconds)
                 try:
@@ -74,17 +75,7 @@ async def run_ingestion(
 
                 if not results:
                     break
-                created, duplicates = await _save_businesses(service, results)
-                logger.info(
-                    "Saved businesses lat={} lng={} offset={} "
-                    "returned={} created={} duplicates={}",
-                    point.latitude,
-                    point.longitude,
-                    offset,
-                    len(results),
-                    created,
-                    duplicates,
-                )
+                collected.extend(results)
 
                 if len(results) < settings.page_size:
                     break
@@ -92,6 +83,18 @@ async def run_ingestion(
                 offset += len(results)
                 if offset >= settings.max_results_cap:
                     break
+
+            if not collected:
+                continue
+            created, duplicates = await _save_businesses(service, collected)
+            logger.info(
+                "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
+                point.latitude,
+                point.longitude,
+                len(collected),
+                created,
+                duplicates,
+            )
 
 
 async def _save_businesses(
