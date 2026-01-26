@@ -12,7 +12,7 @@ from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
 from .config import NeighborhoodConfig, settings
-from .errors import ApiError
+from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
 from .yelp_client import search_yelp
@@ -55,7 +55,7 @@ async def run_ingestion(
                         offset=offset,
                         client=client,
                     )
-                except ApiError as exc:
+                except YelpApiError as exc:
                     logger.warning(
                         "Yelp API call failed lat={} lng={} status={} error={}",
                         point.latitude,
