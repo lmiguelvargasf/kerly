@@ -21,7 +21,8 @@ def main() -> None:
         help="Search term to use with Yelp.",
     )
     args = parser.parse_args()
-    asyncio.run(run_ingestion(term=args.term, neighborhood=args.neighborhood))
+    config = NEIGHBORHOODS[args.neighborhood]
+    asyncio.run(run_ingestion(term=args.term, neighborhood=config))
 
 
 if __name__ == "__main__":

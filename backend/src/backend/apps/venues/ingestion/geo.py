@@ -1,8 +1,7 @@
 import math
 from dataclasses import dataclass
 
-from .config import NEIGHBORHOODS, NeighborhoodConfig, settings
-from .errors import UnknownNeighborhoodError
+from .config import NeighborhoodConfig, settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,18 +33,7 @@ class BoundingBox:
         )
 
 
-def get_neighborhood_config(neighborhood: str) -> NeighborhoodConfig:
-    try:
-        return NEIGHBORHOODS[neighborhood]
-    except KeyError as exc:
-        raise UnknownNeighborhoodError(
-            neighborhood,
-            choices=tuple(sorted(NEIGHBORHOODS)),
-        ) from exc
-
-
-def build_search_points(neighborhood: str) -> list[Point]:
-    config = get_neighborhood_config(neighborhood)
+def build_search_points(config: NeighborhoodConfig) -> list[Point]:
     spacing_m = settings.base_radius_m * settings.spacing_ratio
     deg_lat_per_m = settings.deg_lat_per_m
     lat_scale = max(math.cos(math.radians(config.center_lat)), 0.01)

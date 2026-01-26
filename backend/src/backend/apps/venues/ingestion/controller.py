@@ -11,7 +11,7 @@ from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import settings
+from .config import NeighborhoodConfig, settings
 from .errors import ApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
@@ -21,9 +21,9 @@ from .yelp_client import search_yelp
 async def run_ingestion(
     *,
     term: str | None = None,
-    neighborhood: str,
+    neighborhood: NeighborhoodConfig,
 ) -> None:
-    points = build_search_points(neighborhood=neighborhood)
+    points = build_search_points(neighborhood)
     logger.info(
         "Starting Yelp ingestion neighborhood={} points={} term={}",
         neighborhood,
