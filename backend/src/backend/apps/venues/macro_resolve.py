@@ -5,7 +5,7 @@ from google.genai import errors as genai_errors
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.meals.agent.client import is_rate_limit_error
+from backend.ai import is_rate_limit_error
 from backend.apps.meals.agent.resolve import resolve_macro_payload
 from backend.apps.meals.agent.schema import normalize_macro_payload
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus

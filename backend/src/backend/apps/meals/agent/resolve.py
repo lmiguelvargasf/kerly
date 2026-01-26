@@ -7,9 +7,9 @@ from google.genai import types
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.ai import GEMINI_MODELS, is_rate_limit_error
 from backend.apps.llmops.decorators import trace_run
 from backend.apps.llmops.models import PromptModel
-from backend.apps.meals.agent.client import GEMINI_MACRO_MODELS, is_rate_limit_error
 from backend.apps.meals.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.meals.agent.schema import MacroEnrichmentResolvedPayload
 from backend.apps.venues.session import session_from
@@ -52,7 +52,7 @@ async def resolve_macro_payload(
         json.dumps(item_snapshot, ensure_ascii=False),
     )
 
-    for index, model in enumerate(GEMINI_MACRO_MODELS):
+    for index, model in enumerate(GEMINI_MODELS):
         logger.info("Resolving macros with model {}", model)
         try:
             grounding_tool = types.Tool(google_search=types.GoogleSearch())
@@ -90,7 +90,7 @@ async def resolve_macro_payload(
             return MacroEnrichmentResolvedPayload.model_validate(parsed), model
         except genai_errors.ClientError as exc:
             if is_rate_limit_error(exc):
-                if index < len(GEMINI_MACRO_MODELS) - 1:
+                if index < len(GEMINI_MODELS) - 1:
                     logger.warning(
                         "Macro resolve rate limited on {}; trying next model",
                         model,
