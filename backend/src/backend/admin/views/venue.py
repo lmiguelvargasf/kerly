@@ -26,7 +26,6 @@ class VenueAdminView(ModelView):
     pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set({"raw_yelp"})
 
     list_fields = (
-        "id",
         "name",
         "category",
         "full_address",
@@ -35,8 +34,6 @@ class VenueAdminView(ModelView):
         "price",
         "phone",
         "menu_url",
-        "latitude",
-        "longitude",
         "created_at",
         "updated_at",
         "deleted_at",
