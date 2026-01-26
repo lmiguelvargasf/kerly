@@ -9,6 +9,7 @@ from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.fields import HasMany, StringField
 
 from backend.admin.fields import AdminLinkField
+from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.venues.models import VenueModel
 
 
@@ -22,6 +23,7 @@ class VenueAdminView(ModelView):
         "image_url": "Open Image",
         "yelp_url": "Open Yelp",
     }
+    pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set({"raw_yelp"})
 
     list_fields = (
         "id",
@@ -100,7 +102,7 @@ class VenueAdminView(ModelView):
             return HasMany("menu_ingestion_jobs", identity="menu-ingestion-job")
         if field.name in cls.link_fields:
             return cls._link_field(field)
-        return field
+        return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
     def __init__(
         self,
