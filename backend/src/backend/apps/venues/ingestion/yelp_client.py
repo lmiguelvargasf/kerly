@@ -2,9 +2,9 @@ from typing import Any
 
 import httpx
 
-from backend.config.base import settings
+from backend.config.base import settings as app_settings
 
-from .config import BASE_URL, PAGE_SIZE
+from .config import settings as ingestion_settings
 from .errors import ApiError
 
 
@@ -21,18 +21,23 @@ async def search_yelp(
         "latitude": latitude,
         "longitude": longitude,
         "radius": radius_m,
-        "limit": PAGE_SIZE,
+        "limit": ingestion_settings.page_size,
         "offset": offset,
     }
     if term:
         params["term"] = term
 
     headers = {
-        "Authorization": f"Bearer {settings.yelp_api_key}",
+        "Authorization": f"Bearer {app_settings.yelp_api_key}",
         "Accept": "application/json",
     }
 
-    response = await client.get(BASE_URL, params=params, headers=headers, timeout=30.0)
+    response = await client.get(
+        ingestion_settings.base_url,
+        params=params,
+        headers=headers,
+        timeout=30.0,
+    )
 
     if response.is_error:
         raise ApiError(status_code=response.status_code)

@@ -10,14 +10,9 @@ from backend.apps.venues.models import VenueCategory
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import (
-    BASE_RADIUS_M,
-    MAX_RESULTS_CAP,
-    PAGE_SIZE,
-    REQUEST_DELAY_SECONDS,
-    build_search_points,
-)
+from .config import settings
 from .errors import ApiError
+from .geo import build_search_points
 from .yelp_client import search_yelp
 
 
@@ -41,12 +36,12 @@ async def run_ingestion(
                 logger.info("Ingesting point lat={} lng={}", latitude, longitude)
                 offset = 0
                 while True:
-                    await asyncio.sleep(REQUEST_DELAY_SECONDS)
+                    await asyncio.sleep(settings.request_delay_seconds)
                     try:
                         results = await search_yelp(
                             latitude,
                             longitude,
-                            BASE_RADIUS_M,
+                            settings.base_radius_m,
                             term=term,
                             offset=offset,
                             client=client,
@@ -83,11 +78,11 @@ async def run_ingestion(
                         duplicates,
                     )
 
-                    if len(results) < PAGE_SIZE:
+                    if len(results) < settings.page_size:
                         break
 
                     offset += len(results)
-                    if offset >= MAX_RESULTS_CAP:
+                    if offset >= settings.max_results_cap:
                         break
 
 
