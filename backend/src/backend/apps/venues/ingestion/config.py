@@ -65,7 +65,6 @@ NEIGHBORHOODS: dict[str, NeighborhoodConfig] = {
 
 
 class IngestionSettings(BaseSettings):
-    neighborhoods: dict[str, NeighborhoodConfig] = NEIGHBORHOODS
     base_radius_m: int = 200
     spacing_ratio: float = 0.75
     meters_per_degree_lat: float = 111_320.0
