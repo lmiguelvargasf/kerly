@@ -4,7 +4,7 @@ import asyncio
 from loguru import logger
 from sqlalchemy import select
 
-from backend.apps.venues.ingestion.extractor import (
+from backend.apps.venues.menu_ingestion.extractor import (
     MAX_EXTRACT_ATTEMPTS,
     extract_menu_items,
 )
