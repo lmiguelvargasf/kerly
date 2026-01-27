@@ -10,13 +10,22 @@
     var zoom = parseFloat(element.dataset.mapboxZoom || "11");
     var style = element.dataset.mapboxStyle || "mapbox://styles/mapbox/streets-v12";
     var polygonRaw = element.dataset.mapboxPolygon || "";
+    var pointsRaw = element.dataset.mapboxPoints || "";
     var polygon = null;
+    var points = null;
 
     if (polygonRaw) {
       try {
         polygon = JSON.parse(polygonRaw);
       } catch (error) {
         polygon = null;
+      }
+    }
+    if (pointsRaw) {
+      try {
+        points = JSON.parse(pointsRaw);
+      } catch (error) {
+        points = null;
       }
     }
 
@@ -35,9 +44,19 @@
       new mapboxgl.NavigationControl({ showCompass: false }),
       "top-right"
     );
-    new mapboxgl.Marker().setLngLat([lng, lat]).addTo(map);
-    if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
-      map.on("load", function () {
+    var marker = new mapboxgl.Marker().setLngLat([lng, lat]).addTo(map);
+    var popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
+    var markerEl = marker.getElement();
+    markerEl.addEventListener("mouseenter", function () {
+      var label = "Lat: " + lat.toFixed(6) + ", Lng: " + lng.toFixed(6);
+      popup.setLngLat([lng, lat]).setText(label).addTo(map);
+    });
+    markerEl.addEventListener("mouseleave", function () {
+      popup.remove();
+    });
+
+    map.on("load", function () {
+      if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
         if (!map.getSource("search-region")) {
           map.addSource("search-region", {
             type: "geojson",
@@ -69,7 +88,43 @@
             },
           });
         }
+      }
 
+      if (Array.isArray(points) && points.length > 0) {
+        var pointFeatures = points.map(function (position) {
+          return {
+            type: "Feature",
+            geometry: {
+              type: "Point",
+              coordinates: position,
+            },
+          };
+        });
+        if (!map.getSource("search-points")) {
+          map.addSource("search-points", {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: pointFeatures,
+            },
+          });
+        }
+        if (!map.getLayer("search-points")) {
+          map.addLayer({
+            id: "search-points",
+            type: "circle",
+            source: "search-points",
+            paint: {
+              "circle-radius": 4,
+              "circle-color": "#9ca3af",
+              "circle-stroke-color": "#6b7280",
+              "circle-stroke-width": 1,
+            },
+          });
+        }
+      }
+
+      if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
         var ring = polygon.coordinates[0] || [];
         if (ring.length > 0) {
           var minLng = ring[0][0];
@@ -90,8 +145,26 @@
             { padding: 40, duration: 0 }
           );
         }
-      });
-    }
+      } else if (Array.isArray(points) && points.length > 0) {
+        var minPLng = points[0][0];
+        var maxPLng = points[0][0];
+        var minPLat = points[0][1];
+        var maxPLat = points[0][1];
+        points.forEach(function (coord) {
+          minPLng = Math.min(minPLng, coord[0]);
+          maxPLng = Math.max(maxPLng, coord[0]);
+          minPLat = Math.min(minPLat, coord[1]);
+          maxPLat = Math.max(maxPLat, coord[1]);
+        });
+        map.fitBounds(
+          [
+            [minPLng, minPLat],
+            [maxPLng, maxPLat],
+          ],
+          { padding: 40, duration: 0 }
+        );
+      }
+    });
     element.dataset.mapboxInitialized = "true";
   }
 

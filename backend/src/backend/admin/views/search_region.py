@@ -72,6 +72,7 @@ class SearchRegionAdminView(MapboxDetailMixin, ModelView):
             longitude=float(obj.center_longitude),
         )
         map_view["polygon"] = obj.geojson_polygon
+        map_view["points"] = [point.geojson_position for point in obj.search_points]
         return map_view
 
 

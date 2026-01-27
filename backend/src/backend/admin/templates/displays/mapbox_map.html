@@ -8,6 +8,7 @@
         data-mapbox-zoom="{{ data.zoom }}"
         data-mapbox-style="{{ data.style }}"
         {% if data.polygon %}data-mapbox-polygon='{{ data.polygon | tojson | safe }}'{% endif %}
+        {% if data.points %}data-mapbox-points='{{ data.points | tojson | safe }}'{% endif %}
         style="height: 500px; width: 100%; border-radius: 8px;"
     ></div>
     {% if not data.token %}
