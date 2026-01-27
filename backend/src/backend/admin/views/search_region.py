@@ -5,15 +5,16 @@ from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
 
-from backend.admin.fields import MapboxMapField
 from backend.apps.geo.models import SearchRegionModel
 
+from .mapbox_detail import MapboxDetailMixin
 
-class SearchRegionAdminView(ModelView):
+
+class SearchRegionAdminView(MapboxDetailMixin, ModelView):
     label = "Search Regions"
     name = "Search Region"
     identity = "search-region"
-    detail_template = "detail_search_region.html"
+    detail_template = "detail_with_map.html"
 
     exclude_fields_from_detail = ("id",)
 
@@ -50,34 +51,6 @@ class SearchRegionAdminView(ModelView):
         "updated_at",
     )
 
-    def __init__(
-        self,
-        model: type[SearchRegionModel],
-        icon: str | None = None,
-        name: str | None = None,
-        label: str | None = None,
-        identity: str | None = None,
-    ) -> None:
-        super().__init__(
-            model=model,
-            icon=icon,
-            name=name,
-            label=label,
-            identity=identity,
-        )
-        self.fields = list(self.fields)
-        self.fields.append(
-            MapboxMapField(
-                "map",
-                label="Map",
-                exclude_from_list=True,
-                exclude_from_create=True,
-                exclude_from_edit=True,
-                searchable=False,
-                orderable=False,
-            )
-        )
-
     def get_fields_list(
         self, request: Request, action: RequestAction = RequestAction.LIST
     ) -> Sequence[BaseField]:
@@ -88,6 +61,16 @@ class SearchRegionAdminView(ModelView):
         return [
             fields_by_name[name] for name in self.list_fields if name in fields_by_name
         ]
+
+    def get_map_view(self, obj: object, request: Request) -> dict[str, object] | None:
+        if not isinstance(obj, SearchRegionModel):
+            return None
+        if obj.center_latitude is None or obj.center_longitude is None:
+            return None
+        return self.build_map_view(
+            latitude=float(obj.center_latitude),
+            longitude=float(obj.center_longitude),
+        )
 
 
 view = SearchRegionAdminView(SearchRegionModel, icon="fa fa-crosshairs")

@@ -101,7 +101,7 @@ async def test_run_model_requires_job_type(db_sessionmaker) -> None:
         await session.flush()
 
         run = RunModel(
-            job_type=None,  # type: ignore[arg-type]
+            job_type=None,
             job_id=1,
             prompt_id=prompt.id,
             stage="s",
@@ -120,7 +120,7 @@ async def test_run_model_requires_prompt_id(db_sessionmaker) -> None:
         run = RunModel(
             job_type="macro_enrichment_job",
             job_id=1,
-            prompt_id=None,  # type: ignore[arg-type]
+            prompt_id=None,
             stage="resolve",
             attempt=1,
             model="m",

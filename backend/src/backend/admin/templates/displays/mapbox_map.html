@@ -1,7 +1,5 @@
 {% if data is not none %}
-    {% set container_id = "mapbox-map-" ~ field.id %}
     <div
-        id="{{ container_id }}"
         class="mapbox-map"
         data-mapbox-map="true"
         data-mapbox-token="{{ data.token }}"

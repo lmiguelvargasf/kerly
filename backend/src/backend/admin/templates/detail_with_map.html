@@ -1,0 +1,50 @@
+{% extends "detail.html" %}
+
+{% block details_table %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-vcenter table-mobile-md">
+            <thead>
+            <tr>
+                <th>{{ _("Attribute") }}</th>
+                <th>{{ _("Value") }}</th>
+            </tr>
+            </thead>
+            <tbody id="tableContent">
+            {% for field in model.get_fields_list(request, 'DETAIL' | ra) %}
+                <tr>
+                    <td data-label="Attribute">
+                        <div>
+                            <strong>{{ field.label }}</strong>
+                        </div>
+                    </td>
+                    <td data-label="Value">
+                        {% with data=obj[field.name] %}
+                            {% if data == None %}
+                                {% include "displays/_null.html" %}
+                            {% elif (data | is_iter) and (data |length) == 0 %}
+                                {% include "displays/_empty.html" %}
+                            {% else %}
+                                {% include field.display_template %}
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if "map_view" in obj %}
+        <div class="mt-4">
+            <h3 class="mb-3">{{ obj.get("map_title", "Map") }}</h3>
+            {% with data=obj["map_view"] %}
+                {% if data == None %}
+                    {% include "displays/_null.html" %}
+                {% elif (data | is_iter) and (data |length) == 0 %}
+                    {% include "displays/_empty.html" %}
+                {% else %}
+                    {% include "displays/mapbox_map.html" %}
+                {% endif %}
+            {% endwith %}
+        </div>
+    {% endif %}
+{% endblock %}

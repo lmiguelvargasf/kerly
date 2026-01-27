@@ -28,7 +28,7 @@ async def test_prompt_model_create_and_get(db_sessionmaker) -> None:
 async def test_prompt_model_requires_agent_name(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         prompt = PromptModel(
-            agent_name=None,  # type: ignore[arg-type]
+            agent_name=None,
             version=1,
             content="content",
         )
@@ -42,7 +42,7 @@ async def test_prompt_model_requires_version(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         prompt = PromptModel(
             agent_name="menu_extractor",
-            version=None,  # type: ignore[arg-type]
+            version=None,
             content="content",
         )
         session.add(prompt)
@@ -56,7 +56,7 @@ async def test_prompt_model_requires_content(db_sessionmaker) -> None:
         prompt = PromptModel(
             agent_name="menu_extractor",
             version=1,
-            content=None,  # type: ignore[arg-type]
+            content=None,
         )
         session.add(prompt)
         with pytest.raises(IntegrityError):
