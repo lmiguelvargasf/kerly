@@ -54,8 +54,7 @@ async def run_ingestion(
                 await asyncio.sleep(yelp_settings.request_delay_seconds)
                 try:
                     results = await search(
-                        point.latitude,
-                        point.longitude,
+                        point,
                         ingestion_settings.base_radius_m,
                         term=term,
                         offset=offset,

@@ -5,6 +5,7 @@ import httpx
 from pydantic_settings import BaseSettings
 
 from .errors import YelpApiError
+from .geo import Point
 
 
 class YelpSettings(BaseSettings):
@@ -23,8 +24,7 @@ settings = YelpSettings()  # type: ignore[call-arg]
 
 
 async def search(
-    latitude: float,
-    longitude: float,
+    point: Point,
     radius_m: int,
     *,
     term: str | None = None,
@@ -33,8 +33,8 @@ async def search(
     client: httpx.AsyncClient,
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
-        "latitude": latitude,
-        "longitude": longitude,
+        "latitude": point.latitude,
+        "longitude": point.longitude,
         "radius": radius_m,
         "limit": limit,
         "offset": offset,
