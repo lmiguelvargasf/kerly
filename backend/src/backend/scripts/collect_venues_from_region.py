@@ -2,7 +2,7 @@
 
 Usage:
     task backend:yelp:collect-venues -- --search-region-id <REGION_ID> --term <TERM>
-    task backend:yelp:collect-venues -- --search-region-id <SEARCH_REGION_ID>
+    task backend:yelp:collect-venues -- --search-region-id <REGION_ID>
 
 Example:
     task backend:yelp:collect-venues -- --search-region-id 123 --term "restaurants"
