@@ -90,7 +90,7 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.create_admin_user {{.CLI_ARGS}}
 
-  yelp:collect-venues:
+  venue:collect:
     desc: Collect Yelp venues for a search region
     cmds:
       - uv run python -m backend.scripts.venues.collect_from_region {{.CLI_ARGS}}

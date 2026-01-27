@@ -1,12 +1,12 @@
 """Fetch and store Yelp venues for a search region.
 
 Usage:
-    task backend:yelp:collect-venues -- --search-region-id <REGION_ID> --term <TERM>
-    task backend:yelp:collect-venues -- --search-region-id <REGION_ID>
+    task backend:venue:collect -- --search-region-id <REGION_ID> --term <TERM>
+    task backend:venue:collect -- --search-region-id <REGION_ID>
 
 Example:
-    task backend:yelp:collect-venues -- --search-region-id 123 --term "restaurants"
-    task backend:yelp:collect-venues -- --search-region-id 123
+    task backend:venue:collect -- --search-region-id 123 --term "restaurants"
+    task backend:venue:collect -- --search-region-id 123
 """
 
 import argparse
