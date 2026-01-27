@@ -138,7 +138,7 @@ def _build_payload(business: dict[str, Any]) -> VenuePayload | None:
         "name": business["name"],
         "image_url": business.get("image_url"),
         "yelp_url": business.get("url"),
-        "menu_url": business["attributes"].get("menu_url", ""),
+        "menu_url": business["attributes"].get("menu_url"),
         "category": VenueCategory.restaurant,
         "review_count": business.get("review_count"),
         "rating": business.get("rating"),
