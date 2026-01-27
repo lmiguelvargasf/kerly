@@ -19,7 +19,7 @@ class YelpSettings(BaseSettings):
         return 1.0 / self.requests_per_second
 
 
-yelp_settings = YelpSettings()  # type: ignore[call-arg]
+settings = YelpSettings()  # type: ignore[call-arg]
 
 
 async def search(
@@ -29,7 +29,7 @@ async def search(
     *,
     term: str | None = None,
     offset: int = 0,
-    limit: int = yelp_settings.page_size,
+    limit: int = settings.page_size,
     client: httpx.AsyncClient,
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
@@ -43,12 +43,12 @@ async def search(
         params["term"] = term
 
     headers = {
-        "Authorization": f"Bearer {yelp_settings.yelp_api_key}",
+        "Authorization": f"Bearer {settings.yelp_api_key}",
         "Accept": "application/json",
     }
 
     response = await client.get(
-        yelp_settings.base_url,
+        settings.base_url,
         params=params,
         headers=headers,
         timeout=30.0,

@@ -11,11 +11,13 @@ from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import NeighborhoodConfig, settings
+from .config import NeighborhoodConfig
+from .config import settings as ingestion_settings
 from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
-from .yelp_client import search, yelp_settings
+from .yelp_client import search
+from .yelp_client import settings as yelp_settings
 
 
 async def run_ingestion(
@@ -54,7 +56,7 @@ async def run_ingestion(
                     results = await search(
                         point.latitude,
                         point.longitude,
-                        settings.base_radius_m,
+                        ingestion_settings.base_radius_m,
                         term=term,
                         offset=offset,
                         limit=limit,
