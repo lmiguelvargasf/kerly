@@ -24,7 +24,7 @@ async def run_ingestion(
     term: str | None = None,
     region: SearchRegionModel,
 ) -> None:
-    points = region.build_search_points()
+    points = region.search_points
     logger.info(
         "Starting Yelp ingestion region_id={} name={} points={} term={}",
         region.id,

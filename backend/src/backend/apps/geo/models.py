@@ -52,7 +52,8 @@ class SearchRegionModel(IdentityAuditBase):
     def max_lng(self) -> Decimal:
         return self.center_longitude + self.box_half_width * self.deg_lng_per_m
 
-    def build_search_points(self) -> list[Point]:
+    @property
+    def search_points(self) -> list[Point]:
         spacing_m = self.search_radius * self.SPACING_RATIO
         delta_lat = spacing_m * self.DEG_LAT_PER_M
         delta_lng = spacing_m * self.deg_lng_per_m

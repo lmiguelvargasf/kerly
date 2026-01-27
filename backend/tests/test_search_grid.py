@@ -30,7 +30,7 @@ def test_build_search_points_single_point() -> None:
         search_radius=Decimal("200.0"),
     )
 
-    points = region.build_search_points()
+    points = region.search_points
 
     assert len(points) == 1
     assert points[0].latitude == pytest.approx(float(region.center_latitude))
@@ -47,7 +47,7 @@ def test_build_search_points_row_offsets_and_counts() -> None:
         search_radius=Decimal("100.0"),
     )
 
-    points = region.build_search_points()
+    points = region.search_points
     point_coords = [(point.latitude, point.longitude) for point in points]
     rows = _group_points_by_lat(point_coords)
 
@@ -89,7 +89,7 @@ def test_build_search_points_handles_pole_latitude() -> None:
         search_radius=Decimal("100.0"),
     )
 
-    points = region.build_search_points()
+    points = region.search_points
 
     assert points
     assert all(
