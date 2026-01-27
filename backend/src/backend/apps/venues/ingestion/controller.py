@@ -15,7 +15,7 @@ from .config import NeighborhoodConfig, settings
 from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
-from .yelp_client import search_yelp, yelp_settings
+from .yelp_client import search, yelp_settings
 
 
 async def run_ingestion(
@@ -51,7 +51,7 @@ async def run_ingestion(
                 limit = min(yelp_settings.page_size, remaining)
                 await asyncio.sleep(yelp_settings.request_delay_seconds)
                 try:
-                    results = await search_yelp(
+                    results = await search(
                         point.latitude,
                         point.longitude,
                         settings.base_radius_m,

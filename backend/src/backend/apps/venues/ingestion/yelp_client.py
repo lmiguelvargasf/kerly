@@ -23,7 +23,7 @@ class YelpSettings(BaseSettings):
 yelp_settings = YelpSettings()
 
 
-async def search_yelp(
+async def search(
     latitude: float,
     longitude: float,
     radius_m: int,
