@@ -8,6 +8,8 @@ class SearchRegionAdminView(ModelView):
     name = "Search Region"
     identity = "search-region"
 
+    exclude_fields_from_list = ("id",)
+
     exclude_fields_from_create = (
         "created_at",
         "updated_at",
@@ -26,7 +28,6 @@ class SearchRegionAdminView(ModelView):
         "search_radius",
     )
     sortable_fields = (
-        "id",
         "name",
         "center_latitude",
         "center_longitude",
