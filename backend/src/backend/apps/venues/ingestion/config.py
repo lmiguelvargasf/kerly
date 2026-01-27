@@ -61,6 +61,24 @@ NEIGHBORHOODS: dict[str, NeighborhoodConfig] = {
         box_half_width_m=1076.3,
         box_half_height_m=439.2,
     ),
+    "russian_hill": NeighborhoodConfig(
+        center_lat=37.79945,
+        center_lng=-122.41350,
+        box_half_width_m=922.6,
+        box_half_height_m=828.4,
+    ),
+    "nob_hill": NeighborhoodConfig(
+        center_lat=37.7946,
+        center_lng=-122.4155,
+        box_half_width_m=790.8,
+        box_half_height_m=444.8,
+    ),
+    "potrero_hill": NeighborhoodConfig(
+        center_lat=37.7577,
+        center_lng=-122.4020,
+        box_half_width_m=703.3,
+        box_half_height_m=978.5,
+    ),
 }
 
 
