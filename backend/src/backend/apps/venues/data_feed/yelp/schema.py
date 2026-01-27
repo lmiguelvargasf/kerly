@@ -8,7 +8,7 @@ class EmptyRequiredFieldError(ValueError):
         super().__init__("Value cannot be empty.")
 
 
-class VenueIngestionPayload(BaseModel):
+class VenuePayload(BaseModel):
     yelp_id: str
     name: str
     category: VenueCategory

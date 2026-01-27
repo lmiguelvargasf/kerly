@@ -13,7 +13,7 @@ from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
 from .errors import YelpApiError
-from .schema import VenueIngestionPayload
+from .schema import VenuePayload
 from .yelp_client import search
 from .yelp_client import settings as yelp_settings
 
@@ -130,7 +130,7 @@ async def _save_businesses(
     return created, duplicates
 
 
-def _build_payload(business: dict[str, Any]) -> VenueIngestionPayload | None:
+def _build_payload(business: dict[str, Any]) -> VenuePayload | None:
     try:
         business_id = business["id"]
         name = business["name"]
@@ -159,7 +159,7 @@ def _build_payload(business: dict[str, Any]) -> VenueIngestionPayload | None:
             "business_hours": business["business_hours"],
             "raw_yelp": business,
         }
-        return VenueIngestionPayload.model_validate(mapped)
+        return VenuePayload.model_validate(mapped)
     except ValidationError as exc:
         business_id = business.get("id", "unknown")
         logger.warning("Skipping invalid business id={} error={}", business_id, exc)
