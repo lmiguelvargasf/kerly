@@ -21,6 +21,7 @@
       center: [lng, lat],
       zoom: zoom,
     });
+    map.addControl(new mapboxgl.NavigationControl(), "top-right");
     new mapboxgl.Marker().setLngLat([lng, lat]).addTo(map);
     element.dataset.mapboxInitialized = "true";
   }
