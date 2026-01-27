@@ -45,7 +45,7 @@ class AdminLinkField(URLField):
 @dataclass
 class MapboxMapField(BaseField):
     display_template: str = "displays/mapbox_map.html"
-    zoom: float = 11.0
+    zoom: float = 14
     style_url: str = _MAPBOX_GL_STYLE_URL
 
     def additional_css_links(
