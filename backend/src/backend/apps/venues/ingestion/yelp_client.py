@@ -4,12 +4,11 @@ from typing import Any
 import httpx
 from pydantic_settings import BaseSettings
 
-from backend.config.base import settings as app_settings
-
 from .errors import YelpApiError
 
 
 class YelpSettings(BaseSettings):
+    yelp_api_key: str
     base_url: str = "https://api.yelp.com/v3/businesses/search"
     page_size: int = 50
     requests_per_second: int = 5
@@ -20,7 +19,7 @@ class YelpSettings(BaseSettings):
         return 1.0 / self.requests_per_second
 
 
-yelp_settings = YelpSettings()
+yelp_settings = YelpSettings()  # type: ignore[call-arg]
 
 
 async def search(
@@ -44,7 +43,7 @@ async def search(
         params["term"] = term
 
     headers = {
-        "Authorization": f"Bearer {app_settings.yelp_api_key}",
+        "Authorization": f"Bearer {yelp_settings.yelp_api_key}",
         "Accept": "application/json",
     }
 
