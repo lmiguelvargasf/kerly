@@ -62,5 +62,4 @@ async def search(
         )
 
     payload = response.json()
-    businesses = payload.get("businesses", [])
-    return businesses if isinstance(businesses, list) else []
+    return payload.get("businesses", [])
