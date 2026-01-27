@@ -15,7 +15,7 @@ from .config import NeighborhoodConfig, settings
 from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
-from .yelp_client import search_yelp
+from .yelp_client import search_yelp, yelp_settings
 
 
 async def run_ingestion(
@@ -45,11 +45,11 @@ async def run_ingestion(
             offset = 0
             collected: list[dict[str, Any]] = []
             while True:
-                remaining = settings.max_results_cap - offset
+                remaining = yelp_settings.max_results_cap - offset
                 if remaining <= 0:
                     break
-                limit = min(settings.page_size, remaining)
-                await asyncio.sleep(settings.request_delay_seconds)
+                limit = min(yelp_settings.page_size, remaining)
+                await asyncio.sleep(yelp_settings.request_delay_seconds)
                 try:
                     results = await search_yelp(
                         point.latitude,
@@ -82,11 +82,11 @@ async def run_ingestion(
                     break
                 collected.extend(results)
 
-                if len(results) < settings.page_size:
+                if len(results) < yelp_settings.page_size:
                     break
 
                 offset += len(results)
-                if offset >= settings.max_results_cap:
+                if offset >= yelp_settings.max_results_cap:
                     break
 
             if not collected:

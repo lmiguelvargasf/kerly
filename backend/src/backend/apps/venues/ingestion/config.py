@@ -70,18 +70,9 @@ class IngestionSettings(BaseSettings):
     meters_per_degree_lat: float = 111_320.0
     grid_epsilon: float = 1e-12
 
-    base_url: str = "https://api.yelp.com/v3/businesses/search"
-    page_size: int = 50
-    requests_per_second: int = 5
-    max_results_cap: int = 240
-
     @cached_property
     def deg_lat_per_m(self) -> float:
         return 1.0 / self.meters_per_degree_lat
-
-    @cached_property
-    def request_delay_seconds(self) -> float:
-        return 1.0 / self.requests_per_second
 
 
 settings = IngestionSettings()

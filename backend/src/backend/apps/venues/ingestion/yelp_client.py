@@ -1,11 +1,26 @@
+from functools import cached_property
 from typing import Any
 
 import httpx
+from pydantic_settings import BaseSettings
 
 from backend.config.base import settings as app_settings
 
-from .config import settings as ingestion_settings
 from .errors import YelpApiError
+
+
+class YelpSettings(BaseSettings):
+    base_url: str = "https://api.yelp.com/v3/businesses/search"
+    page_size: int = 50
+    requests_per_second: int = 5
+    max_results_cap: int = 240
+
+    @cached_property
+    def request_delay_seconds(self) -> float:
+        return 1.0 / self.requests_per_second
+
+
+yelp_settings = YelpSettings()
 
 
 async def search_yelp(
@@ -15,7 +30,7 @@ async def search_yelp(
     *,
     term: str | None = None,
     offset: int = 0,
-    limit: int = ingestion_settings.page_size,
+    limit: int = yelp_settings.page_size,
     client: httpx.AsyncClient,
 ) -> list[dict[str, Any]]:
     params: dict[str, Any] = {
@@ -34,7 +49,7 @@ async def search_yelp(
     }
 
     response = await client.get(
-        ingestion_settings.base_url,
+        yelp_settings.base_url,
         params=params,
         headers=headers,
         timeout=30.0,
