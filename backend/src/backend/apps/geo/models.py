@@ -14,4 +14,4 @@ class SearchRegionModel(IdentityAuditBase):
     center_longitude: Mapped[Decimal] = mapped_column(Numeric(10, 7))
     box_half_width: Mapped[Decimal] = mapped_column(Numeric(10, 3))
     box_half_height: Mapped[Decimal] = mapped_column(Numeric(10, 3))
-    radius: Mapped[Decimal] = mapped_column(Numeric(10, 3))
+    search_radius: Mapped[Decimal] = mapped_column(Numeric(10, 3))
