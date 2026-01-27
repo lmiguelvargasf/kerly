@@ -64,6 +64,7 @@ class SearchRegionAdminView(ModelView):
             label=label,
             identity=identity,
         )
+        self.fields = list(self.fields)
         self.fields.append(
             MapboxMapField(
                 "map",
