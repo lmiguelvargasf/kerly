@@ -1,5 +1,4 @@
 import math
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import ClassVar
 
@@ -7,11 +6,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from sqlalchemy import Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-
-@dataclass(frozen=True, slots=True)
-class Point:
-    latitude: float
-    longitude: float
+from backend.apps.geo.types import Point
 
 
 class SearchRegionModel(IdentityAuditBase):
