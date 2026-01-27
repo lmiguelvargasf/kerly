@@ -67,10 +67,12 @@ class SearchRegionAdminView(MapboxDetailMixin, ModelView):
             return None
         if obj.center_latitude is None or obj.center_longitude is None:
             return None
-        return self.build_map_view(
+        map_view = self.build_map_view(
             latitude=float(obj.center_latitude),
             longitude=float(obj.center_longitude),
         )
+        map_view["polygon"] = obj.geojson_polygon
+        return map_view
 
 
 view = SearchRegionAdminView(SearchRegionModel, icon="fa fa-crosshairs")
