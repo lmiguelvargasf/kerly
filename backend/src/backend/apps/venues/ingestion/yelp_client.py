@@ -4,8 +4,9 @@ from typing import Any
 import httpx
 from pydantic_settings import BaseSettings
 
+from backend.apps.geo.types import Point
+
 from .errors import YelpApiError
-from .geo import Point
 
 
 class YelpSettings(BaseSettings):
@@ -25,7 +26,7 @@ settings = YelpSettings()  # type: ignore[call-arg]
 
 async def search(
     point: Point,
-    radius_m: int,
+    radius: int,
     *,
     term: str | None = None,
     offset: int = 0,
@@ -35,7 +36,7 @@ async def search(
     params: dict[str, Any] = {
         "latitude": point.latitude,
         "longitude": point.longitude,
-        "radius": radius_m,
+        "radius": radius,
         "limit": limit,
         "offset": offset,
     }

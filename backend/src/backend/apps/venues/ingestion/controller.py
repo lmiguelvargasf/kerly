@@ -7,14 +7,12 @@ from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import insert
 
+from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import NeighborhoodConfig
-from .config import settings as ingestion_settings
 from .errors import YelpApiError
-from .geo import build_search_points
 from .schema import VenueIngestionPayload
 from .yelp_client import search
 from .yelp_client import settings as yelp_settings
@@ -23,12 +21,13 @@ from .yelp_client import settings as yelp_settings
 async def run_ingestion(
     *,
     term: str | None = None,
-    neighborhood: NeighborhoodConfig,
+    region: SearchRegionModel,
 ) -> None:
-    points = build_search_points(neighborhood)
+    points = region.search_points
     logger.info(
-        "Starting Yelp ingestion neighborhood={} points={} term={}",
-        neighborhood,
+        "Starting Yelp ingestion region_id={} name={} points={} term={}",
+        region.id,
+        region.name,
         len(points),
         term,
     )
@@ -55,7 +54,7 @@ async def run_ingestion(
                 try:
                     results = await search(
                         point,
-                        ingestion_settings.base_radius_m,
+                        int(region.search_radius),
                         term=term,
                         offset=offset,
                         limit=limit,
