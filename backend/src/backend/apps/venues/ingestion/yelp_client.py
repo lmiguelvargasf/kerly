@@ -4,7 +4,7 @@ from typing import Any
 import httpx
 from pydantic_settings import BaseSettings
 
-from backend.apps.geo.search_grid import Point
+from backend.apps.geo.models import Point
 
 from .errors import YelpApiError
 

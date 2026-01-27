@@ -8,7 +8,6 @@ from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.apps.geo.models import SearchRegionModel
-from backend.apps.geo.search_grid import build_search_points
 from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
@@ -25,7 +24,7 @@ async def run_ingestion(
     term: str | None = None,
     region: SearchRegionModel,
 ) -> None:
-    points = build_search_points(region)
+    points = region.build_search_points()
     logger.info(
         "Starting Yelp ingestion region_id={} name={} points={} term={}",
         region.id,
