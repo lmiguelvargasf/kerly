@@ -107,6 +107,11 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} ipython"
 
+  backend:jupyterlab:
+    desc: Run backend JupyterLab server
+    cmds:
+      - "{{.BACKEND_TASK}} jupyterlab -- {{.CLI_ARGS}}"
+
   backend:lint:
     desc: Run backend lint
     cmds:
