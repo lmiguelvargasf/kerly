@@ -9,6 +9,7 @@ class SearchRegionAdminView(ModelView):
     identity = "search-region"
 
     exclude_fields_from_list = ("id",)
+    exclude_fields_from_detail = ("id",)
 
     exclude_fields_from_create = (
         "created_at",
