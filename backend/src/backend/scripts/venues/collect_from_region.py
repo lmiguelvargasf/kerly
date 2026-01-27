@@ -13,7 +13,7 @@ import argparse
 import asyncio
 
 from backend.apps.geo.models import SearchRegionModel
-from backend.apps.venues.data_feed.yelp.controller import collect_region_venues
+from backend.apps.venues.integrations.yelp.controller import collect_region_venues
 from backend.config.alchemy import alchemy_config
 
 
