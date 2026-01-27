@@ -151,11 +151,11 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} create-admin-user -- {{.CLI_ARGS}}"
 
-  backend:yelp-ingestion:
-    desc: Run Yelp ingestion script
+  backend:yelp:collect-venues:
+    desc: Collect Yelp venues for a search region
     deps: ["db:up"]
     cmds:
-      - "{{.BACKEND_TASK}} yelp-ingestion -- {{.CLI_ARGS}}"
+      - "{{.BACKEND_TASK}} yelp:collect-venues -- {{.CLI_ARGS}}"
   backend:menu-ingestion:
     desc: Run menu ingestion fetch job
     deps: ["db:up"]

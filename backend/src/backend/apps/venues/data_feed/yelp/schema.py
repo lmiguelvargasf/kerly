@@ -1,14 +1,9 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel
 
 from backend.apps.venues.models import VenueCategory
 
 
-class EmptyRequiredFieldError(ValueError):
-    def __init__(self) -> None:
-        super().__init__("Value cannot be empty.")
-
-
-class VenueIngestionPayload(BaseModel):
+class VenuePayload(BaseModel):
     yelp_id: str
     name: str
     category: VenueCategory
@@ -30,11 +25,3 @@ class VenueIngestionPayload(BaseModel):
     country: str | None = None
     business_hours: list[dict[str, object]] | None = None
     raw_yelp: dict[str, object] | None = None
-
-    @field_validator("yelp_id", "name")
-    @classmethod
-    def _strip_required(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise EmptyRequiredFieldError
-        return cleaned

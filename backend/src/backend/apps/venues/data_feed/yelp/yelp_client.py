@@ -32,7 +32,7 @@ async def search(
     offset: int = 0,
     limit: int = settings.page_size,
     client: httpx.AsyncClient,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], int]:
     params: dict[str, Any] = {
         "latitude": point.latitude,
         "longitude": point.longitude,
@@ -62,5 +62,4 @@ async def search(
         )
 
     payload = response.json()
-    businesses = payload.get("businesses", [])
-    return businesses if isinstance(businesses, list) else []
+    return payload.get("businesses", []), int(payload.get("total", 0))
