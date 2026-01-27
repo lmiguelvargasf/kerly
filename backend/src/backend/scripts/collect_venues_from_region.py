@@ -1,3 +1,14 @@
+"""Fetch and store Yelp venues for a search region.
+
+Usage:
+    task backend:yelp:collect-venues -- --search-region-id <REGION_ID> --term <TERM>
+    task backend:yelp:collect-venues -- --search-region-id <SEARCH_REGION_ID>
+
+Example:
+    task backend:yelp:collect-venues -- --search-region-id 123 --term "restaurants"
+    task backend:yelp:collect-venues -- --search-region-id 123
+"""
+
 import argparse
 import asyncio
 
@@ -17,7 +28,7 @@ async def _run(search_region_id: int, term: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Yelp ingestion for a configured search region."
+        description="Collect Yelp venues for a configured search region."
     )
     parser.add_argument(
         "--search-region-id",
