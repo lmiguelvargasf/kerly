@@ -123,7 +123,7 @@ tasks:
   venues:geojson:
     desc: Export venues to GeoJSON
     cmds:
-      - uv run python -m backend.scripts.export_venues_geojson {{.CLI_ARGS}}
+      - uv run python -m backend.scripts.venues.export_to_geojson {{.CLI_ARGS}}
 
   worker:
     desc: Run Celery worker

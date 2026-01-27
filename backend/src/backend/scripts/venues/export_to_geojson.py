@@ -1,3 +1,14 @@
+"""Export venues to a GeoJSON FeatureCollection.
+
+Usage:
+    task backend:venues:geojson -- --output <FILE> --limit <N>
+    task backend:venues:geojson -- --output <FILE>
+
+Example:
+    task backend:venues:geojson -- --output geo.json --limit 1000
+    task backend:venues:geojson -- --output geo.json
+"""
+
 import argparse
 import asyncio
 import json
