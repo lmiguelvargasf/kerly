@@ -38,14 +38,22 @@ async def collect_region_venues(
         httpx.AsyncClient() as client,
     ):
         service = VenueService(session)
+        total_created = 0
         for point in points:
-            await _process_point(
+            created = await _process_point(
                 service=service,
                 client=client,
                 point=point,
                 search_radius=int(region.search_radius),
                 term=term,
             )
+            total_created += created
+        logger.info(
+            "Completed Yelp ingestion region_id={} name={} created={}",
+            region.id,
+            region.name,
+            total_created,
+        )
 
 
 async def _process_point(
@@ -55,7 +63,7 @@ async def _process_point(
     point: Point,
     search_radius: int,
     term: str | None,
-) -> None:
+) -> int:
     logger.info(
         "Ingesting point lat={} lng={}",
         point.latitude,
@@ -88,7 +96,7 @@ async def _process_point(
             break
 
     if not collected:
-        return
+        return 0
     created, duplicates = await _save_businesses(service, collected)
     logger.info(
         "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
@@ -98,6 +106,7 @@ async def _process_point(
         created,
         duplicates,
     )
+    return created
 
 
 async def _fetch_page(
