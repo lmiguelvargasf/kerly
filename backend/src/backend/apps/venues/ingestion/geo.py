@@ -1,7 +1,9 @@
 import math
 from dataclasses import dataclass
 
-from .config import NeighborhoodConfig, settings
+from backend.apps.geo.models import SearchRegionModel
+
+from .config import settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,30 +22,34 @@ class BoundingBox:
     @classmethod
     def from_config(
         cls,
-        config: NeighborhoodConfig,
+        config: SearchRegionModel,
         *,
         deg_lat_per_m: float,
         deg_lng_per_m: float,
     ) -> BoundingBox:
         return cls(
-            min_lat=config.center_lat - config.box_half_height_m * deg_lat_per_m,
-            max_lat=config.center_lat + config.box_half_height_m * deg_lat_per_m,
-            min_lng=config.center_lng - config.box_half_width_m * deg_lng_per_m,
-            max_lng=config.center_lng + config.box_half_width_m * deg_lng_per_m,
+            min_lat=float(config.center_latitude)
+            - float(config.box_half_height) * deg_lat_per_m,
+            max_lat=float(config.center_latitude)
+            + float(config.box_half_height) * deg_lat_per_m,
+            min_lng=float(config.center_longitude)
+            - float(config.box_half_width) * deg_lng_per_m,
+            max_lng=float(config.center_longitude)
+            + float(config.box_half_width) * deg_lng_per_m,
         )
 
 
-def build_search_points(config: NeighborhoodConfig) -> list[Point]:
-    spacing_m = settings.base_radius_m * settings.spacing_ratio
+def build_search_points(search_region: SearchRegionModel) -> list[Point]:
+    spacing_m = float(search_region.search_radius) * settings.spacing_ratio
     deg_lat_per_m = settings.deg_lat_per_m
-    lat_scale = max(math.cos(math.radians(config.center_lat)), 0.01)
+    lat_scale = max(math.cos(math.radians(float(search_region.center_latitude))), 0.01)
     deg_lng_per_m = 1.0 / (settings.meters_per_degree_lat * lat_scale)
 
     delta_lat = spacing_m * deg_lat_per_m
     delta_lng = spacing_m * deg_lng_per_m
 
     bounds = BoundingBox.from_config(
-        config,
+        search_region,
         deg_lat_per_m=deg_lat_per_m,
         deg_lng_per_m=deg_lng_per_m,
     )

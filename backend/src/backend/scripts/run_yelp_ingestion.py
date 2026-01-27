@@ -1,19 +1,29 @@
 import argparse
 import asyncio
 
-from backend.apps.venues.ingestion.config import NEIGHBORHOODS
+from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.ingestion.controller import run_ingestion
+from backend.config.alchemy import alchemy_config
+
+
+async def _run(search_region_id: int, term: str) -> None:
+    async with alchemy_config.get_session() as session:
+        region = await session.get(SearchRegionModel, search_region_id)
+    if region is None:
+        msg = f"Search region id '{search_region_id}' was not found."
+        raise ValueError(msg)
+    await run_ingestion(term=term, region=region)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Yelp ingestion for a configured neighborhood."
+        description="Run Yelp ingestion for a configured search region."
     )
     parser.add_argument(
-        "--neighborhood",
-        choices=sorted(NEIGHBORHOODS),
+        "--search-region-id",
+        type=int,
         required=True,
-        help="Neighborhood key to ingest.",
+        help="Search region id to ingest.",
     )
     parser.add_argument(
         "--term",
@@ -21,15 +31,7 @@ def main() -> None:
         help="Search term to use with Yelp.",
     )
     args = parser.parse_args()
-    try:
-        config = NEIGHBORHOODS[args.neighborhood]
-    except KeyError:
-        choices = ", ".join(sorted(NEIGHBORHOODS))
-        parser.error(
-            f"Unknown neighborhood '{args.neighborhood}'. Choose one of: {choices}."
-        )
-        return
-    asyncio.run(run_ingestion(term=args.term, neighborhood=config))
+    asyncio.run(_run(args.search_region_id, args.term))
 
 
 if __name__ == "__main__":
