@@ -29,7 +29,8 @@ class SearchRegionModel(IdentityAuditBase):
     @property
     def deg_lng_per_m(self) -> Decimal:
         lat_scale = max(math.cos(math.radians(float(self.center_latitude))), 0.01)
-        return Decimal("1.0") / (self.METERS_PER_DEGREE_LAT * Decimal(str(lat_scale)))
+        result = 1.0 / (float(self.METERS_PER_DEGREE_LAT) * lat_scale)
+        return Decimal(str(result))
 
     @property
     def min_lat(self) -> Decimal:
