@@ -62,49 +62,29 @@ async def _process_point(
         point.longitude,
     )
     offset = 0
+    total_cap = yelp_settings.max_results_cap
     collected: list[dict[str, Any]] = []
-    while True:
-        remaining = yelp_settings.max_results_cap - offset
-        if remaining <= 0:
+    while offset < total_cap:
+        limit = min(yelp_settings.page_size, total_cap - offset)
+        page = await _fetch_page(
+            point=point,
+            search_radius=search_radius,
+            term=term,
+            offset=offset,
+            limit=limit,
+            client=client,
+        )
+        if page is None:
             break
-        limit = min(yelp_settings.page_size, remaining)
-        await asyncio.sleep(yelp_settings.request_delay_seconds)
-        try:
-            results = await search(
-                point,
-                search_radius,
-                term=term,
-                offset=offset,
-                limit=limit,
-                client=client,
-            )
-        except YelpApiError as exc:
-            logger.warning(
-                "Yelp API call failed lat={} lng={} status={} error={}",
-                point.latitude,
-                point.longitude,
-                exc.status_code,
-                exc,
-            )
-            break
-        except httpx.RequestError as exc:
-            logger.warning(
-                "Yelp API call failed lat={} lng={} error={}",
-                point.latitude,
-                point.longitude,
-                exc,
-            )
-            break
+        results, total = page
+        if total > 0 and total_cap == yelp_settings.max_results_cap:
+            total_cap = min(total, yelp_settings.max_results_cap)
 
         if not results:
             break
         collected.extend(results)
-
-        if len(results) < yelp_settings.page_size:
-            break
-
         offset += len(results)
-        if offset >= yelp_settings.max_results_cap:
+        if len(results) < limit:
             break
 
     if not collected:
@@ -118,6 +98,43 @@ async def _process_point(
         created,
         duplicates,
     )
+
+
+async def _fetch_page(
+    *,
+    point: Point,
+    search_radius: int,
+    term: str | None,
+    offset: int,
+    limit: int,
+    client: httpx.AsyncClient,
+) -> tuple[list[dict[str, Any]], int] | None:
+    await asyncio.sleep(yelp_settings.request_delay_seconds)
+    try:
+        return await search(
+            point,
+            search_radius,
+            term=term,
+            offset=offset,
+            limit=limit,
+            client=client,
+        )
+    except YelpApiError as exc:
+        logger.warning(
+            "Yelp API call failed lat={} lng={} status={} error={}",
+            point.latitude,
+            point.longitude,
+            exc.status_code,
+            exc,
+        )
+    except httpx.RequestError as exc:
+        logger.warning(
+            "Yelp API call failed lat={} lng={} error={}",
+            point.latitude,
+            point.longitude,
+            exc,
+        )
+    return None
 
 
 async def _save_businesses(
