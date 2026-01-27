@@ -18,6 +18,7 @@ class SearchRegionAdminView(ModelView):
     )
 
     searchable_fields = (
+        "name",
         "center_latitude",
         "center_longitude",
         "box_half_width",
@@ -26,6 +27,7 @@ class SearchRegionAdminView(ModelView):
     )
     sortable_fields = (
         "id",
+        "name",
         "center_latitude",
         "center_longitude",
         "box_half_width",
