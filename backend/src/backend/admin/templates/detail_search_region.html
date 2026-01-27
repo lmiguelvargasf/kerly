@@ -1,0 +1,55 @@
+{% extends "detail.html" %}
+
+{% block details_table %}
+    {% set ns = namespace(map_field=None) %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-vcenter table-mobile-md">
+            <thead>
+            <tr>
+                <th>{{ _("Attribute") }}</th>
+                <th>{{ _("Value") }}</th>
+            </tr>
+            </thead>
+            <tbody id="tableContent">
+            {% for field in model.get_fields_list(request, 'DETAIL' | ra) %}
+                {% if field.name == "map" %}
+                    {% set ns.map_field = field %}
+                {% else %}
+                    <tr>
+                        <td data-label="Attribute">
+                            <div>
+                                <strong>{{ field.label }}</strong>
+                            </div>
+                        </td>
+                        <td data-label="Value">
+                            {% with data=obj[field.name] %}
+                                {% if data == None %}
+                                    {% include "displays/_null.html" %}
+                                {% elif (data | is_iter) and (data |length) == 0 %}
+                                    {% include "displays/_empty.html" %}
+                                {% else %}
+                                    {% include field.display_template %}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if ns.map_field %}
+        <div class="mt-4">
+            <h3 class="mb-3">{{ ns.map_field.label }}</h3>
+            {% with data=obj[ns.map_field.name], field=ns.map_field %}
+                {% if data == None %}
+                    {% include "displays/_null.html" %}
+                {% elif (data | is_iter) and (data |length) == 0 %}
+                    {% include "displays/_empty.html" %}
+                {% else %}
+                    {% include ns.map_field.display_template %}
+                {% endif %}
+            {% endwith %}
+        </div>
+    {% endif %}
+{% endblock %}

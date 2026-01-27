@@ -13,6 +13,7 @@ class SearchRegionAdminView(ModelView):
     label = "Search Regions"
     name = "Search Region"
     identity = "search-region"
+    detail_template = "detail_search_region.html"
 
     exclude_fields_from_detail = ("id",)
 
