@@ -133,31 +133,30 @@ async def _save_businesses(
 def _build_payload(business: dict[str, Any]) -> VenuePayload | None:
     coordinates = business["coordinates"]
     location = business["location"]
-    mapped = {
-        "yelp_id": business["id"],
-        "name": business["name"],
-        "image_url": business["image_url"],
-        "yelp_url": business["url"],
-        "menu_url": business["attributes"].get("menu_url"),
-        "category": VenueCategory.restaurant,
-        "review_count": business["review_count"],
-        "rating": business["rating"],
-        "price": business.get("price"),
-        "phone": business["phone"],
-        "latitude": coordinates["latitude"],
-        "longitude": coordinates["longitude"],
-        "address1": location.get("address1"),
-        "address2": location.get("address2"),
-        "address3": location.get("address3"),
-        "city": location.get("city"),
-        "zip_code": location.get("zip_code"),
-        "state": location.get("state"),
-        "country": location.get("country"),
-        "business_hours": business["business_hours"],
-        "raw_yelp": business,
-    }
     try:
-        return VenuePayload.model_validate(mapped)
+        return VenuePayload(
+            yelp_id=business["id"],
+            name=business["name"],
+            image_url=business["image_url"],
+            yelp_url=business["url"],
+            menu_url=business["attributes"].get("menu_url"),
+            category=VenueCategory.restaurant,
+            review_count=business["review_count"],
+            rating=business["rating"],
+            price=business.get("price"),
+            phone=business["phone"],
+            latitude=coordinates["latitude"],
+            longitude=coordinates["longitude"],
+            address1=location.get("address1"),
+            address2=location.get("address2"),
+            address3=location.get("address3"),
+            city=location.get("city"),
+            zip_code=location.get("zip_code"),
+            state=location.get("state"),
+            country=location.get("country"),
+            business_hours=business["business_hours"],
+            raw_yelp=business,
+        )
     except ValidationError as exc:
         business_id = business.get("id", "unknown")
         logger.warning("Skipping invalid business id={} error={}", business_id, exc)
