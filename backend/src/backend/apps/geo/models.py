@@ -6,7 +6,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from sqlalchemy import Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.apps.geo.types import Point
+from backend.apps.geo.types import GeoJSONPolygon, Point
 
 
 class SearchRegionModel(IdentityAuditBase):
@@ -47,6 +47,27 @@ class SearchRegionModel(IdentityAuditBase):
     @property
     def max_lng(self) -> Decimal:
         return self.center_longitude + self.box_half_width * self.deg_lng_per_m
+
+    @property
+    def geojson_polygon(self) -> GeoJSONPolygon:
+        min_lat = float(self.min_lat)
+        max_lat = float(self.max_lat)
+        min_lng = float(self.min_lng)
+        max_lng = float(self.max_lng)
+
+        ring_points = [
+            Point(latitude=min_lat, longitude=min_lng),
+            Point(latitude=min_lat, longitude=max_lng),
+            Point(latitude=max_lat, longitude=max_lng),
+            Point(latitude=max_lat, longitude=min_lng),
+            Point(latitude=min_lat, longitude=min_lng),
+        ]
+        ring = [point.geojson_position for point in ring_points]
+
+        return {
+            "type": "Polygon",
+            "coordinates": [ring],
+        }
 
     @property
     def search_points(self) -> list[Point]:
