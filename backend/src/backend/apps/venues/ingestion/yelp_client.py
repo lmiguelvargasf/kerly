@@ -26,7 +26,7 @@ settings = YelpSettings()  # type: ignore[call-arg]
 
 async def search(
     point: Point,
-    radius_m: int,
+    radius: int,
     *,
     term: str | None = None,
     offset: int = 0,
@@ -36,7 +36,7 @@ async def search(
     params: dict[str, Any] = {
         "latitude": point.latitude,
         "longitude": point.longitude,
-        "radius": radius_m,
+        "radius": radius,
         "limit": limit,
         "offset": offset,
     }
