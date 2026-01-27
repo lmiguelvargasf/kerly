@@ -11,6 +11,7 @@
     var style = element.dataset.mapboxStyle || "mapbox://styles/mapbox/streets-v12";
     var polygonRaw = element.dataset.mapboxPolygon || "";
     var pointsRaw = element.dataset.mapboxPoints || "";
+    var radiusMeters = parseFloat(element.dataset.mapboxRadius || "");
     var polygon = null;
     var points = null;
 
@@ -44,6 +45,9 @@
       new mapboxgl.NavigationControl({ showCompass: false }),
       "top-right"
     );
+    if (!Number.isNaN(radiusMeters) && radiusMeters > 0) {
+      map.addControl(createRadiusToggleControl(), "top-left");
+    }
     var marker = new mapboxgl.Marker({ color: "#f97316" })
       .setLngLat([lng, lat])
       .addTo(map);
@@ -127,6 +131,39 @@
             },
           });
         }
+
+        if (
+          !Number.isNaN(radiusMeters) &&
+          radiusMeters > 0 &&
+          !map.getSource("search-radius")
+        ) {
+          map.addSource("search-radius", {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: pointFeatures,
+            },
+          });
+        }
+        if (
+          !Number.isNaN(radiusMeters) &&
+          radiusMeters > 0 &&
+          !map.getLayer("search-radius")
+        ) {
+          map.addLayer({
+            id: "search-radius",
+            type: "circle",
+            source: "search-radius",
+            paint: {
+              "circle-radius": 0,
+              "circle-color": "#9ca3af",
+              "circle-opacity": 0.06,
+              "circle-stroke-color": "#9ca3af",
+              "circle-stroke-width": 1,
+            },
+          });
+          map.setLayoutProperty("search-radius", "visibility", "none");
+        }
       }
 
       if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
@@ -171,6 +208,74 @@
       }
     });
     element.dataset.mapboxInitialized = "true";
+
+    function updateRadiusPixels() {
+      if (
+        Number.isNaN(radiusMeters) ||
+        radiusMeters <= 0 ||
+        !map.getLayer("search-radius")
+      ) {
+        return;
+      }
+      var metersPerPixel =
+        (156543.03392 * Math.cos((lat * Math.PI) / 180)) /
+        Math.pow(2, map.getZoom());
+      var pixelRadius = radiusMeters / metersPerPixel;
+      map.setPaintProperty("search-radius", "circle-radius", pixelRadius);
+    }
+
+    function createRadiusToggleControl() {
+      function Control() {}
+      Control.prototype.onAdd = function (controlMap) {
+        this._map = controlMap;
+        this._container = document.createElement("div");
+        this._container.className = "mapboxgl-ctrl mapboxgl-ctrl-group";
+
+        var label = document.createElement("label");
+        label.style.display = "flex";
+        label.style.alignItems = "center";
+        label.style.gap = "6px";
+        label.style.padding = "6px 8px";
+        label.style.fontSize = "12px";
+
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = false;
+
+        var text = document.createElement("span");
+        text.textContent = "Show radius";
+
+        label.appendChild(checkbox);
+        label.appendChild(text);
+        this._container.appendChild(label);
+
+        checkbox.addEventListener("change", function () {
+          if (!controlMap.getLayer("search-radius")) {
+            return;
+          }
+          var visible = checkbox.checked ? "visible" : "none";
+          controlMap.setLayoutProperty("search-radius", "visibility", visible);
+          if (checkbox.checked) {
+            updateRadiusPixels();
+          }
+        });
+
+        controlMap.on("zoom", updateRadiusPixels);
+        controlMap.on("move", updateRadiusPixels);
+
+        return this._container;
+      };
+      Control.prototype.onRemove = function () {
+        if (this._map) {
+          this._map.off("zoom", updateRadiusPixels);
+          this._map.off("move", updateRadiusPixels);
+        }
+        this._container.parentNode.removeChild(this._container);
+        this._map = undefined;
+      };
+
+      return new Control();
+    }
   }
 
   function initMaps() {
