@@ -12,7 +12,6 @@ from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import settings as ingestion_settings
 from .errors import YelpApiError
 from .schema import VenueIngestionPayload
 from .yelp_client import search
@@ -55,7 +54,7 @@ async def run_ingestion(
                 try:
                     results = await search(
                         point,
-                        ingestion_settings.base_radius_m,
+                        SearchRegionModel.BASE_RADIUS,
                         term=term,
                         offset=offset,
                         limit=limit,
