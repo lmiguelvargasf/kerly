@@ -3,11 +3,6 @@ from pydantic import BaseModel
 from backend.apps.venues.models import VenueCategory
 
 
-class EmptyRequiredFieldError(ValueError):
-    def __init__(self) -> None:
-        super().__init__("Value cannot be empty.")
-
-
 class VenuePayload(BaseModel):
     yelp_id: str
     name: str
