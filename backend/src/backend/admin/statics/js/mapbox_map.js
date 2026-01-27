@@ -44,15 +44,20 @@
       new mapboxgl.NavigationControl({ showCompass: false }),
       "top-right"
     );
-    var marker = new mapboxgl.Marker().setLngLat([lng, lat]).addTo(map);
-    var popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false });
+    var marker = new mapboxgl.Marker({ color: "#f97316" })
+      .setLngLat([lng, lat])
+      .addTo(map);
+    var popup = new mapboxgl.Popup({ closeButton: true, closeOnClick: true });
     var markerEl = marker.getElement();
-    markerEl.addEventListener("mouseenter", function () {
-      var label = "Lat: " + lat.toFixed(6) + ", Lng: " + lng.toFixed(6);
-      popup.setLngLat([lng, lat]).setText(label).addTo(map);
-    });
-    markerEl.addEventListener("mouseleave", function () {
-      popup.remove();
+    markerEl.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var label =
+        "<div><strong>Latitude</strong>: " +
+        lat.toFixed(6) +
+        "</div><div><strong>Longitude</strong>: " +
+        lng.toFixed(6) +
+        "</div>";
+      popup.setLngLat([lng, lat]).setHTML(label).addTo(map);
     });
 
     map.on("load", function () {
