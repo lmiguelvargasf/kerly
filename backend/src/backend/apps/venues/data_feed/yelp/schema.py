@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel
 
 from backend.apps.venues.models import VenueCategory
 
@@ -30,11 +30,3 @@ class VenuePayload(BaseModel):
     country: str | None = None
     business_hours: list[dict[str, object]] | None = None
     raw_yelp: dict[str, object] | None = None
-
-    @field_validator("yelp_id", "name")
-    @classmethod
-    def _strip_required(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise EmptyRequiredFieldError
-        return cleaned
