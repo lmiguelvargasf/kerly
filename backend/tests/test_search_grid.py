@@ -1,9 +1,33 @@
 import math
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
 
 from backend.apps.geo.models import SearchRegionModel
+
+
+def _make_region(
+    *,
+    name: str,
+    center_latitude: Decimal,
+    center_longitude: Decimal,
+    box_half_width: Decimal,
+    box_half_height: Decimal,
+    search_radius: Decimal,
+) -> SearchRegionModel:
+    region = SearchRegionModel(
+        name=name,
+        center_latitude=center_latitude,
+        center_longitude=center_longitude,
+        box_half_width=box_half_width,
+        box_half_height=box_half_height,
+        search_radius=search_radius,
+    )
+    now = datetime.now(UTC)
+    region.created_at = now
+    region.updated_at = now
+    return region
 
 
 def _group_points_by_lat(
@@ -21,7 +45,7 @@ def _group_points_by_lat(
 
 
 def test_build_search_points_single_point() -> None:
-    region = SearchRegionModel(
+    region = _make_region(
         name="Center Only",
         center_latitude=Decimal("37.0"),
         center_longitude=Decimal("-122.0"),
@@ -38,7 +62,7 @@ def test_build_search_points_single_point() -> None:
 
 
 def test_build_search_points_row_offsets_and_counts() -> None:
-    region = SearchRegionModel(
+    region = _make_region(
         name="Grid",
         center_latitude=Decimal("0.0"),
         center_longitude=Decimal("0.0"),
@@ -80,7 +104,7 @@ def test_build_search_points_row_offsets_and_counts() -> None:
 
 
 def test_build_search_points_handles_pole_latitude() -> None:
-    region = SearchRegionModel(
+    region = _make_region(
         name="Pole",
         center_latitude=Decimal("90.0"),
         center_longitude=Decimal("0.0"),
