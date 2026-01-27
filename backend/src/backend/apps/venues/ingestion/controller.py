@@ -54,7 +54,7 @@ async def run_ingestion(
                 try:
                     results = await search(
                         point,
-                        SearchRegionModel.BASE_RADIUS,
+                        int(region.search_radius),
                         term=term,
                         offset=offset,
                         limit=limit,

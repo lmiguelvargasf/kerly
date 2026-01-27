@@ -17,7 +17,6 @@ class Point:
 class SearchRegionModel(IdentityAuditBase):
     """All distance measurements are stored in meters."""
 
-    BASE_RADIUS: ClassVar[int] = 200
     SPACING_RATIO: ClassVar[Decimal] = Decimal("0.75")
     METERS_PER_DEGREE_LAT: ClassVar[Decimal] = Decimal("111320.0")
     GRID_EPSILON: ClassVar[Decimal] = Decimal("1e-12")
