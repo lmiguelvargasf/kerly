@@ -10,8 +10,14 @@ from .venue import view as venue_view
 
 ADMIN_VIEWS = [
     user_view,
-    venue_view,
-    menu_item_view,
+    DropDown(
+        "Directory",
+        icon="fa fa-map-marker",
+        views=[
+            venue_view,
+            menu_item_view,
+        ],
+    ),
     DropDown(
         "Jobs",
         icon="fa fa-cogs",

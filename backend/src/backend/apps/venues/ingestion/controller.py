@@ -11,11 +11,13 @@ from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
 
-from .config import NeighborhoodConfig, settings
+from .config import NeighborhoodConfig
+from .config import settings as ingestion_settings
 from .errors import YelpApiError
 from .geo import build_search_points
 from .schema import VenueIngestionPayload
-from .yelp_client import search_yelp
+from .yelp_client import search
+from .yelp_client import settings as yelp_settings
 
 
 async def run_ingestion(
@@ -45,14 +47,18 @@ async def run_ingestion(
             offset = 0
             collected: list[dict[str, Any]] = []
             while True:
-                await asyncio.sleep(settings.request_delay_seconds)
+                remaining = yelp_settings.max_results_cap - offset
+                if remaining <= 0:
+                    break
+                limit = min(yelp_settings.page_size, remaining)
+                await asyncio.sleep(yelp_settings.request_delay_seconds)
                 try:
-                    results = await search_yelp(
-                        point.latitude,
-                        point.longitude,
-                        settings.base_radius_m,
+                    results = await search(
+                        point,
+                        ingestion_settings.base_radius_m,
                         term=term,
                         offset=offset,
+                        limit=limit,
                         client=client,
                     )
                 except YelpApiError as exc:
@@ -77,11 +83,11 @@ async def run_ingestion(
                     break
                 collected.extend(results)
 
-                if len(results) < settings.page_size:
+                if len(results) < yelp_settings.page_size:
                     break
 
                 offset += len(results)
-                if offset >= settings.max_results_cap:
+                if offset >= yelp_settings.max_results_cap:
                     break
 
             if not collected:

@@ -13,7 +13,6 @@ class Settings(BaseSettings):
 
     cors_allow_origins: list[str]
     jwt_secret: str
-    yelp_api_key: str
     gemini_api_key: str
     rate_limit_per_minute_anonymous: int = 10
     rate_limit_per_minute_authenticated: int = 100
