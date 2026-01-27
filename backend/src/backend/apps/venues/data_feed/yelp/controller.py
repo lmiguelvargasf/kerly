@@ -131,34 +131,32 @@ async def _save_businesses(
 
 
 def _build_payload(business: dict[str, Any]) -> VenuePayload | None:
+    coordinates = business["coordinates"]
+    location = business["location"]
+    mapped = {
+        "yelp_id": business["id"],
+        "name": business["name"],
+        "image_url": business.get("image_url"),
+        "yelp_url": business.get("url"),
+        "menu_url": business["attributes"].get("menu_url", ""),
+        "category": VenueCategory.restaurant,
+        "review_count": business.get("review_count"),
+        "rating": business.get("rating"),
+        "price": business.get("price"),
+        "phone": business.get("phone") or business.get("display_phone"),
+        "latitude": coordinates.get("latitude"),
+        "longitude": coordinates.get("longitude"),
+        "address1": location.get("address1"),
+        "address2": location.get("address2"),
+        "address3": location.get("address3"),
+        "city": location.get("city"),
+        "zip_code": location.get("zip_code"),
+        "state": location.get("state"),
+        "country": location.get("country"),
+        "business_hours": business["business_hours"],
+        "raw_yelp": business,
+    }
     try:
-        business_id = business["id"]
-        name = business["name"]
-        coordinates = business["coordinates"]
-        location = business["location"]
-        mapped = {
-            "yelp_id": business_id,
-            "name": name,
-            "image_url": business.get("image_url"),
-            "yelp_url": business.get("url"),
-            "menu_url": business["attributes"].get("menu_url", ""),
-            "category": VenueCategory.restaurant,
-            "review_count": business.get("review_count"),
-            "rating": business.get("rating"),
-            "price": business.get("price"),
-            "phone": business.get("phone") or business.get("display_phone"),
-            "latitude": coordinates.get("latitude"),
-            "longitude": coordinates.get("longitude"),
-            "address1": location.get("address1"),
-            "address2": location.get("address2"),
-            "address3": location.get("address3"),
-            "city": location.get("city"),
-            "zip_code": location.get("zip_code"),
-            "state": location.get("state"),
-            "country": location.get("country"),
-            "business_hours": business["business_hours"],
-            "raw_yelp": business,
-        }
         return VenuePayload.model_validate(mapped)
     except ValidationError as exc:
         business_id = business.get("id", "unknown")
