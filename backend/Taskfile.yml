@@ -93,7 +93,7 @@ tasks:
   yelp:collect-venues:
     desc: Collect Yelp venues for a search region
     cmds:
-      - uv run python -m backend.scripts.collect_venues_from_region {{.CLI_ARGS}}
+      - uv run python -m backend.scripts.venues.collect_from_region {{.CLI_ARGS}}
 
   menu-ingestion:
     desc: Run menu ingestion fetch job
