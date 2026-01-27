@@ -49,6 +49,11 @@ tasks:
     cmds:
       - uv run ipython
 
+  jupyterlab:
+    desc: Run JupyterLab server
+    cmds:
+      - uv run jupyter lab {{.CLI_ARGS}}
+
   format:
     desc: Run ruff to format code
     cmds:
