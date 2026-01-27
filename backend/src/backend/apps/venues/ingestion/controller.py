@@ -7,6 +7,7 @@ from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import insert
 
+from backend.apps.geo.ingestion.search_grid import build_search_points
 from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
@@ -14,7 +15,6 @@ from backend.config.alchemy import alchemy_config
 
 from .config import settings as ingestion_settings
 from .errors import YelpApiError
-from .geo import build_search_points
 from .schema import VenueIngestionPayload
 from .yelp_client import search
 from .yelp_client import settings as yelp_settings
