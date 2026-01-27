@@ -19,7 +19,7 @@ from .yelp_client import search
 from .yelp_client import settings as yelp_settings
 
 
-async def run_ingestion(
+async def collect_region_venues(
     *,
     term: str | None = None,
     region: SearchRegionModel,

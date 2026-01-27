@@ -2,7 +2,7 @@ import argparse
 import asyncio
 
 from backend.apps.geo.models import SearchRegionModel
-from backend.apps.venues.data_feed.yelp.controller import run_ingestion
+from backend.apps.venues.data_feed.yelp.controller import collect_region_venues
 from backend.config.alchemy import alchemy_config
 
 
@@ -12,7 +12,7 @@ async def _run(search_region_id: int, term: str) -> None:
     if region is None:
         msg = f"Search region id '{search_region_id}' was not found."
         raise ValueError(msg)
-    await run_ingestion(term=term, region=region)
+    await collect_region_venues(term=term, region=region)
 
 
 def main() -> None:
