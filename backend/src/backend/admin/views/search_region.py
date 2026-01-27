@@ -19,14 +19,7 @@ class SearchRegionAdminView(ModelView):
         "updated_at",
     )
 
-    searchable_fields = (
-        "name",
-        "center_latitude",
-        "center_longitude",
-        "box_half_width",
-        "box_half_height",
-        "search_radius",
-    )
+    searchable_fields = ("name",)
     sortable_fields = (
         "name",
         "center_latitude",
