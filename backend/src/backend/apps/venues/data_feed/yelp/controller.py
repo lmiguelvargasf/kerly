@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.apps.geo.models import SearchRegionModel
+from backend.apps.geo.types import Point
 from backend.apps.venues.models import VenueCategory, VenueModel
 from backend.apps.venues.services import VenueService
 from backend.config.alchemy import alchemy_config
@@ -38,68 +39,85 @@ async def run_ingestion(
     ):
         service = VenueService(session)
         for point in points:
-            logger.info(
-                "Ingesting point lat={} lng={}",
+            await _process_point(
+                service=service,
+                client=client,
+                point=point,
+                region=region,
+                term=term,
+            )
+
+
+async def _process_point(
+    *,
+    service: VenueService,
+    client: httpx.AsyncClient,
+    point: Point,
+    region: SearchRegionModel,
+    term: str | None,
+) -> None:
+    logger.info(
+        "Ingesting point lat={} lng={}",
+        point.latitude,
+        point.longitude,
+    )
+    offset = 0
+    collected: list[dict[str, Any]] = []
+    while True:
+        remaining = yelp_settings.max_results_cap - offset
+        if remaining <= 0:
+            break
+        limit = min(yelp_settings.page_size, remaining)
+        await asyncio.sleep(yelp_settings.request_delay_seconds)
+        try:
+            results = await search(
+                point,
+                int(region.search_radius),
+                term=term,
+                offset=offset,
+                limit=limit,
+                client=client,
+            )
+        except YelpApiError as exc:
+            logger.warning(
+                "Yelp API call failed lat={} lng={} status={} error={}",
                 point.latitude,
                 point.longitude,
+                exc.status_code,
+                exc,
             )
-            offset = 0
-            collected: list[dict[str, Any]] = []
-            while True:
-                remaining = yelp_settings.max_results_cap - offset
-                if remaining <= 0:
-                    break
-                limit = min(yelp_settings.page_size, remaining)
-                await asyncio.sleep(yelp_settings.request_delay_seconds)
-                try:
-                    results = await search(
-                        point,
-                        int(region.search_radius),
-                        term=term,
-                        offset=offset,
-                        limit=limit,
-                        client=client,
-                    )
-                except YelpApiError as exc:
-                    logger.warning(
-                        "Yelp API call failed lat={} lng={} status={} error={}",
-                        point.latitude,
-                        point.longitude,
-                        exc.status_code,
-                        exc,
-                    )
-                    break
-                except httpx.RequestError as exc:
-                    logger.warning(
-                        "Yelp API call failed lat={} lng={} error={}",
-                        point.latitude,
-                        point.longitude,
-                        exc,
-                    )
-                    break
-
-                if not results:
-                    break
-                collected.extend(results)
-
-                if len(results) < yelp_settings.page_size:
-                    break
-
-                offset += len(results)
-                if offset >= yelp_settings.max_results_cap:
-                    break
-
-            if not collected:
-                continue
-            created, duplicates = await _save_businesses(service, collected)
-            logger.info(
-                "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
+            break
+        except httpx.RequestError as exc:
+            logger.warning(
+                "Yelp API call failed lat={} lng={} error={}",
                 point.latitude,
                 point.longitude,
-                len(collected),
-                created,
-                duplicates,
+                exc,
             )
+            break
+
+        if not results:
+            break
+        collected.extend(results)
+
+        if len(results) < yelp_settings.page_size:
+            break
+
+        offset += len(results)
+        if offset >= yelp_settings.max_results_cap:
+            break
+
+    if not collected:
+        return
+    created, duplicates = await _save_businesses(service, collected)
+    logger.info(
+        "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
+        point.latitude,
+        point.longitude,
+        len(collected),
+        created,
+        duplicates,
+    )
 
 
 async def _save_businesses(
