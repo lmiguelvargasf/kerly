@@ -6,7 +6,7 @@ from typing import cast
 import mistune
 from starlette.requests import Request
 from starlette_admin._types import RequestAction
-from starlette_admin.fields import JSONField, TextAreaField, URLField
+from starlette_admin.fields import BaseField, JSONField, TextAreaField, URLField
 
 _markdown_renderer = mistune.create_markdown(escape=True)
 _TOASTUI_CSS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor.min.css"
@@ -17,6 +17,10 @@ _JSONEDITOR_JS_PATH = "js/vendor/jsoneditor.min.js"
 _PRETTY_JSON_JS_PATH = "js/pretty_json_viewer.js"
 _BLOB_TOGGLE_CSS_PATH = "css/blob_toggle.css"
 _BLOB_TOGGLE_JS_PATH = "js/blob_toggle.js"
+_MAPBOX_GL_CSS_URL = "https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.css"
+_MAPBOX_GL_JS_URL = "https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.js"
+_MAPBOX_GL_STYLE_URL = "mapbox://styles/mapbox/streets-v12"
+_MAPBOX_MAP_JS_PATH = "js/mapbox_map.js"
 
 
 @dataclass
@@ -36,6 +40,50 @@ class AdminLinkField(URLField):
                 )
             )
         ]
+
+
+@dataclass
+class MapboxMapField(BaseField):
+    display_template: str = "displays/mapbox_map.html"
+    zoom: float = 11.0
+    style_url: str = _MAPBOX_GL_STYLE_URL
+
+    def additional_css_links(
+        self, request: Request, action: RequestAction
+    ) -> list[str]:
+        if action != RequestAction.DETAIL:
+            return []
+        return [_MAPBOX_GL_CSS_URL]
+
+    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
+        if action != RequestAction.DETAIL:
+            return []
+        return [
+            _MAPBOX_GL_JS_URL,
+            str(
+                request.url_for(
+                    f"{request.app.state.ROUTE_NAME}:statics",
+                    path=_MAPBOX_MAP_JS_PATH,
+                )
+            ),
+        ]
+
+    async def parse_obj(self, request: Request, obj: object) -> object:
+        if obj is None:
+            return None
+        from backend.apps.geo.mapbox import settings as mapbox_settings
+
+        lat = getattr(obj, "center_latitude", None)
+        lng = getattr(obj, "center_longitude", None)
+        if lat is None or lng is None:
+            return None
+        return {
+            "token": mapbox_settings.mapboxgl_access_token,
+            "latitude": float(lat),
+            "longitude": float(lng),
+            "zoom": self.zoom,
+            "style": self.style_url,
+        }
 
 
 @dataclass

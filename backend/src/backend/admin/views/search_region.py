@@ -5,6 +5,7 @@ from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla import ModelView
 
+from backend.admin.fields import MapboxMapField
 from backend.apps.geo.models import SearchRegionModel
 
 
@@ -47,6 +48,33 @@ class SearchRegionAdminView(ModelView):
         "created_at",
         "updated_at",
     )
+
+    def __init__(
+        self,
+        model: type[SearchRegionModel],
+        icon: str | None = None,
+        name: str | None = None,
+        label: str | None = None,
+        identity: str | None = None,
+    ) -> None:
+        super().__init__(
+            model=model,
+            icon=icon,
+            name=name,
+            label=label,
+            identity=identity,
+        )
+        self.fields.append(
+            MapboxMapField(
+                "map",
+                label="Map",
+                exclude_from_list=True,
+                exclude_from_create=True,
+                exclude_from_edit=True,
+                searchable=False,
+                orderable=False,
+            )
+        )
 
     def get_fields_list(
         self, request: Request, action: RequestAction = RequestAction.LIST

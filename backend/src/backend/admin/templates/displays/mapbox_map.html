@@ -1,0 +1,19 @@
+{% if data is not none %}
+    {% set container_id = "mapbox-map-" ~ field.id %}
+    <div
+        id="{{ container_id }}"
+        class="mapbox-map"
+        data-mapbox-map="true"
+        data-mapbox-token="{{ data.token }}"
+        data-mapbox-lat="{{ data.latitude }}"
+        data-mapbox-lng="{{ data.longitude }}"
+        data-mapbox-zoom="{{ data.zoom }}"
+        data-mapbox-style="{{ data.style }}"
+        style="height: 320px; width: 100%; border-radius: 8px;"
+    ></div>
+    {% if not data.token %}
+        <p style="margin: 0.5rem 0 0; color: #b42318;">MAPBOXGL_ACCESS_TOKEN is not set.</p>
+    {% endif %}
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}
