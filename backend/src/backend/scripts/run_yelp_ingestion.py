@@ -2,7 +2,7 @@ import argparse
 import asyncio
 
 from backend.apps.geo.models import SearchRegionModel
-from backend.apps.venues.ingestion.controller import run_ingestion
+from backend.apps.venues.data_feed.yelp.controller import run_ingestion
 from backend.config.alchemy import alchemy_config
 
 
