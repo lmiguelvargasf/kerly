@@ -43,7 +43,7 @@ async def run_ingestion(
                 service=service,
                 client=client,
                 point=point,
-                region=region,
+                search_radius=int(region.search_radius),
                 term=term,
             )
 
@@ -53,7 +53,7 @@ async def _process_point(
     service: VenueService,
     client: httpx.AsyncClient,
     point: Point,
-    region: SearchRegionModel,
+    search_radius: int,
     term: str | None,
 ) -> None:
     logger.info(
@@ -72,7 +72,7 @@ async def _process_point(
         try:
             results = await search(
                 point,
-                int(region.search_radius),
+                search_radius,
                 term=term,
                 offset=offset,
                 limit=limit,
