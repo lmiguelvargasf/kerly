@@ -1,5 +1,5 @@
 from starlette_admin.contrib.sqla import ModelView
-from starlette_admin.views import DropDown
+from starlette_admin.views import CustomView, DropDown
 
 from .macro_enrichment_job import view as macro_enrichment_job_view
 from .menu_ingestion_job import view as menu_ingestion_job_view
@@ -7,12 +7,20 @@ from .menu_item import view as menu_item_view
 from .prompt import view as prompt_view
 from .run import view as run_view
 from .search_region import view as search_region_view
+from .search_region_map import view as search_region_map_view
 from .user import view as user_view
 from .venue import view as venue_view
 
-ADMIN_VIEWS: list[ModelView | DropDown] = [
+ADMIN_VIEWS: list[ModelView | CustomView | DropDown] = [
     user_view,
-    search_region_view,
+    DropDown(
+        "Coverage",
+        icon="fa fa-map",
+        views=[
+            search_region_map_view,
+            search_region_view,
+        ],
+    ),
     DropDown(
         "Directory",
         icon="fa fa-map-marker",
