@@ -13,7 +13,7 @@ from .mapbox_detail import MapboxDetailMixin
 class SearchRegionMapAdminView(MapboxDetailMixin, CustomView):
     name = "Coverage Map"
     identity = "search-region-map"
-    map_zoom = 10.5
+    map_zoom = 12
 
     async def render(self, request: Request, templates: Jinja2Templates) -> Response:
         session: AsyncSession = request.state.session
