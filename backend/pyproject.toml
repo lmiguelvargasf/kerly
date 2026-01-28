@@ -44,6 +44,9 @@ dev = [
 [tool.ruff]
 line-length = 88
 target-version = "py314"
+exclude = [
+  "notebooks/**/*",
+]
 [tool.ruff.lint]
 select = [
   "A",     # flake8-builtins: avoid shadowing builtins like id/list
@@ -99,4 +102,5 @@ python-version = "3.14"
 [tool.ty.src]
 exclude = [
   "migrations/**/*",
+  "notebooks/**/*",
 ]
