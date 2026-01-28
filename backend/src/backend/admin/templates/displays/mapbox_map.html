@@ -7,6 +7,7 @@
         data-mapbox-lng="{{ data.longitude }}"
         data-mapbox-zoom="{{ data.zoom }}"
         data-mapbox-style="{{ data.style }}"
+        {% if data.polygons %}data-mapbox-polygons="{{ data.polygons | tojson }}"{% endif %}
         {% if data.polygon %}data-mapbox-polygon='{{ data.polygon | tojson | safe }}'{% endif %}
         {% if data.points %}data-mapbox-points='{{ data.points | tojson | safe }}'{% endif %}
         {% if data.search_radius %}data-mapbox-radius="{{ data.search_radius }}"{% endif %}

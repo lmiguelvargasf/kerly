@@ -9,12 +9,21 @@
     var lng = parseFloat(element.dataset.mapboxLng || "");
     var zoom = parseFloat(element.dataset.mapboxZoom || "11");
     var style = element.dataset.mapboxStyle || "mapbox://styles/mapbox/streets-v12";
+    var polygonsRaw = element.dataset.mapboxPolygons || "";
     var polygonRaw = element.dataset.mapboxPolygon || "";
     var pointsRaw = element.dataset.mapboxPoints || "";
     var radiusMeters = parseFloat(element.dataset.mapboxRadius || "");
+    var polygons = null;
     var polygon = null;
     var points = null;
 
+    if (polygonsRaw) {
+      try {
+        polygons = JSON.parse(polygonsRaw);
+      } catch (error) {
+        polygons = null;
+      }
+    }
     if (polygonRaw) {
       try {
         polygon = JSON.parse(polygonRaw);
@@ -65,7 +74,81 @@
     });
 
     map.on("load", function () {
-      if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
+      var hasPolygons = Array.isArray(polygons) && polygons.length > 0;
+      if (hasPolygons) {
+        var polygonFeatures = polygons
+          .map(function (shape) {
+            if (!shape) {
+              return null;
+            }
+            if (shape.type === "Feature" && shape.geometry) {
+              return shape;
+            }
+            if (shape.type === "Polygon" && shape.coordinates) {
+              return {
+                type: "Feature",
+                geometry: shape,
+                properties: {},
+              };
+            }
+            return null;
+          })
+          .filter(function (feature) {
+            return feature !== null;
+          });
+        if (polygonFeatures.length > 0 && !map.getSource("search-regions")) {
+          map.addSource("search-regions", {
+            type: "geojson",
+            data: {
+              type: "FeatureCollection",
+              features: polygonFeatures,
+            },
+          });
+        }
+        if (!map.getLayer("search-regions-fill")) {
+          map.addLayer({
+            id: "search-regions-fill",
+            type: "fill",
+            source: "search-regions",
+            paint: {
+              "fill-color": "#2563eb",
+              "fill-opacity": 0.2,
+            },
+          });
+        }
+        if (!map.getLayer("search-regions-outline")) {
+          map.addLayer({
+            id: "search-regions-outline",
+            type: "line",
+            source: "search-regions",
+            paint: {
+              "line-color": "#1d4ed8",
+              "line-width": 2,
+            },
+          });
+        }
+
+        map.on("click", "search-regions-fill", function (event) {
+          if (!event.features || event.features.length === 0) {
+            return;
+          }
+          var feature = event.features[0];
+          var regionName =
+            feature.properties && feature.properties.name
+              ? feature.properties.name
+              : "Region";
+          new mapboxgl.Popup({ closeButton: true, closeOnClick: true })
+            .setLngLat(event.lngLat)
+            .setHTML("<strong>" + regionName + "</strong>")
+            .addTo(map);
+        });
+        map.on("mouseenter", "search-regions-fill", function () {
+          map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", "search-regions-fill", function () {
+          map.getCanvas().style.cursor = "";
+        });
+      } else if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
         if (!map.getSource("search-region")) {
           map.addSource("search-region", {
             type: "geojson",
@@ -166,23 +249,69 @@
         }
       }
 
-      if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
-        var ring = polygon.coordinates[0] || [];
-        if (ring.length > 0) {
-          var minLng = ring[0][0];
-          var maxLng = ring[0][0];
-          var minLat = ring[0][1];
-          var maxLat = ring[0][1];
+      if (Array.isArray(polygons) && polygons.length > 0) {
+        var minLng = null;
+        var maxLng = null;
+        var minLat = null;
+        var maxLat = null;
+
+        polygons.forEach(function (shape) {
+          var geometry = null;
+          if (shape && shape.type === "Feature" && shape.geometry) {
+            geometry = shape.geometry;
+          } else if (shape && shape.type === "Polygon") {
+            geometry = shape;
+          }
+          if (!geometry || !geometry.coordinates) {
+            return;
+          }
+          var ring = geometry.coordinates[0] || [];
           ring.forEach(function (coord) {
+            if (minLng === null) {
+              minLng = coord[0];
+              maxLng = coord[0];
+              minLat = coord[1];
+              maxLat = coord[1];
+              return;
+            }
             minLng = Math.min(minLng, coord[0]);
             maxLng = Math.max(maxLng, coord[0]);
             minLat = Math.min(minLat, coord[1]);
             maxLat = Math.max(maxLat, coord[1]);
           });
+        });
+
+        if (
+          minLng !== null &&
+          maxLng !== null &&
+          minLat !== null &&
+          maxLat !== null
+        ) {
           map.fitBounds(
             [
               [minLng, minLat],
               [maxLng, maxLat],
+            ],
+            { padding: 40, duration: 0 }
+          );
+        }
+      } else if (polygon && polygon.type === "Polygon" && polygon.coordinates) {
+        var ring = polygon.coordinates[0] || [];
+        if (ring.length > 0) {
+          var singleMinLng = ring[0][0];
+          var singleMaxLng = ring[0][0];
+          var singleMinLat = ring[0][1];
+          var singleMaxLat = ring[0][1];
+          ring.forEach(function (coord) {
+            singleMinLng = Math.min(singleMinLng, coord[0]);
+            singleMaxLng = Math.max(singleMaxLng, coord[0]);
+            singleMinLat = Math.min(singleMinLat, coord[1]);
+            singleMaxLat = Math.max(singleMaxLat, coord[1]);
+          });
+          map.fitBounds(
+            [
+              [singleMinLng, singleMinLat],
+              [singleMaxLng, singleMaxLat],
             ],
             { padding: 40, duration: 0 }
           );

@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block content %}
+    <div class="container-xl">
+        <div class="page-header d-print-none">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h2 class="page-title">{{ _(title) }}</h2>
+                    <div class="text-muted mt-1">
+                        {{ _("View all mapped search regions and their coverage areas.") }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.css" />
+        <script src="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.js"></script>
+        <script src="{{ url_for(request.app.state.ROUTE_NAME ~ ':statics', path='js/mapbox_map.js') }}"></script>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                {% if map_view %}
+                    {% with data=map_view %}
+                        {% include "displays/mapbox_map.html" %}
+                    {% endwith %}
+                {% else %}
+                    <div class="text-muted">{{ _("No search regions available yet.") }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+{% endblock %}
