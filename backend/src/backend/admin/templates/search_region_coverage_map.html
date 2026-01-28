@@ -1,46 +1,48 @@
 {% extends "layout.html" %}
 
+{% block header %}
+    <div class="d-flex justify-content-between align-items-center">
+        <h1>{{ _(title) }}</h1>
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for(__name__ ~ ':index') }}">{{ _("Admin") }}</a>
+            </li>
+            <li class="breadcrumb-item active">{{ _(title) }}</li>
+        </ol>
+    </div>
+    <div class="text-muted mt-1">
+        {{ _("View all mapped search regions and their coverage areas.") }}
+    </div>
+{% endblock %}
+
 {% block content %}
-    <div class="container-xl">
-        <div class="page-header d-print-none">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h2 class="page-title">{{ _(title) }}</h2>
-                    <div class="text-muted mt-1">
-                        {{ _("View all mapped search regions and their coverage areas.") }}
-                    </div>
-                </div>
-            </div>
-        </div>
+    <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.css" />
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.js"></script>
+    <script src="{{ url_for(request.app.state.ROUTE_NAME ~ ':statics', path='js/search_region_coverage_map.js') }}"></script>
 
-        <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.css" />
-        <script src="https://api.mapbox.com/mapbox-gl-js/v3.18.1/mapbox-gl.js"></script>
-        <script src="{{ url_for(request.app.state.ROUTE_NAME ~ ':statics', path='js/search_region_coverage_map.js') }}"></script>
-
-        <div class="card mt-3">
-            <div class="card-body">
-                {% if map_view %}
-                    <div
-                        class="coverage-map"
-                        data-coverage-map="true"
-                        data-coverage-token="{{ map_view.token }}"
-                        data-coverage-lat="{{ map_view.latitude }}"
-                        data-coverage-lng="{{ map_view.longitude }}"
-                        data-coverage-zoom="{{ map_view.zoom }}"
-                        data-coverage-style="{{ map_view.style }}"
-                        data-coverage-polygons-id="coverage-polygons"
-                        style="height: 560px; width: 100%; border-radius: 8px;"
-                    ></div>
-                    <script id="coverage-polygons" type="application/json">
-                        {{ map_view.polygons | tojson | safe }}
-                    </script>
-                    {% if not map_view.token %}
-                        <p style="margin: 0.5rem 0 0; color: #b42318;">MAPBOXGL_ACCESS_TOKEN is not set.</p>
-                    {% endif %}
-                {% else %}
-                    <div class="text-muted">{{ _("No search regions available yet.") }}</div>
+    <div class="card">
+        <div class="card-body">
+            {% if map_view %}
+                <div
+                    class="coverage-map"
+                    data-coverage-map="true"
+                    data-coverage-token="{{ map_view.token }}"
+                    data-coverage-lat="{{ map_view.latitude }}"
+                    data-coverage-lng="{{ map_view.longitude }}"
+                    data-coverage-zoom="{{ map_view.zoom }}"
+                    data-coverage-style="{{ map_view.style }}"
+                    data-coverage-polygons-id="coverage-polygons"
+                    style="height: 560px; width: 100%; border-radius: 8px;"
+                ></div>
+                <script id="coverage-polygons" type="application/json">
+                    {{ map_view.polygons | tojson | safe }}
+                </script>
+                {% if not map_view.token %}
+                    <p style="margin: 0.5rem 0 0; color: #b42318;">MAPBOXGL_ACCESS_TOKEN is not set.</p>
                 {% endif %}
-            </div>
+            {% else %}
+                <div class="text-muted">{{ _("No search regions available yet.") }}</div>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

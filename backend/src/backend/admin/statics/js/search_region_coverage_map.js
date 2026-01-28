@@ -102,20 +102,6 @@
       map.on("mouseleave", "coverage-regions-fill", function () {
         map.getCanvas().style.cursor = "";
       });
-
-      var bounds = new mapboxgl.LngLatBounds();
-      features.forEach(function (feature) {
-        if (!feature || !feature.geometry || !feature.geometry.coordinates) {
-          return;
-        }
-        var ring = feature.geometry.coordinates[0] || [];
-        ring.forEach(function (coord) {
-          bounds.extend(coord);
-        });
-      });
-      if (!bounds.isEmpty()) {
-        map.fitBounds(bounds, { padding: 40, duration: 0 });
-      }
     });
 
     element.dataset.coverageInitialized = "true";
