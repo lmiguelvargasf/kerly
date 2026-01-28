@@ -11,11 +11,8 @@ from .mapbox_detail import MapboxDetailMixin
 
 
 class SearchRegionMapAdminView(MapboxDetailMixin, CustomView):
-    label = "Coverage Map"
     name = "Coverage Map"
     identity = "search-region-map"
-    icon = "fa fa-map"
-    map_title = "Search Region Coverage"
     map_zoom = 10.5
 
     async def render(self, request: Request, templates: Jinja2Templates) -> Response:
@@ -48,7 +45,6 @@ class SearchRegionMapAdminView(MapboxDetailMixin, CustomView):
             context={
                 "title": self.title(request),
                 "map_view": map_view,
-                "regions": regions,
             },
         )
 
@@ -57,6 +53,5 @@ view = SearchRegionMapAdminView(
     label="Coverage Map",
     icon="fa fa-map",
     path="/coverage-map",
-    name="coverage-map",
-    template_path="search_region_map.html",
+    template_path="search_region_coverage_map.html",
 )
