@@ -32,7 +32,7 @@
                         style="height: 560px; width: 100%; border-radius: 8px;"
                     ></div>
                     <script id="coverage-polygons" type="application/json">
-                        {{ map_view.polygons | tojson }}
+                        {{ map_view.polygons | tojson | safe }}
                     </script>
                     {% if not map_view.token %}
                         <p style="margin: 0.5rem 0 0; color: #b42318;">MAPBOXGL_ACCESS_TOKEN is not set.</p>

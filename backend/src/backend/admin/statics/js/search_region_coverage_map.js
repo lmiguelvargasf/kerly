@@ -17,7 +17,7 @@
       var polygonsScript = document.getElementById(polygonsScriptId);
       if (polygonsScript && polygonsScript.textContent) {
         try {
-          polygons = JSON.parse(polygonsScript.textContent);
+          polygons = JSON.parse(polygonsScript.textContent.trim());
         } catch (error) {
           polygons = null;
         }
