@@ -4,10 +4,7 @@ from starlette_admin import BaseField
 from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
-from backend.admin.views.helpers import (
-    pretty_json_fields_set,
-    wrap_pretty_json_field,
-)
+from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.llmops.models import RunModel
 
 
