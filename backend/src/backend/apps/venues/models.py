@@ -68,27 +68,7 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     )
     raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
-    def is_menu_url_valid(
-        self,
-        client: httpx.Client,
-        *,
-        timeout: httpx.Timeout | None = None,
-    ) -> bool:
-        if not self.menu_url:
-            return False
-
-        try:
-            response = client.head(
-                self.menu_url,
-                follow_redirects=True,
-                timeout=timeout or httpx.Timeout(5.0),
-            )
-        except httpx.HTTPError:
-            return False
-
-        return response.is_success
-
-    async def is_menu_url_valid_async(
+    async def is_menu_url_valid(
         self,
         client: httpx.AsyncClient,
         *,

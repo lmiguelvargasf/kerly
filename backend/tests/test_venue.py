@@ -69,71 +69,6 @@ def test_venue_full_address_none_when_missing() -> None:
     assert venue.full_address is None
 
 
-def test_venue_is_menu_url_valid_returns_false_when_missing_menu_url(mocker) -> None:
-    venue = VenueModel(
-        yelp_id="yelp-venue-200",
-        name="Example Cafe",
-        category=VenueCategory.CAFE,
-        menu_url=None,
-    )
-    client = mocker.Mock(spec=httpx.Client)
-
-    assert venue.is_menu_url_valid(client) is False
-    client.head.assert_not_called()
-
-
-def test_venue_is_menu_url_valid_returns_false_on_http_error(mocker) -> None:
-    menu_url = "https://example.com/menu"
-    venue = VenueModel(
-        yelp_id="yelp-venue-201",
-        name="Example Cafe",
-        category=VenueCategory.CAFE,
-        menu_url=menu_url,
-    )
-    request = httpx.Request("HEAD", menu_url)
-    client = mocker.Mock(spec=httpx.Client)
-    client.head.side_effect = httpx.RequestError("boom", request=request)
-
-    assert venue.is_menu_url_valid(client) is False
-
-
-def test_venue_is_menu_url_valid_returns_true_for_2xx(mocker) -> None:
-    menu_url = "https://example.com/menu"
-    venue = VenueModel(
-        yelp_id="yelp-venue-202",
-        name="Example Cafe",
-        category=VenueCategory.CAFE,
-        menu_url=menu_url,
-    )
-    request = httpx.Request("HEAD", menu_url)
-    response = httpx.Response(204, request=request)
-    client = mocker.Mock(spec=httpx.Client)
-    client.head.return_value = response
-    custom_timeout = httpx.Timeout(1.0)
-
-    assert venue.is_menu_url_valid(client, timeout=custom_timeout) is True
-    client.head.assert_called_once()
-    _, kwargs = client.head.call_args
-    assert kwargs["follow_redirects"] is True
-    assert kwargs["timeout"] == custom_timeout
-
-
-def test_venue_is_menu_url_valid_returns_false_for_non_2xx(mocker) -> None:
-    menu_url = "https://example.com/menu"
-    venue = VenueModel(
-        yelp_id="yelp-venue-203",
-        name="Example Cafe",
-        category=VenueCategory.CAFE,
-        menu_url=menu_url,
-    )
-    request = httpx.Request("HEAD", menu_url)
-    response = httpx.Response(404, request=request)
-    client = mocker.Mock(spec=httpx.Client)
-    client.head.return_value = response
-
-    assert venue.is_menu_url_valid(client) is False
-
-
 async def test_venue_is_menu_url_valid_async_returns_false_when_missing_menu_url(
     mocker,
 ) -> None:
@@ -146,7 +81,7 @@ async def test_venue_is_menu_url_valid_async_returns_false_when_missing_menu_url
     client = mocker.Mock(spec=httpx.AsyncClient)
     client.head = mocker.AsyncMock()
 
-    assert await venue.is_menu_url_valid_async(client) is False
+    assert await venue.is_menu_url_valid(client) is False
     client.head.assert_not_called()
 
 
@@ -166,7 +101,7 @@ async def test_venue_is_menu_url_valid_async_returns_false_on_http_error(
         side_effect=httpx.RequestError("boom", request=request)
     )
 
-    assert await venue.is_menu_url_valid_async(client) is False
+    assert await venue.is_menu_url_valid(client) is False
 
 
 async def test_venue_is_menu_url_valid_async_returns_true_for_2xx(mocker) -> None:
@@ -183,10 +118,7 @@ async def test_venue_is_menu_url_valid_async_returns_true_for_2xx(mocker) -> Non
     client.head = mocker.AsyncMock(return_value=response)
     custom_timeout = httpx.Timeout(1.0)
 
-    assert (
-        await venue.is_menu_url_valid_async(client, request_timeout=custom_timeout)
-        is True
-    )
+    assert await venue.is_menu_url_valid(client, request_timeout=custom_timeout) is True
     client.head.assert_called_once()
     _, kwargs = client.head.call_args
     assert kwargs["follow_redirects"] is True
@@ -208,4 +140,4 @@ async def test_venue_is_menu_url_valid_async_returns_false_for_non_2xx(
     client = mocker.Mock(spec=httpx.AsyncClient)
     client.head = mocker.AsyncMock(return_value=response)
 
-    assert await venue.is_menu_url_valid_async(client) is False
+    assert await venue.is_menu_url_valid(client) is False
