@@ -1,5 +1,8 @@
 from decimal import Decimal
 
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from backend.apps.venues.models import MenuItemModel, VenueCategory, VenueModel
 
 
@@ -43,3 +46,50 @@ async def test_menu_item_model_create_and_get(db_sessionmaker) -> None:
     assert fetched.name == "Avocado Toast"
     assert fetched.price == Decimal("12.50")
     assert fetched.categories == ["breakfast", "vegetarian"]
+
+
+async def test_menu_item_model_unique_position_per_venue(db_sessionmaker) -> None:
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="yelp-venue-457",
+            name="Example Cafe",
+            category=VenueCategory.cafe,
+        )
+        session.add(venue)
+        await session.flush()
+
+        session.add(
+            MenuItemModel(
+                venue=venue,
+                position=1,
+                name="Avocado Toast",
+                description=None,
+                image_url=None,
+                price=Decimal("12.50"),
+                calories=None,
+                protein_g=None,
+                carbs_g=None,
+                fat_g=None,
+                categories=None,
+            )
+        )
+        await session.flush()
+
+        session.add(
+            MenuItemModel(
+                venue=venue,
+                position=1,
+                name="Egg Toast",
+                description=None,
+                image_url=None,
+                price=Decimal("10.00"),
+                calories=None,
+                protein_g=None,
+                carbs_g=None,
+                fat_g=None,
+                categories=None,
+            )
+        )
+
+        with pytest.raises(IntegrityError):
+            await session.flush()
