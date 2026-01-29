@@ -29,7 +29,6 @@ class MenuIngestionJobNotFoundError(LookupError):
 @dataclass(slots=True)
 class _PreparedItem:
     item: ExtractedMenuItem
-    normalized_name: str
     price: Decimal | None
     calories: int | None
     protein_g: Decimal | None
@@ -72,7 +71,6 @@ def _prepare_item(item: ExtractedMenuItem) -> _PreparedItem:
     parsed_price = parse_price(item.price)
     return _PreparedItem(
         item=item,
-        normalized_name=normalized,
         price=parsed_price,
         calories=item.calories,
         protein_g=to_decimal(item.protein_g),
@@ -100,12 +98,6 @@ def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
     if not _has_text(target.name) and _has_text(source.item.name):
         target.name = source.item.name
         updated = True
-    if not _has_text(target.normalized_name):
-        target.normalized_name = source.normalized_name
-        updated = True
-    if not _has_text(target.dedupe_key):
-        target.dedupe_key = source.dedupe_key
-        updated = True
     if target.description is None and _has_text(source.item.description):
         target.description = source.item.description
         updated = True
@@ -129,9 +121,6 @@ def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
         updated = True
     if not target.categories and source.item.categories:
         target.categories = source.item.categories
-        updated = True
-    if target.position != source.item.position:
-        target.position = source.item.position
         updated = True
     return updated
 
@@ -198,26 +187,25 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
 
     try:
         if deduped:
+            positions = [prepared.item.position for prepared in deduped.values()]
             existing_items = await session.scalars(
                 select(MenuItemModel).where(
                     MenuItemModel.venue_id == job.venue_id,
-                    MenuItemModel.dedupe_key.in_(list(deduped.keys())),
+                    MenuItemModel.position.in_(positions),
                 )
             )
-            existing_by_key = {item.dedupe_key: item for item in existing_items}
+            existing_by_key = {item.position: item for item in existing_items}
         else:
             existing_by_key = {}
 
         for prepared in deduped.values():
-            existing = existing_by_key.get(prepared.dedupe_key)
+            existing = existing_by_key.get(prepared.item.position)
             if existing is None:
                 session.add(
                     MenuItemModel(
                         venue_id=job.venue_id,
                         position=prepared.item.position,
                         name=prepared.item.name,
-                        normalized_name=prepared.normalized_name,
-                        dedupe_key=prepared.dedupe_key,
                         description=prepared.item.description,
                         image_url=prepared.item.image_url,
                         price=prepared.price,

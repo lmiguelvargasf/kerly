@@ -18,18 +18,12 @@ class MenuItemAdminView(ModelView):
     exclude_fields_from_create = (
         "created_at",
         "updated_at",
-        "deleted_at",
         "position",
-        "normalized_name",
-        "dedupe_key",
     )
     exclude_fields_from_edit = (
         "created_at",
         "updated_at",
-        "deleted_at",
         "position",
-        "normalized_name",
-        "dedupe_key",
     )
 
     searchable_fields = (
