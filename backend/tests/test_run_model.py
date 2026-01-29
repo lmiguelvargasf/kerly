@@ -206,3 +206,116 @@ async def test_run_model_allows_nullables(db_sessionmaker) -> None:
     assert fetched.status == RunStatus.ERROR
     assert fetched.error_message is None
     assert fetched.confidence is None
+
+
+async def test_run_model_enforces_attempt_positive(db_sessionmaker) -> None:
+    async with db_sessionmaker() as session:
+        prompt = PromptModel(agent_name="macro_resolver", version=1, content="v1")
+        session.add(prompt)
+        await session.flush()
+
+        run = RunModel(
+            job_type="macro_enrichment_job",
+            job_id=1001,
+            prompt_id=prompt.id,
+            stage="resolve",
+            attempt=0,
+            model="gemini-2.0",
+            status=RunStatus.SUCCESS,
+        )
+        session.add(run)
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+
+
+async def test_run_model_enforces_latency_non_negative(db_sessionmaker) -> None:
+    async with db_sessionmaker() as session:
+        prompt = PromptModel(agent_name="macro_resolver", version=1, content="v1")
+        session.add(prompt)
+        await session.flush()
+
+        run = RunModel(
+            job_type="macro_enrichment_job",
+            job_id=1002,
+            prompt_id=prompt.id,
+            stage="resolve",
+            attempt=1,
+            model="gemini-2.0",
+            latency_ms=-1,
+            status=RunStatus.SUCCESS,
+        )
+        session.add(run)
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+
+
+async def test_run_model_enforces_confidence_range(db_sessionmaker) -> None:
+    async with db_sessionmaker() as session:
+        prompt = PromptModel(agent_name="macro_resolver", version=1, content="v1")
+        session.add(prompt)
+        await session.flush()
+
+        run_low = RunModel(
+            job_type="macro_enrichment_job",
+            job_id=1003,
+            prompt_id=prompt.id,
+            stage="resolve",
+            attempt=1,
+            model="gemini-2.0",
+            status=RunStatus.SUCCESS,
+            confidence=-0.1,
+        )
+        session.add(run_low)
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+
+        run_high = RunModel(
+            job_type="macro_enrichment_job",
+            job_id=1004,
+            prompt_id=prompt.id,
+            stage="resolve",
+            attempt=1,
+            model="gemini-2.0",
+            status=RunStatus.SUCCESS,
+            confidence=1.1,
+        )
+        session.add(run_high)
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+
+
+async def test_run_model_allows_pending_status_and_long_error_message(
+    db_sessionmaker,
+) -> None:
+    long_error = "x" * 2048
+    async with db_sessionmaker() as session:
+        prompt = PromptModel(agent_name="macro_resolver", version=1, content="v1")
+        session.add(prompt)
+        await session.flush()
+
+        run = RunModel(
+            job_type="macro_enrichment_job",
+            job_id=3_000_000_000,
+            prompt_id=prompt.id,
+            stage="resolve",
+            attempt=1,
+            model="gemini-2.0",
+            status=RunStatus.PENDING,
+            error_message=long_error,
+            confidence=1.0,
+        )
+        session.add(run)
+        await session.commit()
+        run_id = run.id
+
+    async with db_sessionmaker() as session:
+        fetched = await session.get(RunModel, run_id)
+
+    assert fetched is not None
+    assert fetched.status == RunStatus.PENDING
+    assert fetched.error_message == long_error
+    assert fetched.job_id == 3_000_000_000
