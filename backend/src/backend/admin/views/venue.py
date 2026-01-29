@@ -4,16 +4,16 @@ from typing import Any, ClassVar
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
-from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
 from starlette_admin.fields import HasMany, StringField
 
 from backend.admin.fields import AdminLinkField
+from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.venues.models import VenueModel
 
 
-class VenueAdminView(ModelView):
+class VenueAdminView(BaseModelView):
     label = "Venues"
     name = "Venue"
     identity = "venue"

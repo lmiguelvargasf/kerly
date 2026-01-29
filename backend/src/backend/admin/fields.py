@@ -6,7 +6,7 @@ from typing import cast
 import mistune
 from starlette.requests import Request
 from starlette_admin._types import RequestAction
-from starlette_admin.fields import JSONField, TextAreaField, URLField
+from starlette_admin.fields import EnumField, JSONField, TextAreaField, URLField
 
 _markdown_renderer = mistune.create_markdown(escape=True)
 _TOASTUI_CSS_URL = "https://uicdn.toast.com/editor/latest/toastui-editor.min.css"
@@ -120,6 +120,18 @@ class PrettyJSONField(JSONField):
         if action == RequestAction.DETAIL:
             return value
         return await super().serialize_value(request, value, action)
+
+
+@dataclass
+class ValueEnumField(EnumField):
+    """EnumField that uses enum values for labels and values."""
+
+    def __post_init__(self) -> None:
+        if self.enum is not None:
+            self.choices = [(member.value, member.value) for member in self.enum]
+            self.enum = None
+            self.coerce = str
+        super().__post_init__()
 
 
 @dataclass

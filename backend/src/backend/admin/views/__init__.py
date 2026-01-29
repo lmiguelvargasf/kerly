@@ -1,6 +1,6 @@
-from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.views import CustomView, DropDown
 
+from .base import BaseModelView
 from .macro_enrichment_job import view as macro_enrichment_job_view
 from .menu_ingestion_job import view as menu_ingestion_job_view
 from .menu_item import view as menu_item_view
@@ -11,7 +11,7 @@ from .search_region_map import view as search_region_map_view
 from .user import view as user_view
 from .venue import view as venue_view
 
-ADMIN_VIEWS: list[ModelView | CustomView | DropDown] = [
+ADMIN_VIEWS: list[BaseModelView | CustomView | DropDown] = [
     user_view,
     DropDown(
         "Coverage",

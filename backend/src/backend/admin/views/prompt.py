@@ -2,15 +2,15 @@ from typing import Any
 
 from starlette.requests import Request
 from starlette_admin import BaseField
-from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.exceptions import FormValidationError
 from starlette_admin.fields import HasMany, IntegerField
 
 from backend.admin.fields import MarkdownField
+from backend.admin.views.base import BaseModelView
 from backend.apps.llmops.models import PromptModel
 
 
-class PromptAdminView(ModelView):
+class PromptAdminView(BaseModelView):
     label = "Prompts"
     name = "Prompt"
     identity = "prompt"

@@ -1,15 +1,15 @@
 from typing import ClassVar
 
 from starlette_admin import BaseField
-from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.fields import HasOne
 
 from backend.admin.fields import AdminLinkField, ExpandableBlobField
+from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.venues.models import MenuIngestionJobModel
 
 
-class MenuIngestionJobAdminView(ModelView):
+class MenuIngestionJobAdminView(BaseModelView):
     label = "Menu Ingestion Jobs"
     name = "Menu Ingestion Job"
     identity = "menu-ingestion-job"
