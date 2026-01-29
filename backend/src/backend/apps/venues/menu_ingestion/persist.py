@@ -109,8 +109,8 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     if job is None:
         raise MenuIngestionJobNotFoundError(job_id)
     if job.status not in {
-        MenuIngestionJobStatus.extracted,
-        MenuIngestionJobStatus.validated,
+        MenuIngestionJobStatus.EXTRACTED,
+        MenuIngestionJobStatus.VALIDATED,
     }:
         logger.info(
             "Skipping persistence for job {} with status {}",
@@ -129,7 +129,7 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     warnings = list(menu.warnings or [])
     confidence = menu.confidence
 
-    job.status = MenuIngestionJobStatus.validated
+    job.status = MenuIngestionJobStatus.VALIDATED
     job.last_error = None
     await session.commit()
 
@@ -179,7 +179,7 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
             else:
                 items_skipped += 1
 
-        job.status = MenuIngestionJobStatus.done
+        job.status = MenuIngestionJobStatus.DONE
         job.last_error = None
         job.persist_summary = _build_summary(
             items_total=items_total,
@@ -198,7 +198,7 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
         await session.rollback()
         job = await session.get(MenuIngestionJobModel, job_id)
         if job is not None:
-            job.status = MenuIngestionJobStatus.failed
+            job.status = MenuIngestionJobStatus.FAILED
             error = f"persist_error:{exc.__class__.__name__}"
             job.last_error = error
             job.persist_summary = _build_summary(

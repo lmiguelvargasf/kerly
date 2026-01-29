@@ -14,7 +14,7 @@ async def test_menu_ingestion_job_defaults(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-201",
             name="Example Bistro",
-            category=VenueCategory.restaurant,
+            category=VenueCategory.RESTAURANT,
             menu_url="https://example.com/menu",
         )
         session.add(venue)
@@ -36,7 +36,7 @@ async def test_menu_ingestion_job_defaults(db_sessionmaker) -> None:
     assert fetched.id == job_id
     assert fetched.venue_id == venue_id
     assert fetched.menu_url == "https://example.com/menu"
-    assert fetched.status == MenuIngestionJobStatus.pending
+    assert fetched.status == MenuIngestionJobStatus.PENDING
     assert fetched.fetch_attempts == 0
     assert fetched.extract_attempts == 0
     assert fetched.final_url is None
@@ -54,7 +54,7 @@ async def test_menu_ingestion_job_relationship(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-202",
             name="Corner Deli",
-            category=VenueCategory.restaurant,
+            category=VenueCategory.RESTAURANT,
         )
         session.add(venue)
         await session.commit()

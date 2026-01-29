@@ -3,14 +3,14 @@ from collections.abc import Sequence
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
-from starlette_admin.contrib.sqla import ModelView
 
 from backend.apps.geo.models import SearchRegionModel
 
+from .base import BaseModelView
 from .mapbox_detail import MapboxDetailMixin
 
 
-class SearchRegionAdminView(MapboxDetailMixin, ModelView):
+class SearchRegionAdminView(MapboxDetailMixin, BaseModelView):
     label = "Search Regions"
     name = "Search Region"
     identity = "search-region"

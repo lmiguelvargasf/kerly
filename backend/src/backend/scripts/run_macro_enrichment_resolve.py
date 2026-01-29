@@ -93,15 +93,15 @@ async def _dispatch_all(
                 logger.warning("Rate limit hit; stopping remaining jobs.")
                 break
             # Successfully resolved
-            if job.status == MacroEnrichmentJobStatus.resolved:
+            if job.status == MacroEnrichmentJobStatus.RESOLVED:
                 successes += 1
                 continue
             # Still resolving or failed but has retries remaining
             if (
                 job.status
                 in {
-                    MacroEnrichmentJobStatus.resolving,
-                    MacroEnrichmentJobStatus.failed_resolve,
+                    MacroEnrichmentJobStatus.RESOLVING,
+                    MacroEnrichmentJobStatus.FAILED_RESOLVE,
                 }
                 and job.resolve_attempts < MAX_RESOLVE_ATTEMPTS
             ):

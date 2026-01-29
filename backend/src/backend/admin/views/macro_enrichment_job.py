@@ -1,13 +1,13 @@
 from typing import ClassVar
 
 from starlette_admin import BaseField
-from starlette_admin.contrib.sqla import ModelView
 
+from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.meals.models import MacroEnrichmentJobModel
 
 
-class MacroEnrichmentJobAdminView(ModelView):
+class MacroEnrichmentJobAdminView(BaseModelView):
     label = "Macro Enrichment Jobs"
     name = "Macro Enrichment Job"
     identity = "macro-enrichment-job"

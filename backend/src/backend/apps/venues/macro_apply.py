@@ -58,21 +58,21 @@ async def apply_macro_enrichment_job(
         service = MacroEnrichmentJobService(db_session)
         job = await service.get(job_id)
         if job.status in {
-            MacroEnrichmentJobStatus.applied,
-            MacroEnrichmentJobStatus.skipped_low_confidence,
+            MacroEnrichmentJobStatus.APPLIED,
+            MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE,
         }:
             return job
         if job.apply_attempts >= MAX_APPLY_ATTEMPTS:
             return job
-        if job.status != MacroEnrichmentJobStatus.resolved:
+        if job.status != MacroEnrichmentJobStatus.RESOLVED:
             return job
         if job.target_type != "menu_item":
-            job.status = MacroEnrichmentJobStatus.failed_apply
+            job.status = MacroEnrichmentJobStatus.FAILED_APPLY
             job.last_error = "unsupported_target_type"
             await service.repository.session.commit()
             return job
 
-        job.status = MacroEnrichmentJobStatus.applying
+        job.status = MacroEnrichmentJobStatus.APPLYING
         job.apply_attempts = (job.apply_attempts or 0) + 1
         job.last_error = None
         await service.repository.session.commit()
@@ -80,37 +80,37 @@ async def apply_macro_enrichment_job(
         payload = job.resolved_payload or {}
         confidence = _payload_value(payload, "confidence")
         if confidence is None or confidence < active_threshold:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "low_confidence"
             await service.repository.session.commit()
             return job
 
         calories = _payload_value(payload, "calories")
         if calories is None:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "missing_macro_values"
             await service.repository.session.commit()
             return job
         protein_g = _payload_value(payload, "protein_g")
         if protein_g is None:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "missing_macro_values"
             await service.repository.session.commit()
             return job
         carbs_g = _payload_value(payload, "carbs_g")
         if carbs_g is None:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "missing_macro_values"
             await service.repository.session.commit()
             return job
         fat_g = _payload_value(payload, "fat_g")
         if fat_g is None:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "missing_macro_values"
             await service.repository.session.commit()
             return job
         if min(calories, protein_g, carbs_g, fat_g) < 0:
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "negative_macro_values"
             await service.repository.session.commit()
             return job
@@ -120,14 +120,14 @@ async def apply_macro_enrichment_job(
             carbs_g=carbs_g,
             fat_g=fat_g,
         ):
-            job.status = MacroEnrichmentJobStatus.skipped_low_confidence
+            job.status = MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE
             job.last_error = "calorie_inconsistent"
             await service.repository.session.commit()
             return job
 
         menu_item = await db_session.get(MenuItemModel, job.target_id)
         if menu_item is None:
-            job.status = MacroEnrichmentJobStatus.failed_apply
+            job.status = MacroEnrichmentJobStatus.FAILED_APPLY
             job.last_error = "missing_target"
             await service.repository.session.commit()
             return job
@@ -137,7 +137,7 @@ async def apply_macro_enrichment_job(
         menu_item.carbs_g = _to_decimal(carbs_g)
         menu_item.fat_g = _to_decimal(fat_g)
 
-        job.status = MacroEnrichmentJobStatus.applied
+        job.status = MacroEnrichmentJobStatus.APPLIED
         job.applied_at = datetime.datetime.now(datetime.UTC)
         job.last_error = None
         await service.repository.session.commit()

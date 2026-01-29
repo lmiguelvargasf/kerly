@@ -1,12 +1,12 @@
 from starlette.requests import Request
 from starlette_admin import action
-from starlette_admin.contrib.sqla import ModelView
 
+from backend.admin.views.base import BaseModelView
 from backend.apps.users.models import UserModel
 from backend.apps.users.tasks import deactivate_inactive_users
 
 
-class UserAdminView(ModelView):
+class UserAdminView(BaseModelView):
     label = "Users"
     name = "User"
     identity = "user"

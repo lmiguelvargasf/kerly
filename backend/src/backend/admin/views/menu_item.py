@@ -1,14 +1,14 @@
 from typing import Any
 
 from starlette.requests import Request
-from starlette_admin.contrib.sqla import ModelView
 from starlette_admin.exceptions import FormValidationError
 from starlette_admin.fields import HasOne
 
+from backend.admin.views.base import BaseModelView
 from backend.apps.venues.models import MenuItemModel
 
 
-class MenuItemAdminView(ModelView):
+class MenuItemAdminView(BaseModelView):
     label = "Menu Items"
     name = "Menu Item"
     identity = "menu-item"

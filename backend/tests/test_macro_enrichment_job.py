@@ -22,7 +22,7 @@ async def test_macro_enrichment_job_defaults(db_sessionmaker) -> None:
     assert fetched is not None
     assert fetched.target_type == "menu_item"
     assert fetched.target_id == 1
-    assert fetched.status == MacroEnrichmentJobStatus.resolving
+    assert fetched.status == MacroEnrichmentJobStatus.RESOLVING
     assert fetched.resolve_attempts == 0
     assert fetched.apply_attempts == 0
     assert fetched.resolved_payload == {}
@@ -69,7 +69,7 @@ async def test_macro_enrichment_job_allows_empty_payload_lists(db_sessionmaker) 
             target_id=4,
             resolve_model="gemini-2.0",
             apply_threshold=0.6,
-            status=MacroEnrichmentJobStatus.resolved,
+            status=MacroEnrichmentJobStatus.RESOLVED,
             resolved_payload={
                 "calories": 120.0,
                 "protein_g": 10.0,

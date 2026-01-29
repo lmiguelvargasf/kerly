@@ -47,9 +47,9 @@ async def resolve_macro_enrichment_job(
         service = MacroEnrichmentJobService(db_session)
         job = await service.get(job_id)
         if job.status in {
-            MacroEnrichmentJobStatus.resolved,
-            MacroEnrichmentJobStatus.applied,
-            MacroEnrichmentJobStatus.skipped_low_confidence,
+            MacroEnrichmentJobStatus.RESOLVED,
+            MacroEnrichmentJobStatus.APPLIED,
+            MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE,
         }:
             logger.info(
                 "Macro enrichment job {} already processed; skipping",
@@ -63,8 +63,8 @@ async def resolve_macro_enrichment_job(
             )
             return job
         if job.status not in {
-            MacroEnrichmentJobStatus.resolving,
-            MacroEnrichmentJobStatus.failed_resolve,
+            MacroEnrichmentJobStatus.RESOLVING,
+            MacroEnrichmentJobStatus.FAILED_RESOLVE,
         }:
             logger.info(
                 "Macro enrichment job {} has status {}; skipping",
@@ -73,7 +73,7 @@ async def resolve_macro_enrichment_job(
             )
             return job
         if job.target_type != "menu_item":
-            job.status = MacroEnrichmentJobStatus.failed_resolve
+            job.status = MacroEnrichmentJobStatus.FAILED_RESOLVE
             job.last_error = "unsupported_target_type"
             await service.repository.session.commit()
             return job
@@ -83,12 +83,12 @@ async def resolve_macro_enrichment_job(
             menu_item_id=job.target_id,
         )
         if menu_item is None or menu_item.venue is None:
-            job.status = MacroEnrichmentJobStatus.failed_resolve
+            job.status = MacroEnrichmentJobStatus.FAILED_RESOLVE
             job.last_error = "missing_target"
             await service.repository.session.commit()
             return job
 
-        job.status = MacroEnrichmentJobStatus.resolving
+        job.status = MacroEnrichmentJobStatus.RESOLVING
         job.resolve_attempts = (job.resolve_attempts or 0) + 1
         job.last_error = None
         await service.repository.session.commit()
@@ -104,23 +104,23 @@ async def resolve_macro_enrichment_job(
             )
         except genai_errors.ClientError as exc:
             if is_rate_limit_error(exc):
-                job.status = MacroEnrichmentJobStatus.failed_resolve
+                job.status = MacroEnrichmentJobStatus.FAILED_RESOLVE
                 job.last_error = "resolve_rate_limited"
                 await service.repository.session.commit()
                 return job
             logger.exception("Macro enrichment job {} failed", job.id)
-            job.status = MacroEnrichmentJobStatus.failed_resolve
+            job.status = MacroEnrichmentJobStatus.FAILED_RESOLVE
             job.last_error = f"resolve_error:{exc.__class__.__name__}"
             await service.repository.session.commit()
             return job
         except Exception as exc:  # noqa: BLE001
             logger.exception("Macro enrichment job {} failed", job.id)
-            job.status = MacroEnrichmentJobStatus.failed_resolve
+            job.status = MacroEnrichmentJobStatus.FAILED_RESOLVE
             job.last_error = f"resolve_error:{exc.__class__.__name__}"
             await service.repository.session.commit()
             return job
 
-        job.status = MacroEnrichmentJobStatus.resolved
+        job.status = MacroEnrichmentJobStatus.RESOLVED
         job.resolve_model = model
         job.resolved_payload = normalize_macro_payload(resolved)
         job.resolved_at = datetime.datetime.now(datetime.UTC)

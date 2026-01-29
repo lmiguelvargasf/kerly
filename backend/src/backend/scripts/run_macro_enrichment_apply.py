@@ -33,7 +33,7 @@ async def _dispatch_all(
 ) -> None:
     async with alchemy_config.get_session() as session:
         stmt = select(MacroEnrichmentJobModel.id).where(
-            MacroEnrichmentJobModel.status == MacroEnrichmentJobStatus.resolved,
+            MacroEnrichmentJobModel.status == MacroEnrichmentJobStatus.RESOLVED,
             MacroEnrichmentJobModel.apply_attempts < MAX_APPLY_ATTEMPTS,
             MacroEnrichmentJobModel.target_type == "menu_item",
         )
@@ -72,9 +72,9 @@ async def _dispatch_all(
     for job_id in job_ids:
         try:
             job = await apply_macro_enrichment_job(job_id, threshold=threshold)
-            if job.status == MacroEnrichmentJobStatus.applied:
+            if job.status == MacroEnrichmentJobStatus.APPLIED:
                 applied += 1
-            elif job.status == MacroEnrichmentJobStatus.skipped_low_confidence:
+            elif job.status == MacroEnrichmentJobStatus.SKIPPED_LOW_CONFIDENCE:
                 skipped += 1
             else:
                 failed += 1

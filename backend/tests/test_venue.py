@@ -6,7 +6,7 @@ async def test_venue_model_create_and_get(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-123",
             name="Example Cafe",
-            category=VenueCategory.cafe,
+            category=VenueCategory.CAFE,
             menu_url="https://example.com/menu",
             phone="+14155550123",
             city="San Francisco",
@@ -23,14 +23,14 @@ async def test_venue_model_create_and_get(db_sessionmaker) -> None:
     assert fetched is not None
     assert fetched.id == venue_id
     assert fetched.yelp_id == "yelp-venue-123"
-    assert fetched.category == VenueCategory.cafe
+    assert fetched.category == VenueCategory.CAFE
 
 
 def test_venue_full_address_with_address2() -> None:
     venue = VenueModel(
         yelp_id="yelp-venue-124",
         name="Example Cafe",
-        category=VenueCategory.cafe,
+        category=VenueCategory.CAFE,
         address1="647A Kansas St",
         address2="Suite 3",
         city="San Francisco",
@@ -46,7 +46,7 @@ def test_venue_full_address_ignores_blank_address2() -> None:
     venue = VenueModel(
         yelp_id="yelp-venue-125",
         name="Example Cafe",
-        category=VenueCategory.cafe,
+        category=VenueCategory.CAFE,
         address1="647A Kansas St",
         address2="",
         city="San Francisco",
@@ -61,7 +61,7 @@ def test_venue_full_address_none_when_missing() -> None:
     venue = VenueModel(
         yelp_id="yelp-venue-126",
         name="Example Cafe",
-        category=VenueCategory.cafe,
+        category=VenueCategory.CAFE,
     )
 
     assert venue.full_address is None
