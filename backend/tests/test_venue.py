@@ -116,13 +116,11 @@ async def test_venue_is_menu_url_valid_returns_true_for_2xx(mocker) -> None:
     response = httpx.Response(200, request=request)
     client = mocker.Mock(spec=httpx.AsyncClient)
     client.head = mocker.AsyncMock(return_value=response)
-    custom_timeout = httpx.Timeout(1.0)
 
-    assert await venue.is_menu_url_valid(client, request_timeout=custom_timeout) is True
+    assert await venue.is_menu_url_valid(client) is True
     client.head.assert_called_once()
     _, kwargs = client.head.call_args
     assert kwargs["follow_redirects"] is True
-    assert kwargs["timeout"] == custom_timeout
 
 
 async def test_venue_is_menu_url_valid_returns_false_for_non_2xx(

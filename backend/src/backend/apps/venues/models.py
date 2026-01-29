@@ -89,8 +89,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     async def is_menu_url_valid(
         self,
         client: httpx.AsyncClient,
-        *,
-        request_timeout: httpx.Timeout | None = None,
     ) -> bool:
         if not self.menu_url:
             return False
@@ -99,7 +97,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
             response = await client.head(
                 self.menu_url,
                 follow_redirects=True,
-                timeout=request_timeout or httpx.Timeout(5.0),
             )
         except httpx.HTTPError:
             return False
