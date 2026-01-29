@@ -3,6 +3,7 @@ from decimal import Decimal
 from enum import StrEnum, auto
 from typing import TypedDict
 
+import httpx
 from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
 from sqlalchemy import (
@@ -66,6 +67,26 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         JSON, default=None
     )
     raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
+
+    async def is_menu_url_valid(
+        self,
+        client: httpx.AsyncClient,
+        *,
+        request_timeout: httpx.Timeout | None = None,
+    ) -> bool:
+        if not self.menu_url:
+            return False
+
+        try:
+            response = await client.head(
+                self.menu_url,
+                follow_redirects=True,
+                timeout=request_timeout or httpx.Timeout(5.0),
+            )
+        except httpx.HTTPError:
+            return False
+
+        return response.is_success
 
     menu_items: Mapped[list[MenuItemModel]] = relationship(
         back_populates="venue",
