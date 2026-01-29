@@ -54,7 +54,7 @@ async def create_run(
     output_json: dict[str, object] | None = None,
     latency_ms: int | None = None,
     status: RunStatus,
-    error: str | None = None,
+    error_message: str | None = None,
     confidence: float | None = None,
 ) -> RunModel:
     run = RunModel(
@@ -68,7 +68,7 @@ async def create_run(
         output_json=output_json,
         latency_ms=latency_ms,
         status=status,
-        error=error,
+        error_message=error_message,
         confidence=confidence,
     )
     session.add(run)

@@ -36,7 +36,7 @@ async def test_trace_run_captures_metadata(db_session: AsyncSession) -> None:
     stmt = select(RunModel).where(RunModel.job_id == 456)
     run = await db_session.scalar(stmt)
     assert run is not None
-    assert run.status == RunStatus.success
+    assert run.status == RunStatus.SUCCESS
     assert run.prompt_id == prompt.id
     assert run.output_json == {"data": "ok", "confidence": 0.9}
     assert run.confidence == 0.9
@@ -64,9 +64,9 @@ async def test_trace_run_handles_errors(db_session: AsyncSession) -> None:
     stmt = select(RunModel).where(RunModel.job_id == 789)
     run = await db_session.scalar(stmt)
     assert run is not None
-    assert run.status == RunStatus.error
-    assert run.error is not None
-    assert "ValueError: Something went wrong" in run.error
+    assert run.status == RunStatus.ERROR
+    assert run.error_message is not None
+    assert "ValueError: Something went wrong" in run.error_message
 
 
 async def test_trace_run_skips_without_session_or_job_id(
