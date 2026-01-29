@@ -84,7 +84,11 @@ class RunModel(IdentityAuditBase):
     output_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
     status: Mapped[RunStatus] = mapped_column(
-        SAEnum(RunStatus, name="run_status"),
+        SAEnum(
+            RunStatus,
+            name="run_status",
+            values_callable=lambda enum_cls: [member.value for member in enum_cls],
+        ),
         nullable=False,
         default=RunStatus.PENDING,
     )
