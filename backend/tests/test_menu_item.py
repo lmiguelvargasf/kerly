@@ -93,3 +93,4 @@ async def test_menu_item_model_unique_position_per_venue(db_sessionmaker) -> Non
 
         with pytest.raises(IntegrityError):
             await session.flush()
+        await session.rollback()

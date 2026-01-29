@@ -92,7 +92,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
 class MenuItemModel(IdentityAuditBase):
     __tablename__ = "menu_item"
     __table_args__ = (
-        Index("ix_menu_item_venue_position", "venue_id", "position"),
         Index("ix_menu_item_venue_name", "venue_id", "name"),
         UniqueConstraint("venue_id", "position", name="uq_menu_item_venue_position"),
     )

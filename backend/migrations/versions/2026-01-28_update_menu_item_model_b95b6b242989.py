@@ -63,8 +63,8 @@ def upgrade() -> None:
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=UserWarning)
         with op.get_context().autocommit_block():
-            schema_upgrades()
             data_upgrades()
+            schema_upgrades()
 
 
 def downgrade() -> None:
@@ -82,6 +82,7 @@ def schema_upgrades() -> None:
         batch_op.drop_index(batch_op.f("ix_menu_item_dedupe_key"))
         batch_op.drop_index(batch_op.f("ix_menu_item_deleted_at"))
         batch_op.drop_index(batch_op.f("ix_menu_item_normalized_name"))
+        batch_op.drop_index(batch_op.f("ix_menu_item_venue_position"))
         batch_op.drop_constraint(
             batch_op.f("uq_menu_item_venue_dedupe"), type_="unique"
         )
@@ -107,7 +108,7 @@ def schema_downgrades() -> None:
                 "dedupe_key",
                 sa.VARCHAR(length=512),
                 autoincrement=False,
-                nullable=False,
+                nullable=True,
             )
         )
         batch_op.add_column(
@@ -123,11 +124,14 @@ def schema_downgrades() -> None:
                 "normalized_name",
                 sa.VARCHAR(length=255),
                 autoincrement=False,
-                nullable=False,
+                nullable=True,
             )
         )
         batch_op.drop_constraint("uq_menu_item_venue_position", type_="unique")
         batch_op.drop_index("ix_menu_item_venue_name")
+        batch_op.create_index(
+            "ix_menu_item_venue_position", ["venue_id", "position"], unique=False
+        )
         batch_op.create_unique_constraint(
             batch_op.f("uq_menu_item_venue_dedupe"),
             ["venue_id", "dedupe_key"],
@@ -149,7 +153,27 @@ def schema_downgrades() -> None:
 
 
 def data_upgrades() -> None:
-    """Add any optional data upgrade migrations here!"""
+    """Normalize menu item positions per venue before unique constraint."""
+    op.execute(
+        sa.text(
+            """
+            WITH ranked AS (
+                SELECT
+                    id,
+                    venue_id,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY venue_id
+                        ORDER BY created_at NULLS LAST, id
+                    ) - 1 AS new_position
+                FROM menu_item
+            )
+            UPDATE menu_item
+            SET position = ranked.new_position
+            FROM ranked
+            WHERE menu_item.id = ranked.id
+            """
+        )
+    )
 
 
 def data_downgrades() -> None:

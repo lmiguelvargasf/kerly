@@ -1,4 +1,3 @@
-from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -8,8 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.venues.agent import ExtractedMenu, ExtractedMenuItem
 from backend.apps.venues.menu_ingestion.normalize import (
-    make_dedupe_key,
-    normalize_name,
     parse_price,
     to_decimal,
 )
@@ -34,40 +31,13 @@ class _PreparedItem:
     protein_g: Decimal | None
     carbs_g: Decimal | None
     fat_g: Decimal | None
-    dedupe_key: str
 
 
 def _has_text(value: str | None) -> bool:
     return bool(value and value.strip())
 
 
-def _merge_payload_item(
-    base: ExtractedMenuItem,
-    incoming: ExtractedMenuItem,
-) -> ExtractedMenuItem:
-    merged = base.model_copy(deep=True)
-    if not _has_text(merged.description) and _has_text(incoming.description):
-        merged.description = incoming.description
-    if not _has_text(merged.image_url) and _has_text(incoming.image_url):
-        merged.image_url = incoming.image_url
-    if not _has_text(merged.price) and _has_text(incoming.price):
-        merged.price = incoming.price
-    if merged.calories is None and incoming.calories is not None:
-        merged.calories = incoming.calories
-    if merged.protein_g is None and incoming.protein_g is not None:
-        merged.protein_g = incoming.protein_g
-    if merged.carbs_g is None and incoming.carbs_g is not None:
-        merged.carbs_g = incoming.carbs_g
-    if merged.fat_g is None and incoming.fat_g is not None:
-        merged.fat_g = incoming.fat_g
-    if not merged.categories and incoming.categories:
-        merged.categories = incoming.categories
-    merged.position = min(merged.position, incoming.position)
-    return merged
-
-
 def _prepare_item(item: ExtractedMenuItem) -> _PreparedItem:
-    normalized = normalize_name(item.name)
     parsed_price = parse_price(item.price)
     return _PreparedItem(
         item=item,
@@ -76,21 +46,7 @@ def _prepare_item(item: ExtractedMenuItem) -> _PreparedItem:
         protein_g=to_decimal(item.protein_g),
         carbs_g=to_decimal(item.carbs_g),
         fat_g=to_decimal(item.fat_g),
-        dedupe_key=make_dedupe_key(normalized, parsed_price),
     )
-
-
-def _dedupe_payload(items: Iterable[ExtractedMenuItem]) -> dict[str, _PreparedItem]:
-    deduped: dict[str, _PreparedItem] = {}
-    for item in items:
-        prepared = _prepare_item(item)
-        existing = deduped.get(prepared.dedupe_key)
-        if existing is None:
-            deduped[prepared.dedupe_key] = prepared
-            continue
-        merged_item = _merge_payload_item(existing.item, item)
-        deduped[prepared.dedupe_key] = _prepare_item(merged_item)
-    return deduped
 
 
 def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
@@ -178,16 +134,15 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
     await session.commit()
 
     items_total = len(menu.items)
-    deduped = _dedupe_payload(menu.items)
-    deduped_within_payload = items_total - len(deduped)
+    deduped_within_payload = 0
 
     items_created = 0
     items_updated = 0
     items_skipped = 0
 
     try:
-        if deduped:
-            positions = [prepared.item.position for prepared in deduped.values()]
+        if menu.items:
+            positions = {item.position for item in menu.items}
             existing_items = await session.scalars(
                 select(MenuItemModel).where(
                     MenuItemModel.venue_id == job.venue_id,
@@ -198,7 +153,8 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
         else:
             existing_by_key = {}
 
-        for prepared in deduped.values():
+        for item in menu.items:
+            prepared = _prepare_item(item)
             existing = existing_by_key.get(prepared.item.position)
             if existing is None:
                 session.add(
