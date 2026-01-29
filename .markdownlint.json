@@ -1,7 +1,7 @@
 {
   "default": true,
-  "MD013": {
-    "code_blocks": false
-  },
+  "MD007": false,
+  "MD013": false,
+  "MD029": false,
   "MD041": false
 }
