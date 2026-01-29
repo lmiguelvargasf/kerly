@@ -7,6 +7,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     Float,
     ForeignKey,
     Index,
@@ -16,7 +17,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.apps.mixins import SoftDeleteMixin
@@ -72,6 +75,11 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     )
 
     menu_ingestion_jobs: Mapped[list[MenuIngestionJobModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+    menu_sync_jobs: Mapped[list[MenuSyncJobModel]] = relationship(
         back_populates="venue",
         cascade="all, delete-orphan",
         lazy="raise",
@@ -199,5 +207,138 @@ class MenuIngestionJobModel(IdentityAuditBase):
 
     venue: Mapped[VenueModel] = relationship(
         back_populates="menu_ingestion_jobs",
+        lazy="raise",
+    )
+
+
+class MenuSyncStatus(StrEnum):
+    PENDING = auto()
+    URL_VALIDATED = auto()
+    NO_MENU_URL = auto()
+    EXTRACTED = auto()
+    SYNCED = auto()
+    FAILED = auto()
+
+
+class URLResolutionMethod(StrEnum):
+    YELP = auto()
+    SEARCH = auto()
+    MANUAL = auto()
+
+
+class MenuSyncFailedStage(StrEnum):
+    URL = auto()
+    EXTRACT = auto()
+    SYNC = auto()
+
+
+class MenuSyncSummary(TypedDict):
+    total_items: int
+    created: int
+    updated: int
+    skipped: int
+
+
+class MenuSyncJobModel(IdentityAuditBase):
+    __tablename__ = "menu_sync_job"
+    __table_args__ = (
+        # Attemps must be non-negative
+        CheckConstraint(
+            "url_validation_attempts >= 0", name="ck_menu_sync_url_attempts_ge_0"
+        ),
+        CheckConstraint(
+            "extraction_attempts >= 0", name="ck_menu_sync_extraction_attempts_ge_0"
+        ),
+        # failed_stage is set IFF status == 'failed'
+        CheckConstraint(
+            "(status = 'failed' AND failed_stage IS NOT NULL) OR "
+            "(status <> 'failed' AND failed_stage IS NULL)",
+            name="ck_menu_sync_failed_stage_consistent",
+        ),
+        # If status says we have a usable URL, final_url must exist
+        CheckConstraint(
+            "(status NOT IN ('url_validated','extracted','synced')) OR "
+            "(final_url IS NOT NULL)",
+            name="ck_menu_sync_final_url_when_validated_or_later",
+        ),
+        # If no_menu_url, final_url must be NULL
+        CheckConstraint(
+            "(status <> 'no_menu_url') OR (final_url IS NULL)",
+            name="ck_menu_sync_no_menu_url_has_no_final_url",
+        ),
+        # If extracted/synced, payload must exist
+        CheckConstraint(
+            "(status NOT IN ('extracted','synced')) OR (extracted_payload IS NOT NULL)",
+            name="ck_menu_sync_payload_when_extracted_or_synced",
+        ),
+        # If final_url is set, resolution method must be set
+        CheckConstraint(
+            "(final_url IS NULL) OR (url_resolution_method IS NOT NULL)",
+            name="ck_menu_sync_resolution_method_when_final_url",
+        ),
+    )
+
+    venue_id: Mapped[int] = mapped_column(
+        ForeignKey("venue.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    status: Mapped[MenuSyncStatus] = mapped_column(
+        sa_enum_from_values(MenuSyncStatus, "menu_sync_status"),
+        default=MenuSyncStatus.PENDING,
+        server_default=text("'pending'"),
+        nullable=False,
+        index=True,
+    )
+
+    original_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    url_resolution_method: Mapped[URLResolutionMethod | None] = mapped_column(
+        sa_enum_from_values(URLResolutionMethod, "menu_sync_url_resolution_method"),
+        nullable=True,
+        default=None,
+    )
+
+    url_validation_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+    extraction_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+    )
+
+    extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
+    url_validated_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTimeUTC(timezone=True),
+        default=None,
+    )
+    extracted_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTimeUTC(timezone=True),
+        default=None,
+    )
+    synced_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTimeUTC(timezone=True),
+        default=None,
+    )
+
+    summary: Mapped[MenuSyncSummary | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
+    failed_stage: Mapped[MenuSyncFailedStage | None] = mapped_column(
+        sa_enum_from_values(MenuSyncFailedStage, "menu_sync_failed_stage"),
+        default=None,
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, default=None)
+
+    venue: Mapped[VenueModel] = relationship(
+        back_populates="menu_sync_jobs",
         lazy="raise",
     )
