@@ -97,6 +97,8 @@ class VenueAdminView(BaseModelView):
             return HasMany("menu_items", identity="menu-item")
         if field.name == "menu_ingestion_jobs":
             return HasMany("menu_ingestion_jobs", identity="menu-ingestion-job")
+        if field.name == "menu_sync_jobs":
+            return HasMany("menu_sync_jobs", identity="menu-sync-job")
         if field.name in cls.link_fields:
             return cls._link_field(field)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
