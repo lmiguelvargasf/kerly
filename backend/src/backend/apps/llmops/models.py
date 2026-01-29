@@ -1,4 +1,4 @@
-from enum import StrEnum
+from enum import StrEnum, auto
 
 from advanced_alchemy.base import IdentityAuditBase
 from sqlalchemy import (
@@ -20,9 +20,9 @@ from sqlalchemy_utils import generic_relationship
 
 
 class RunStatus(StrEnum):
-    PENDING = "pending"
-    SUCCESS = "success"
-    ERROR = "error"
+    PENDING = auto()
+    SUCCESS = auto()
+    ERROR = auto()
 
 
 class PromptModel(IdentityAuditBase):
