@@ -52,14 +52,14 @@ async def test_create_run_success(db_session: AsyncSession) -> None:
         input_json={"key": "input"},
         output_json={"key": "output"},
         latency_ms=100,
-        status=RunStatus.success,
+        status=RunStatus.SUCCESS,
         confidence=0.95,
     )
 
     assert run.id is not None
     assert run.prompt_id == prompt.id
     assert run.job_id == 123
-    assert run.status == RunStatus.success
+    assert run.status == RunStatus.SUCCESS
     assert run.confidence == 0.95
 
     # Verify persistence

@@ -72,8 +72,8 @@ def trace_run(
                 kwargs["prompt"] = prompt  # type: ignore[assignment]
 
             start_time = time.time()
-            status = RunStatus.success
-            error: str | None = None
+            status = RunStatus.SUCCESS
+            error_message: str | None = None
             result: Any = None
             output_json: dict[str, Any] | None = None
             confidence: float | None = None
@@ -102,8 +102,8 @@ def trace_run(
                     if len(result) > 1 and isinstance(result[1], str):
                         model = result[1]
             except Exception as exc:
-                status = RunStatus.error
-                error = f"{exc.__class__.__name__}: {exc!s}"
+                status = RunStatus.ERROR
+                error_message = f"{exc.__class__.__name__}: {exc!s}"
                 raise
             finally:
                 latency_ms = int((time.time() - start_time) * 1000)
@@ -120,7 +120,7 @@ def trace_run(
                         output_json=output_json,
                         latency_ms=latency_ms,
                         status=status,
-                        error=error,
+                        error_message=error_message,
                         confidence=confidence,
                     )
 

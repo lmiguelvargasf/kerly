@@ -20,7 +20,7 @@ class RunAdminView(ModelView):
         "id",
         "input_json",
         "output_json",
-        "error",
+        "error_message",
     )
 
     list_fields = (
@@ -51,7 +51,7 @@ class RunAdminView(ModelView):
         "stage",
         "model",
         "status",
-        "error",
+        "error_message",
     )
     sortable_fields = (
         "id",
