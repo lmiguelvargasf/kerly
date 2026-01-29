@@ -68,6 +68,24 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     )
     raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
+    menu_items: Mapped[list[MenuItemModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+        order_by="MenuItemModel.position",
+    )
+
+    menu_ingestion_jobs: Mapped[list[MenuIngestionJobModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+    menu_sync_jobs: Mapped[list[MenuSyncJobModel]] = relationship(
+        back_populates="venue",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
+
     async def is_menu_url_valid(
         self,
         client: httpx.AsyncClient,
@@ -87,24 +105,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
             return False
 
         return response.is_success
-
-    menu_items: Mapped[list[MenuItemModel]] = relationship(
-        back_populates="venue",
-        cascade="all, delete-orphan",
-        lazy="raise",
-        order_by="MenuItemModel.position",
-    )
-
-    menu_ingestion_jobs: Mapped[list[MenuIngestionJobModel]] = relationship(
-        back_populates="venue",
-        cascade="all, delete-orphan",
-        lazy="raise",
-    )
-    menu_sync_jobs: Mapped[list[MenuSyncJobModel]] = relationship(
-        back_populates="venue",
-        cascade="all, delete-orphan",
-        lazy="raise",
-    )
 
     @property
     def full_address(self) -> str | None:
