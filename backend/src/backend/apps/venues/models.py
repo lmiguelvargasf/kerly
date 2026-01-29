@@ -314,7 +314,7 @@ class MenuSyncJobModel(IdentityAuditBase):
     )
 
     extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
-        JSONB, default=None
+        JSONB(none_as_null=True), default=None
     )
     url_validated_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTimeUTC(timezone=True),
@@ -329,7 +329,9 @@ class MenuSyncJobModel(IdentityAuditBase):
         default=None,
     )
 
-    summary: Mapped[MenuSyncSummary | None] = mapped_column(JSONB, default=None)
+    summary: Mapped[MenuSyncSummary | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
     failed_stage: Mapped[MenuSyncFailedStage | None] = mapped_column(
         sa_enum_from_values(MenuSyncFailedStage, "menu_sync_failed_stage"),
         default=None,

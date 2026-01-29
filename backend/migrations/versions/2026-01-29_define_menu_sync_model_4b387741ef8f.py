@@ -183,12 +183,18 @@ def schema_upgrades() -> None:
             nullable=False,
         ),
         sa.Column(
-            "extracted_payload", postgresql.JSONB(astext_type=sa.Text()), nullable=True
+            "extracted_payload",
+            postgresql.JSONB(astext_type=sa.Text(), none_as_null=True),
+            nullable=True,
         ),
         sa.Column("url_validated_at", sa.DateTimeUTC(timezone=True), nullable=True),
         sa.Column("extracted_at", sa.DateTimeUTC(timezone=True), nullable=True),
         sa.Column("synced_at", sa.DateTimeUTC(timezone=True), nullable=True),
-        sa.Column("summary", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column(
+            "summary",
+            postgresql.JSONB(astext_type=sa.Text(), none_as_null=True),
+            nullable=True,
+        ),
         sa.Column(
             "failed_stage",
             menu_sync_failed_stage,
