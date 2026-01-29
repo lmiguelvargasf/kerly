@@ -50,7 +50,7 @@ async def _dispatch_job(*, venue_id: int) -> None:
             .where(
                 MenuIngestionJobModel.venue_id == venue.id,
                 MenuIngestionJobModel.menu_url == normalized,
-                MenuIngestionJobModel.status == MenuIngestionJobStatus.fetched,
+                MenuIngestionJobModel.status == MenuIngestionJobStatus.FETCHED,
             )
             .order_by(MenuIngestionJobModel.id.desc())
         )

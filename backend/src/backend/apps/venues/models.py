@@ -17,19 +17,19 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.apps.mixins import SoftDeleteMixin
+from backend.db.helpers import sa_enum_from_values
 
 
 class VenueCategory(StrEnum):
-    restaurant = auto()
-    cafe = auto()
-    coffee_shop = auto()
-    bar = auto()
-    bakery = auto()
-    fast_food = auto()
+    RESTAURANT = auto()
+    CAFE = auto()
+    COFFEE_SHOP = auto()
+    BAR = auto()
+    BAKERY = auto()
+    FAST_FOOD = auto()
 
 
 class VenueModel(SoftDeleteMixin, IdentityAuditBase):
@@ -38,7 +38,7 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     yelp_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(255))
     category: Mapped[VenueCategory] = mapped_column(
-        SAEnum(VenueCategory, name="venue_category")
+        sa_enum_from_values(VenueCategory, "venue_category")
     )
     image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
@@ -122,15 +122,15 @@ class MenuItemModel(IdentityAuditBase):
 
 
 class MenuIngestionJobStatus(StrEnum):
-    pending = auto()
-    fetching = auto()
-    fetched = auto()
-    extracting = auto()
-    extracted = auto()
-    validated = auto()
-    done = auto()
-    failed_extract = auto()
-    failed = auto()
+    PENDING = auto()
+    FETCHING = auto()
+    FETCHED = auto()
+    EXTRACTING = auto()
+    EXTRACTED = auto()
+    VALIDATED = auto()
+    DONE = auto()
+    FAILED_EXTRACT = auto()
+    FAILED = auto()
 
 
 class MenuIngestionPersistSummary(TypedDict):
@@ -154,8 +154,8 @@ class MenuIngestionJobModel(IdentityAuditBase):
     )
     menu_url: Mapped[str] = mapped_column(String(2048))
     status: Mapped[MenuIngestionJobStatus] = mapped_column(
-        SAEnum(MenuIngestionJobStatus, name="menu_ingestion_job_status"),
-        default=MenuIngestionJobStatus.pending,
+        sa_enum_from_values(MenuIngestionJobStatus, "menu_ingestion_job_status"),
+        default=MenuIngestionJobStatus.PENDING,
         nullable=False,
         index=True,
     )

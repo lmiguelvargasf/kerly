@@ -4,19 +4,20 @@ from enum import StrEnum, auto
 from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import BigIntIdentity, DateTimeUTC
 from sqlalchemy import JSON, Float, Index, Integer, String
-from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy_utils import generic_relationship
 
+from backend.db.helpers import sa_enum_from_values
+
 
 class MacroEnrichmentJobStatus(StrEnum):
-    resolving = auto()
-    resolved = auto()
-    applying = auto()
-    applied = auto()
-    skipped_low_confidence = auto()
-    failed_resolve = auto()
-    failed_apply = auto()
+    RESOLVING = auto()
+    RESOLVED = auto()
+    APPLYING = auto()
+    APPLIED = auto()
+    SKIPPED_LOW_CONFIDENCE = auto()
+    FAILED_RESOLVE = auto()
+    FAILED_APPLY = auto()
 
 
 class MacroEnrichmentJobModel(IdentityAuditBase):
@@ -39,8 +40,8 @@ class MacroEnrichmentJobModel(IdentityAuditBase):
         nullable=False,
     )
     status: Mapped[MacroEnrichmentJobStatus] = mapped_column(
-        SAEnum(MacroEnrichmentJobStatus, name="macro_enrichment_job_status"),
-        default=MacroEnrichmentJobStatus.resolving,
+        sa_enum_from_values(MacroEnrichmentJobStatus, "macro_enrichment_job_status"),
+        default=MacroEnrichmentJobStatus.RESOLVING,
         nullable=False,
         index=True,
     )

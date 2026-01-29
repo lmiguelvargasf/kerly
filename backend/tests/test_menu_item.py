@@ -11,7 +11,7 @@ async def test_menu_item_model_create_and_get(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-456",
             name="Example Cafe",
-            category=VenueCategory.cafe,
+            category=VenueCategory.CAFE,
         )
         session.add(venue)
         await session.flush()
@@ -53,7 +53,7 @@ async def test_menu_item_model_unique_position_per_venue(db_sessionmaker) -> Non
         venue = VenueModel(
             yelp_id="yelp-venue-457",
             name="Example Cafe",
-            category=VenueCategory.cafe,
+            category=VenueCategory.CAFE,
         )
         session.add(venue)
         await session.flush()

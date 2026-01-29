@@ -185,7 +185,7 @@ async def fetch_menu_ingestion_job(
     async with session_from(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
-        if job.status == MenuIngestionJobStatus.fetched:
+        if job.status == MenuIngestionJobStatus.FETCHED:
             logger.info("Menu ingestion job {} already fetched; skipping", job_id)
             return job
         attempts = 0
@@ -201,7 +201,7 @@ async def fetch_menu_ingestion_job(
             last_error = f"normalize_url:{exc}"
         else:
             final_url = normalized_url
-            job.status = MenuIngestionJobStatus.fetching
+            job.status = MenuIngestionJobStatus.FETCHING
             await service.repository.session.commit()
 
             async with _client_context(client, settings.timeout) as active_client:
@@ -244,9 +244,9 @@ async def fetch_menu_ingestion_job(
                     )
 
         job.status = (
-            MenuIngestionJobStatus.fetched
+            MenuIngestionJobStatus.FETCHED
             if success is not None
-            else MenuIngestionJobStatus.failed
+            else MenuIngestionJobStatus.FAILED
         )
         job.fetch_attempts = (job.fetch_attempts or 0) + attempts
         job.final_url = final_url

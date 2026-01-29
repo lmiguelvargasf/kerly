@@ -17,7 +17,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-301",
             name="Sample Grill",
-            category=VenueCategory.restaurant,
+            category=VenueCategory.RESTAURANT,
         )
         session.add(venue)
         await session.commit()
@@ -82,7 +82,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         job = MenuIngestionJobModel(
             venue_id=venue_id,
             menu_url="https://example.com/menu",
-            status=MenuIngestionJobStatus.extracted,
+            status=MenuIngestionJobStatus.EXTRACTED,
             extracted_payload=extracted_payload,
         )
         session.add(job)
@@ -101,7 +101,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         job = await session.get(MenuIngestionJobModel, job_id)
 
     assert job is not None
-    assert job.status == MenuIngestionJobStatus.done
+    assert job.status == MenuIngestionJobStatus.DONE
     assert job.persist_summary == {
         "items_total": 4,
         "items_created": 4,
@@ -128,7 +128,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         job = MenuIngestionJobModel(
             venue_id=venue_id,
             menu_url="https://example.com/menu",
-            status=MenuIngestionJobStatus.extracted,
+            status=MenuIngestionJobStatus.EXTRACTED,
             extracted_payload=extracted_payload,
         )
         session.add(job)
@@ -147,7 +147,7 @@ async def test_persist_menu_items_idempotent(db_sessionmaker) -> None:
         second_job = await session.get(MenuIngestionJobModel, second_job_id)
 
     assert second_job is not None
-    assert second_job.status == MenuIngestionJobStatus.done
+    assert second_job.status == MenuIngestionJobStatus.DONE
     assert second_job.persist_summary["items_created"] == 0
     assert second_job.persist_summary["items_updated"] == 0
     assert second_job.persist_summary["items_skipped"] == 4
@@ -159,7 +159,7 @@ async def test_persist_menu_items_updates_by_position(db_sessionmaker) -> None:
         venue = VenueModel(
             yelp_id="yelp-venue-302",
             name="Sample Grill",
-            category=VenueCategory.restaurant,
+            category=VenueCategory.RESTAURANT,
         )
         session.add(venue)
         await session.commit()
@@ -206,7 +206,7 @@ async def test_persist_menu_items_updates_by_position(db_sessionmaker) -> None:
         job = MenuIngestionJobModel(
             venue_id=venue_id,
             menu_url="https://example.com/menu",
-            status=MenuIngestionJobStatus.extracted,
+            status=MenuIngestionJobStatus.EXTRACTED,
             extracted_payload=extracted_payload,
         )
         session.add(job)
@@ -225,7 +225,7 @@ async def test_persist_menu_items_updates_by_position(db_sessionmaker) -> None:
         job = await session.get(MenuIngestionJobModel, job_id)
 
     assert job is not None
-    assert job.status == MenuIngestionJobStatus.done
+    assert job.status == MenuIngestionJobStatus.DONE
     assert len(items) == 1
     assert items[0].position == 0
     assert items[0].description == "Juicy"

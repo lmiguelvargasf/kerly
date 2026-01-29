@@ -23,8 +23,8 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
         conditions = [
             MenuIngestionJobModel.status.in_(
                 [
-                    MenuIngestionJobStatus.extracted,
-                    MenuIngestionJobStatus.validated,
+                    MenuIngestionJobStatus.EXTRACTED,
+                    MenuIngestionJobStatus.VALIDATED,
                 ]
             )
         ]
@@ -62,7 +62,7 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
             logger.error("Failed to process job {}: {}", job_id, exc)
             continue
 
-        if job.status == MenuIngestionJobStatus.done:
+        if job.status == MenuIngestionJobStatus.DONE:
             summary = job.persist_summary or {}
             logger.info(
                 "Job #{job_id} persisted items created={created} updated={updated} "

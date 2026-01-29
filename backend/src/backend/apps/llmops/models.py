@@ -14,9 +14,10 @@ from sqlalchemy import (
     UniqueConstraint,
     desc,
 )
-from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy_utils import generic_relationship
+
+from backend.db.helpers import sa_enum_from_values
 
 
 class RunStatus(StrEnum):
@@ -84,11 +85,7 @@ class RunModel(IdentityAuditBase):
     output_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
     status: Mapped[RunStatus] = mapped_column(
-        SAEnum(
-            RunStatus,
-            name="run_status",
-            values_callable=lambda enum_cls: [member.value for member in enum_cls],
-        ),
+        sa_enum_from_values(RunStatus, "run_status"),
         nullable=False,
         default=RunStatus.PENDING,
     )

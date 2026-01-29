@@ -30,8 +30,8 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
         conditions = [
             MenuIngestionJobModel.status.in_(
                 [
-                    MenuIngestionJobStatus.fetched,
-                    MenuIngestionJobStatus.failed_extract,
+                    MenuIngestionJobStatus.FETCHED,
+                    MenuIngestionJobStatus.FAILED_EXTRACT,
                 ]
             ),
             MenuIngestionJobModel.extract_attempts < MAX_EXTRACT_ATTEMPTS,
@@ -69,7 +69,7 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
             failures += 1
             logger.error("Failed to process job {}: {}", job_id, exc)
             continue
-        if job.status == MenuIngestionJobStatus.extracted:
+        if job.status == MenuIngestionJobStatus.EXTRACTED:
             successes += 1
         else:
             failures += 1
