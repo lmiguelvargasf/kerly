@@ -69,7 +69,7 @@ def test_venue_full_address_none_when_missing() -> None:
     assert venue.full_address is None
 
 
-async def test_venue_is_menu_url_valid_async_returns_false_when_missing_menu_url(
+async def test_venue_is_menu_url_valid_returns_false_when_missing_menu_url(
     mocker,
 ) -> None:
     venue = VenueModel(
@@ -85,7 +85,7 @@ async def test_venue_is_menu_url_valid_async_returns_false_when_missing_menu_url
     client.head.assert_not_called()
 
 
-async def test_venue_is_menu_url_valid_async_returns_false_on_http_error(
+async def test_venue_is_menu_url_valid_returns_false_on_http_error(
     mocker,
 ) -> None:
     menu_url = "https://example.com/menu"
@@ -104,7 +104,7 @@ async def test_venue_is_menu_url_valid_async_returns_false_on_http_error(
     assert await venue.is_menu_url_valid(client) is False
 
 
-async def test_venue_is_menu_url_valid_async_returns_true_for_2xx(mocker) -> None:
+async def test_venue_is_menu_url_valid_returns_true_for_2xx(mocker) -> None:
     menu_url = "https://example.com/menu"
     venue = VenueModel(
         yelp_id="yelp-venue-212",
@@ -125,7 +125,7 @@ async def test_venue_is_menu_url_valid_async_returns_true_for_2xx(mocker) -> Non
     assert kwargs["timeout"] == custom_timeout
 
 
-async def test_venue_is_menu_url_valid_async_returns_false_for_non_2xx(
+async def test_venue_is_menu_url_valid_returns_false_for_non_2xx(
     mocker,
 ) -> None:
     menu_url = "https://example.com/menu"
