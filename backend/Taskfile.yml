@@ -28,6 +28,11 @@ tasks:
     cmds:
       - uv run litestar --app backend.application:create_app database make-migrations --autogenerate -m "{{.CLI_ARGS}}"
 
+  migrations:make:empty:
+    desc: Generate an empty migration
+    cmds:
+      - uv run litestar --app backend.application:create_app database make-migrations --no-autogenerate -m "{{.CLI_ARGS}}"
+
   migrations:migrate:
     desc: Apply database migrations
     cmds:

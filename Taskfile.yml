@@ -84,6 +84,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} migrations:make -- {{.CLI_ARGS}}"
 
+  backend:migrations:make:empty:
+    desc: Generate an empty migration
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} migrations:make:empty -- {{.CLI_ARGS}}"
+
   backend:migrations:migrate:
     desc: Run backend migrations
     deps: ["db:up"]
