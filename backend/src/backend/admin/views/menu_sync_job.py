@@ -1,6 +1,8 @@
-from typing import ClassVar
+from typing import Any, ClassVar
 
+from starlette.requests import Request
 from starlette_admin import BaseField
+from starlette_admin.exceptions import FormValidationError
 from starlette_admin.fields import HasOne
 
 from backend.admin.fields import AdminLinkField
@@ -107,6 +109,19 @@ class MenuSyncJobAdminView(BaseModelView):
         if field.name in cls.link_fields:
             return cls._link_field(field)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
+
+    async def validate(self, request: Request, data: dict[str, Any]) -> None:
+        venue = data.get("venue")
+        if venue in (None, ""):
+            raise FormValidationError({"venue": "Venue is required."})
+        for field in ("original_url", "final_url", "error_message"):
+            if data.get(field) == "":
+                data[field] = None
+        if data.get("final_url") and not data.get("url_resolution_method"):
+            raise FormValidationError(
+                {"url_resolution_method": "Required when final_url is set."}
+            )
+        await super().validate(request, data)
 
 
 view = MenuSyncJobAdminView(MenuSyncJobModel, icon="fa fa-refresh")
