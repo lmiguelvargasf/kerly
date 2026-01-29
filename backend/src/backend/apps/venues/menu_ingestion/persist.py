@@ -5,7 +5,7 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.venues.agent import ExtractedMenu, ExtractedMenuItem
+from backend.apps.venues.agents import ExtractedMenu, ExtractedMenuItem
 from backend.apps.venues.menu_ingestion.normalize import (
     parse_price,
     to_decimal,

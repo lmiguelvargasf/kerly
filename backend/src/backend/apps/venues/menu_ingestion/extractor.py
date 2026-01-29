@@ -6,7 +6,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai import GEMINI_MODELS, is_rate_limit_error
-from backend.apps.venues.agent import ExtractedMenu, extract_menu_from_content
+from backend.apps.venues.agents import ExtractedMenu, extract_menu_from_content
 from backend.apps.venues.models import (
     MenuIngestionJobModel,
     MenuIngestionJobStatus,
