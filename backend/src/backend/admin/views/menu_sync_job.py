@@ -15,6 +15,7 @@ class MenuSyncJobAdminView(BaseModelView):
     label = "Menu Sync Jobs"
     name = "Menu Sync Job"
     identity = "menu-sync-job"
+    create_template = "menu_sync_job_create.html"
 
     link_fields: ClassVar[dict[str, str]] = {
         "original_url": "Open Original URL",
