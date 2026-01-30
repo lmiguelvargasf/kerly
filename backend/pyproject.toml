@@ -38,7 +38,6 @@ dev = [
   "ruff>=0.14.10",
   "ty>=0.0.5",
   "ipython>=9.9.0",
-  "jupyterlab>=4.5.3",
 ]
 
 [tool.ruff]
