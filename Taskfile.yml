@@ -162,11 +162,6 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} create-admin-user -- {{.CLI_ARGS}}"
 
-  backend:venues:collect:
-    desc: Collect Yelp venues for a search region
-    deps: ["db:up"]
-    cmds:
-      - "{{.BACKEND_TASK}} venues:collect -- {{.CLI_ARGS}}"
   backend:menu-ingestion:
     desc: Run menu ingestion fetch job
     deps: ["db:up"]
@@ -196,6 +191,18 @@ tasks:
     deps: ["db:up"]
     cmds:
       - "{{.BACKEND_TASK}} macro-enrichment:apply -- {{.CLI_ARGS}}"
+
+  backend:venues:collect:
+    desc: Collect Yelp venues for a search region
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} venues:collect -- {{.CLI_ARGS}}"
+
+  backend:venues:cleanup-menu-urls:
+    desc: Validate venue menu URLs and clear invalid entries
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} venues:cleanup-menu-urls -- {{.CLI_ARGS}}"
 
   backend:venues:geojson:
     desc: Export venues to GeoJSON
