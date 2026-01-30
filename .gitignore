@@ -2,6 +2,7 @@
 .env
 .vscode/python.env
 backend/geo.json
+.fileid.db
 
 # generated rules
 .cursor/rules
