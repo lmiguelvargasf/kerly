@@ -9,7 +9,6 @@ class VenuePayload(BaseModel):
     category: VenueCategory
     image_url: str | None = None
     yelp_url: str | None = None
-    menu_url: str | None = None
     review_count: int | None = None
     rating: float | None = None
     price: str | None = None
