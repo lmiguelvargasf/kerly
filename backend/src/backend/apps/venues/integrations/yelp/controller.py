@@ -97,7 +97,7 @@ async def _process_point(
 
     if not collected:
         return 0
-    created, duplicates = await _save_businesses(service, collected)
+    created, duplicates = await _save_businesses(service, collected, client)
     logger.info(
         "Saved businesses lat={} lng={} returned={} created={} duplicates={}",
         point.latitude,
@@ -149,10 +149,11 @@ async def _fetch_page(
 async def _save_businesses(
     service: VenueService,
     businesses: Iterable[dict[str, Any]],
+    client: httpx.AsyncClient,
 ) -> tuple[int, int]:
     payloads: list[dict[str, Any]] = []
     for business in businesses:
-        payload = _build_payload(business)
+        payload = await _build_payload(business, client)
         if payload is None:
             continue
         payloads.append(payload.model_dump())
@@ -174,16 +175,55 @@ async def _save_businesses(
     return created, duplicates
 
 
-def _build_payload(business: dict[str, Any]) -> VenuePayload | None:
+async def _validate_menu_url(
+    menu_url: str | None,
+    *,
+    business_id: str,
+    client: httpx.AsyncClient,
+) -> str | None:
+    normalized = (menu_url or "").strip()
+    if not normalized:
+        return None
+    try:
+        response = await client.head(normalized, follow_redirects=True)
+    except httpx.HTTPError as exc:
+        logger.warning(
+            "Invalid menu_url for business id={} url={} error={}",
+            business_id,
+            normalized,
+            exc,
+        )
+        return None
+    if response.is_success:
+        return normalized
+    logger.warning(
+        "Invalid menu_url for business id={} url={} status={}",
+        business_id,
+        normalized,
+        response.status_code,
+    )
+    return None
+
+
+async def _build_payload(
+    business: dict[str, Any],
+    client: httpx.AsyncClient,
+) -> VenuePayload | None:
     coordinates = business["coordinates"]
     location = business["location"]
     try:
+        business_id = business.get("id", "unknown")
+        menu_url = await _validate_menu_url(
+            business["attributes"].get("menu_url"),
+            business_id=business_id,
+            client=client,
+        )
         return VenuePayload(
             yelp_id=business["id"],
             name=business["name"],
             image_url=business["image_url"],
             yelp_url=business["url"],
-            menu_url=business["attributes"].get("menu_url"),
+            menu_url=menu_url,
             category=VenueCategory.RESTAURANT,
             review_count=business["review_count"],
             rating=business["rating"],

@@ -83,7 +83,7 @@ async def test_menu_sync_job_requires_final_url_when_validated_or_later(
     async with db_sessionmaker() as session:
         job = MenuSyncJobModel(
             venue_id=venue_id,
-            status=MenuSyncStatus.URL_VALIDATED,
+            status=MenuSyncStatus.URL_RESOLVED,
             final_url=None,
         )
         session.add(job)
@@ -92,14 +92,14 @@ async def test_menu_sync_job_requires_final_url_when_validated_or_later(
         await session.rollback()
 
 
-async def test_menu_sync_job_no_menu_url_has_no_final_url(
+async def test_menu_sync_job_no_url_found_has_no_final_url(
     db_sessionmaker,
     venue_id,
 ) -> None:
     async with db_sessionmaker() as session:
         job = MenuSyncJobModel(
             venue_id=venue_id,
-            status=MenuSyncStatus.NO_MENU_URL,
+            status=MenuSyncStatus.NO_URL_FOUND,
             final_url="https://example.com/menu",
             url_resolution_method=URLResolutionMethod.SEARCH,
         )

@@ -68,26 +68,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     )
     raw_yelp: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
 
-    async def is_menu_url_valid(
-        self,
-        client: httpx.AsyncClient,
-        *,
-        request_timeout: httpx.Timeout | None = None,
-    ) -> bool:
-        if not self.menu_url:
-            return False
-
-        try:
-            response = await client.head(
-                self.menu_url,
-                follow_redirects=True,
-                timeout=request_timeout or httpx.Timeout(5.0),
-            )
-        except httpx.HTTPError:
-            return False
-
-        return response.is_success
-
     menu_items: Mapped[list[MenuItemModel]] = relationship(
         back_populates="venue",
         cascade="all, delete-orphan",
@@ -105,6 +85,23 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         cascade="all, delete-orphan",
         lazy="raise",
     )
+
+    async def is_menu_url_valid(
+        self,
+        client: httpx.AsyncClient,
+    ) -> bool:
+        if not self.menu_url:
+            return False
+
+        try:
+            response = await client.head(
+                self.menu_url,
+                follow_redirects=True,
+            )
+        except httpx.HTTPError:
+            return False
+
+        return response.is_success
 
     @property
     def full_address(self) -> str | None:
@@ -234,8 +231,8 @@ class MenuIngestionJobModel(IdentityAuditBase):
 
 class MenuSyncStatus(StrEnum):
     PENDING = auto()
-    URL_VALIDATED = auto()
-    NO_MENU_URL = auto()
+    URL_RESOLVED = auto()
+    NO_URL_FOUND = auto()
     EXTRACTED = auto()
     SYNCED = auto()
     FAILED = auto()
@@ -278,13 +275,13 @@ class MenuSyncJobModel(IdentityAuditBase):
         ),
         # If status says we have a usable URL, final_url must exist
         CheckConstraint(
-            "(status NOT IN ('url_validated','extracted','synced')) OR "
+            "(status NOT IN ('url_resolved','extracted','synced')) OR "
             "(final_url IS NOT NULL)",
             name="ck_menu_sync_final_url_when_validated_or_later",
         ),
-        # If no_menu_url, final_url must be NULL
+        # If no_url_found, final_url must be NULL
         CheckConstraint(
-            "(status <> 'no_menu_url') OR (final_url IS NULL)",
+            "(status <> 'no_url_found') OR (final_url IS NULL)",
             name="ck_menu_sync_no_menu_url_has_no_final_url",
         ),
         # If extracted/synced, payload must exist

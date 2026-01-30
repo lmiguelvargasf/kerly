@@ -28,6 +28,11 @@ tasks:
     cmds:
       - uv run litestar --app backend.application:create_app database make-migrations --autogenerate -m "{{.CLI_ARGS}}"
 
+  migrations:make:empty:
+    desc: Generate an empty migration
+    cmds:
+      - uv run litestar --app backend.application:create_app database make-migrations --no-autogenerate -m "{{.CLI_ARGS}}"
+
   migrations:migrate:
     desc: Apply database migrations
     cmds:
@@ -95,11 +100,6 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.create_admin_user {{.CLI_ARGS}}
 
-  venues:collect:
-    desc: Collect Yelp venues for a search region
-    cmds:
-      - uv run python -m backend.scripts.venues.collect_from_region {{.CLI_ARGS}}
-
   menu-ingestion:
     desc: Run menu ingestion fetch job
     cmds:
@@ -124,6 +124,16 @@ tasks:
     desc: Apply resolved macros to menu items
     cmds:
       - uv run python -m backend.scripts.run_macro_enrichment_apply {{.CLI_ARGS}}
+
+  venues:collect:
+    desc: Collect Yelp venues for a search region
+    cmds:
+      - uv run python -m backend.scripts.venues.collect_from_region {{.CLI_ARGS}}
+
+  venues:cleanup-menu-urls:
+    desc: Validate venue menu URLs and clear invalid entries
+    cmds:
+      - uv run python -m backend.scripts.venues.cleanup_menu_urls {{.CLI_ARGS}}
 
   venues:geojson:
     desc: Export venues to GeoJSON

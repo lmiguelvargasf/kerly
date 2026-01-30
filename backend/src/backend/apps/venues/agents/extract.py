@@ -8,8 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.apps.llmops.decorators import trace_run
 from backend.apps.llmops.models import PromptModel
 from backend.apps.llmops.services import get_prompt
-from backend.apps.venues.agent.constants import AGENT_NAME, AGENT_VERSION
-from backend.apps.venues.agent.schema import ExtractedMenu
+from backend.apps.venues.agents.constants import AGENT_NAME, AGENT_VERSION
+from backend.apps.venues.agents.schema import ExtractedMenu
 from backend.apps.venues.session import session_from
 
 
