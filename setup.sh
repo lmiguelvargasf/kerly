@@ -103,6 +103,48 @@ copy_if_missing() {
   info "Created $(realpath "$dst" 2>/dev/null || echo "$dst")"
 }
 
+list_worktrees() {
+  if ! have git; then
+    return 1
+  fi
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 1
+  git worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p'
+}
+
+find_worktree_env_source() {
+  local relpath="$1"
+  local wt
+  while IFS= read -r wt; do
+    [[ -z "$wt" ]] && continue
+    [[ "$wt" == "$ROOT_DIR" ]] && continue
+    if [[ -f "$wt/$relpath" ]]; then
+      printf "%s\n" "$wt/$relpath"
+      return 0
+    fi
+  done < <(list_worktrees || true)
+  return 1
+}
+
+copy_env_if_missing() {
+  local dst="$1"
+  local example="$2"
+  local relpath src
+
+  if [[ -f "$dst" ]]; then
+    return 0
+  fi
+
+  relpath="${dst#${ROOT_DIR}/}"
+  if src="$(find_worktree_env_source "$relpath")"; then
+    mkdir -p "$(dirname "$dst")"
+    cp "$src" "$dst"
+    info "Copied $(realpath "$dst" 2>/dev/null || echo "$dst") from $(realpath "$src" 2>/dev/null || echo "$src")"
+    return 0
+  fi
+
+  copy_if_missing "$example" "$dst"
+}
+
 generate_python_env() {
   local dst="${ROOT_DIR}/.vscode/python.env"
   mkdir -p "$(dirname "$dst")"
@@ -140,9 +182,9 @@ main() {
   "${MISE_BIN}" exec -- pre-commit install || die "pre-commit install failed. Re-run with: mise exec -- pre-commit install"
 
   info "Bootstrapping env files..."
-  copy_if_missing "${ROOT_DIR}/.env.example" "${ROOT_DIR}/.env"
-  copy_if_missing "${ROOT_DIR}/backend/.env.example" "${ROOT_DIR}/backend/.env"
-  copy_if_missing "${ROOT_DIR}/frontend/.env.local.example" "${ROOT_DIR}/frontend/.env.local"
+  copy_env_if_missing "${ROOT_DIR}/.env" "${ROOT_DIR}/.env.example"
+  copy_env_if_missing "${ROOT_DIR}/backend/.env" "${ROOT_DIR}/backend/.env.example"
+  copy_env_if_missing "${ROOT_DIR}/frontend/.env.local" "${ROOT_DIR}/frontend/.env.local.example"
 
   info "Generating python environment..."
   generate_python_env
