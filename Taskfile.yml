@@ -113,10 +113,15 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} ipython"
 
-  backend:jupyterlab:
-    desc: Run backend JupyterLab server
+  backend:jupyverse:auth:
+    desc: Run Jupyverse with token authentication
     cmds:
-      - "{{.BACKEND_TASK}} jupyterlab -- {{.CLI_ARGS}}"
+      - "{{.BACKEND_TASK}} jupyverse:auth"
+
+  backend:jupyverse:noauth:
+    desc: Run Jupyverse with no authentication
+    cmds:
+      - "{{.BACKEND_TASK}} jupyverse:noauth"
 
   backend:lint:
     desc: Run backend lint
