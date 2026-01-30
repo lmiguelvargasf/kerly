@@ -138,4 +138,4 @@ async def test_venue_is_menu_url_valid_returns_false_for_non_2xx(
     client = mocker.Mock(spec=httpx.AsyncClient)
     client.head = mocker.AsyncMock(return_value=response)
 
-    assert await venue.is_menu_url_valid(client) is False
+    assert not (await venue.is_menu_url_valid(client))
