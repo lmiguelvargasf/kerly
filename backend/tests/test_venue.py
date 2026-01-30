@@ -81,7 +81,7 @@ async def test_venue_is_menu_url_valid_returns_false_when_missing_menu_url(
     client = mocker.Mock(spec=httpx.AsyncClient)
     client.head = mocker.AsyncMock()
 
-    assert await venue.is_menu_url_valid(client) is False
+    assert not (await venue.is_menu_url_valid(client))
     client.head.assert_not_called()
 
 
@@ -101,7 +101,7 @@ async def test_venue_is_menu_url_valid_returns_false_on_http_error(
         side_effect=httpx.RequestError("boom", request=request)
     )
 
-    assert await venue.is_menu_url_valid(client) is False
+    assert not (await venue.is_menu_url_valid(client))
 
 
 async def test_venue_is_menu_url_valid_returns_true_for_2xx(mocker) -> None:
