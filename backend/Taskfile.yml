@@ -54,6 +54,16 @@ tasks:
     cmds:
       - uv run ipython
 
+  jupyverse:auth:
+    desc: Run Jupyverse with token authentication
+    cmds:
+      - uv run jupyverse --open-browser
+
+  jupyverse:noauth:
+    desc: Run Jupyverse with no authentication
+    cmds:
+      - uv run jupyverse --set auth.mode=noauth --open-browser
+
   format:
     desc: Run ruff to format code
     cmds:
