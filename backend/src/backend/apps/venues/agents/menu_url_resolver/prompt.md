@@ -34,11 +34,11 @@ A URL is INVALID if:
 1. **Access the Input URL** using your browsing tool.
 2. **Analyze Content:**
    - If the page is a **VALID Menu** (see definitions):
-     -> STOP and output JSON with `resolution_method: "yelp"`.
+     -> STOP and output JSON with `resolution_method: "manual"`.
    - If the page is a **Homepage**:
      -> Look for keywords: "Menu", "Dining", "Food", "Order Online".
      -> If a link is found, Navigate to that sub-page.
-     -> If the sub-page is VALID, STOP and output JSON with `resolution_method: "yelp"`.
+     -> If the sub-page is VALID, STOP and output JSON with `resolution_method: "manual"`.
    - If the page is **INVALID** or broken:
      -> Proceed to PHASE 2.
 
@@ -54,7 +54,7 @@ A URL is INVALID if:
 3. **Validation:**
    - Access the top candidate URL.
    - Verify it meets "Definitions of VALID Menu".
-   - If VALID, STOP and output JSON with `resolution_method` set to the source type.
+   - If VALID, STOP and output JSON with `resolution_method: "search"`.
 
 ### Failure State
 

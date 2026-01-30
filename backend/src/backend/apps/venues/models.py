@@ -239,7 +239,6 @@ class MenuSyncStatus(StrEnum):
 
 
 class URLResolutionMethod(StrEnum):
-    YELP = auto()
     SEARCH = auto()
     MANUAL = auto()
 
