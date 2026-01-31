@@ -71,14 +71,23 @@ class MenuUrlResolverConfig:
 class MenuUrlResolverAgent:
     """Agent for discovering and validating restaurant menu URLs."""
 
-    def __init__(self, config: MenuUrlResolverConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: MenuUrlResolverConfig | None = None,
+        client: genai.Client | None = None,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> None:
         """Initialize the agent with configuration and LLM client.
 
         Args:
             config: Agent configuration. Defaults to MenuUrlResolverConfig().
+            client: Optional AI client for reuse across runs.
+            http_client: Optional HTTP client for reuse across runs.
         """
         self.config = config or MenuUrlResolverConfig()
-        self.client = genai.Client()
+        self.client = client or genai.Client()
+        self.http_client = http_client
+        self.interaction = None
         self.tools = [
             {"type": "url_context"},
             {"type": "google_search"},
@@ -111,93 +120,116 @@ Address: {venue.full_address}
         final_menu_url = None
         last_thought_process = "No thought process available."
 
-        async with httpx.AsyncClient(
-            timeout=self.config.http_timeout, follow_redirects=True
-        ) as http_client:
-            for attempt in range(self.config.max_attempts):
-                llm_start = time.perf_counter()
-                interaction = self.client.interactions.create(
-                    model=self.config.model,
-                    input=current_input,
+        if self.http_client is None:
+            async with httpx.AsyncClient(
+                timeout=self.config.http_timeout, follow_redirects=True
+            ) as http_client:
+                final_menu_url, last_thought_process = await self._run_attempts(
+                    http_client=http_client,
+                    current_input=current_input,
                     previous_interaction_id=previous_interaction_id,
-                    tools=self.tools,
-                    system_instruction=self.system_prompt,
-                    response_format=MenuUrlResolution.model_json_schema(),
-                    generation_config={
-                        "temperature": self.config.temperature,
-                        "top_p": self.config.top_p,
-                        "thinking_summaries": "none",
-                        "thinking_level": self.config.thinking_level,
-                    },
+                    final_menu_url=final_menu_url,
+                    last_thought_process=last_thought_process,
                 )
-                llm_elapsed = time.perf_counter() - llm_start
-                logger.info("LLM call time: {:.2f}s", llm_elapsed)
-
-                # Extract and parse response
-                if interaction.outputs is None:
-                    break
-
-                response_text = next(
-                    (o for o in interaction.outputs if o.type == "text"), None
-                )
-                if response_text is None:
-                    break
-
-                try:
-                    resolution = MenuUrlResolution.model_validate_json(
-                        response_text.text
-                    )
-                except ValidationError as e:
-                    resolution = self._fallback_parse_resolution(response_text.text)
-                    if resolution is None:
-                        logger.warning("JSON parsing error: {}", e)
-                        current_input = INVALID_JSON_MESSAGE
-                        continue
-
-                candidate_url = resolution.menu_url
-                thought = resolution.thought_process or last_thought_process
-                last_thought_process = thought
-
-                # Security check: block banned domains
-                if self._is_banned_domain(candidate_url):
-                    logger.warning(
-                        "Security intercept: blocked banned domain '{}'",
-                        candidate_url,
-                    )
-                    current_input = BLOCKED_DOMAIN_MESSAGE.format(
-                        candidate_url=candidate_url
-                    )
-                    continue
-
-                logger.info("Attempt {} thought: {}", attempt, thought)
-                logger.info("Candidate URL: {}", candidate_url)
-
-                # If model returns null, move to next protocol step
-                if not candidate_url:
-                    if attempt < self.config.max_attempts - 1:
-                        current_input = NEXT_STEP_MESSAGE
-                        continue
-                    logger.info("No menu URL found after all attempts.")
-                    break
-
-                # Validate URL
-                try:
-                    is_valid = await self._validate_url(http_client, candidate_url)
-                    if is_valid:
-                        final_menu_url = candidate_url
-                        logger.info("Valid menu URL found: {}", final_menu_url)
-                        break
-                    current_input = URL_ERROR_STATUS_MESSAGE.format(
-                        candidate_url=candidate_url
-                    )
-                except httpx.HTTPError:
-                    current_input = URL_UNREACHABLE_MESSAGE.format(
-                        candidate_url=candidate_url
-                    )
+        else:
+            final_menu_url, last_thought_process = await self._run_attempts(
+                http_client=self.http_client,
+                current_input=current_input,
+                previous_interaction_id=previous_interaction_id,
+                final_menu_url=final_menu_url,
+                last_thought_process=last_thought_process,
+            )
 
         return MenuUrlResolution(
             menu_url=final_menu_url, thought_process=last_thought_process
         )
+
+    async def _run_attempts(
+        self,
+        *,
+        http_client: httpx.AsyncClient,
+        current_input: str,
+        previous_interaction_id: str | None,
+        final_menu_url: str | None,
+        last_thought_process: str,
+    ) -> tuple[str | None, str]:
+        for attempt in range(self.config.max_attempts):
+            llm_start = time.perf_counter()
+            response = self.client.interactions.create(
+                model=self.config.model,
+                input=current_input,
+                previous_interaction_id=previous_interaction_id,
+                tools=self.tools,
+                system_instruction=self.system_prompt,
+                response_format=MenuUrlResolution.model_json_schema(),
+                generation_config={
+                    "temperature": self.config.temperature,
+                    "top_p": self.config.top_p,
+                    "thinking_summaries": "none",
+                    "thinking_level": self.config.thinking_level,
+                },
+            )
+            self.interaction = response
+            llm_elapsed = time.perf_counter() - llm_start
+            logger.info("LLM call time: {:.2f}s", llm_elapsed)
+
+            if response.outputs is None:
+                break
+
+            response_text = next(
+                (o for o in response.outputs if o.type == "text"), None
+            )
+            if response_text is None:
+                break
+
+            try:
+                resolution = MenuUrlResolution.model_validate_json(response_text.text)
+            except ValidationError as e:
+                resolution = self._fallback_parse_resolution(response_text.text)
+                if resolution is None:
+                    logger.warning("JSON parsing error: {}", e)
+                    current_input = INVALID_JSON_MESSAGE
+                    continue
+
+            candidate_url = resolution.menu_url
+            thought = resolution.thought_process or last_thought_process
+            last_thought_process = thought
+
+            if self._is_banned_domain(candidate_url):
+                logger.warning(
+                    "Security intercept: blocked banned domain '{}'",
+                    candidate_url,
+                )
+                current_input = BLOCKED_DOMAIN_MESSAGE.format(
+                    candidate_url=candidate_url
+                )
+                continue
+
+            logger.info("Attempt {} thought: {}", attempt, thought)
+            logger.info("Candidate URL: {}", candidate_url)
+
+            if not candidate_url:
+                if attempt < self.config.max_attempts - 1:
+                    current_input = NEXT_STEP_MESSAGE
+                    continue
+                logger.info("No menu URL found after all attempts.")
+                break
+
+            try:
+                is_valid = await self._validate_url(http_client, candidate_url)
+                if is_valid:
+                    final_menu_url = candidate_url
+                    logger.info("Valid menu URL found: {}", final_menu_url)
+                    break
+                current_input = URL_ERROR_STATUS_MESSAGE.format(
+                    candidate_url=candidate_url
+                )
+            except httpx.HTTPError:
+                current_input = URL_UNREACHABLE_MESSAGE.format(
+                    candidate_url=candidate_url
+                )
+
+        return final_menu_url, last_thought_process
 
     def _fallback_parse_resolution(self, raw_text: str) -> MenuUrlResolution | None:
         """Try to recover a partial response if the model misses a field."""
