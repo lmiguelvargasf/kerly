@@ -53,6 +53,7 @@ class MenuUrlResolverConfig:
     temperature: float = 0.2
     top_p: float = 0.9
     thinking_level: types.ThinkingLevel = types.ThinkingLevel.MINIMAL
+    max_output_tokens: int = 512
     max_attempts: int = 5
     http_timeout: float = 5.0
     banned_domains: list[str] = field(
@@ -165,6 +166,7 @@ Address: {venue.full_address}
                 generation_config={
                     "temperature": self.config.temperature,
                     "top_p": self.config.top_p,
+                    "max_output_tokens": self.config.max_output_tokens,
                     "thinking_summaries": "none",
                     "thinking_level": self.config.thinking_level,
                 },
