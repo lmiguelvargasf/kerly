@@ -176,13 +176,13 @@ Address: {venue.full_address}
             logger.info("LLM call time: {:.2f}s", llm_elapsed)
 
             if response.outputs is None:
-                break
+                continue
 
             response_text = next(
                 (o for o in response.outputs if o.type == "text"), None
             )
             if response_text is None:
-                break
+                continue
 
             try:
                 resolution = MenuUrlResolution.model_validate_json(response_text.text)
