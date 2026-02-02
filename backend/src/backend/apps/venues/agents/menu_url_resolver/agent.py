@@ -138,7 +138,7 @@ Address: {venue.full_address}
         last_thought_process: str,
     ) -> tuple[str | None, str]:
         for attempt in range(1, self.config.max_attempts + 1):
-            llm_start = time.perf_counter()
+            llm_start_ns = time.perf_counter_ns()
             response = self.client.interactions.create(
                 model=self.config.model,
                 input=current_input,
@@ -154,9 +154,8 @@ Address: {venue.full_address}
                     thinking_level=self.config.thinking_level,
                 ),
             )
-            self._last_interaction = response
-            llm_elapsed = time.perf_counter() - llm_start
-            logger.info("LLM call time: {:.2f}s", llm_elapsed)
+            timing = self._record_interaction(response, llm_start_ns)
+            logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
 
             response_text = self._extract_text_output(response.outputs)
             if response_text is None:
