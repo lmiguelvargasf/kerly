@@ -22,7 +22,7 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.apps.venues.session import session_from
+from backend.db.session import get_session
 
 MAX_CONTENT_BYTES = 20 * 1024 * 1024
 
@@ -182,7 +182,7 @@ async def fetch_menu_ingestion_job(
 ) -> MenuIngestionJobModel:
     settings = settings or FetchSettings()
 
-    async with session_from(session) as db_session:
+    async with get_session(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
         if job.status == MenuIngestionJobStatus.FETCHED:

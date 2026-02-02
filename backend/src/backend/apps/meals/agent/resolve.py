@@ -12,8 +12,8 @@ from backend.apps.llmops.decorators import trace_run
 from backend.apps.llmops.models import PromptModel
 from backend.apps.meals.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.meals.agent.schema import MacroEnrichmentResolvedPayload
-from backend.apps.venues.session import session_from
 from backend.config.base import settings
+from backend.db.session import get_session
 
 
 @trace_run(
@@ -35,7 +35,7 @@ async def resolve_macro_payload(
     active_client = client or genai.Client(api_key=settings.gemini_api_key)
 
     if prompt is None:
-        async with session_from(session) as db_session:
+        async with get_session(session) as db_session:
             from backend.apps.llmops.services import get_prompt
 
             prompt = await get_prompt(

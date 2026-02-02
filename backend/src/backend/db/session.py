@@ -7,7 +7,7 @@ from backend.config.alchemy import alchemy_config
 
 
 @asynccontextmanager
-async def session_from(
+async def get_session(
     session: AsyncSession | None,
 ) -> AsyncIterator[AsyncSession]:
     if session is not None:
