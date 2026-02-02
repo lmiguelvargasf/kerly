@@ -3,11 +3,11 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 import httpx
 from google import genai
-from google.genai import types
+from google.genai.interactions import GenerationConfigParam, ThinkingLevel
 from loguru import logger
 from pydantic import ValidationError
 
@@ -33,10 +33,11 @@ class MenuUrlResolverConfig:
     model: GeminiModel = GeminiModel.GEMINI_3_FLASH_PREVIEW
     temperature: float = 0.2
     top_p: float = 0.9
-    thinking_level: types.ThinkingLevel = types.ThinkingLevel.MINIMAL
+    thinking_level: ThinkingLevel = "minimal"
     max_output_tokens: int = 512
     max_attempts: int = 5
     http_timeout: float = 5.0
+    thinking_summaries: Literal["none", "auto"] = "none"
     banned_domains: list[str] = field(
         default_factory=lambda: [
             "beyondmenu.com",
@@ -66,15 +67,6 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
         system_prompt: str | None = None,
         tools: list[dict[str, str]] | None = None,
     ) -> None:
-        """Initialize the agent with configuration and LLM client.
-
-        Args:
-            config: Agent configuration. Defaults to MenuUrlResolverConfig().
-            client: Optional AI client for reuse across runs.
-            http_client: Optional HTTP client for reuse across runs.
-            system_prompt: Optional prompt override.
-            tools: Optional tool list override.
-        """
         super().__init__()
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
@@ -154,13 +146,13 @@ Address: {venue.full_address}
                 tools=self.tools,
                 system_instruction=self.system_prompt,
                 response_format=MenuUrlResolution.model_json_schema(),
-                generation_config={
-                    "temperature": self.config.temperature,
-                    "top_p": self.config.top_p,
-                    "max_output_tokens": self.config.max_output_tokens,
-                    "thinking_summaries": "none",
-                    "thinking_level": self.config.thinking_level,
-                },
+                generation_config=GenerationConfigParam(
+                    temperature=self.config.temperature,
+                    top_p=self.config.top_p,
+                    max_output_tokens=self.config.max_output_tokens,
+                    thinking_summaries=self.config.thinking_summaries,
+                    thinking_level=self.config.thinking_level,
+                ),
             )
             self._last_interaction = response
             llm_elapsed = time.perf_counter() - llm_start
