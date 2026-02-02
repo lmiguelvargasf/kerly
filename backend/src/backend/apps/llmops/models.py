@@ -53,6 +53,7 @@ class RunModel(IdentityAuditBase):
     stage: Mapped[str] = mapped_column(String(64), nullable=False)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False)
     model: Mapped[str] = mapped_column(String(128), nullable=False)
+    prompt: Mapped[str | None] = mapped_column(Text, default=None)
 
     input_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
     output_json: Mapped[dict[str, object] | None] = mapped_column(JSON, default=None)
