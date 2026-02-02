@@ -10,7 +10,7 @@ from backend.apps.llmops.models import PromptModel
 from backend.apps.llmops.services import get_prompt
 from backend.apps.venues.agents.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.venues.agents.schema import ExtractedMenu
-from backend.apps.venues.session import session_from
+from backend.db.session import session_from
 
 
 class _HTMLTextExtractor(HTMLParser):

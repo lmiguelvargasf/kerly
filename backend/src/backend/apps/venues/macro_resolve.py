@@ -12,7 +12,7 @@ from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJo
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
 from backend.apps.venues.models import MenuItemModel, VenueModel
-from backend.apps.venues.session import session_from
+from backend.db.session import session_from
 
 MAX_RESOLVE_ATTEMPTS = 3
 

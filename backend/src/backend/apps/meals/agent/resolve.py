@@ -12,8 +12,8 @@ from backend.apps.llmops.decorators import trace_run
 from backend.apps.llmops.models import PromptModel
 from backend.apps.meals.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.meals.agent.schema import MacroEnrichmentResolvedPayload
-from backend.apps.venues.session import session_from
 from backend.config.base import settings
+from backend.db.session import session_from
 
 
 @trace_run(

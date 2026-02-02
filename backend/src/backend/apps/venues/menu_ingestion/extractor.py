@@ -12,8 +12,8 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.apps.venues.session import session_from
 from backend.config.base import settings
+from backend.db.session import session_from
 
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}

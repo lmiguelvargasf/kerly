@@ -6,8 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.models import MenuItemModel
-from backend.apps.venues.session import session_from
 from backend.config.base import settings
+from backend.db.session import session_from
 
 MAX_APPLY_ATTEMPTS = 3
 MACRO_CALORIE_TOLERANCE = 0.35

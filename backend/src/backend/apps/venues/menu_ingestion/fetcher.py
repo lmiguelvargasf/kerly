@@ -22,7 +22,7 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.apps.venues.session import session_from
+from backend.db.session import session_from
 
 MAX_CONTENT_BYTES = 20 * 1024 * 1024
 
