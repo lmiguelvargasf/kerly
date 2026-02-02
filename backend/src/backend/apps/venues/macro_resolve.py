@@ -12,7 +12,7 @@ from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJo
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
 from backend.apps.venues.models import MenuItemModel, VenueModel
-from backend.db.session import session_from
+from backend.db.session import get_session
 
 MAX_RESOLVE_ATTEMPTS = 3
 
@@ -43,7 +43,7 @@ async def resolve_macro_enrichment_job(
     client: genai.Client | None = None,
     session: AsyncSession | None = None,
 ) -> MacroEnrichmentJobModel:
-    async with session_from(session) as db_session:
+    async with get_session(session) as db_session:
         service = MacroEnrichmentJobService(db_session)
         job = await service.get(job_id)
         if job.status in {

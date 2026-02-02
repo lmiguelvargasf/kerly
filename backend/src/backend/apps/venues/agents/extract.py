@@ -10,7 +10,7 @@ from backend.apps.llmops.models import PromptModel
 from backend.apps.llmops.services import get_prompt
 from backend.apps.venues.agents.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.venues.agents.schema import ExtractedMenu
-from backend.db.session import session_from
+from backend.db.session import get_session
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -116,7 +116,7 @@ async def extract_menu_from_content(
     prompt: PromptModel | None = None,
 ) -> ExtractedMenu:
     if prompt is None:
-        async with session_from(session) as db_session:
+        async with get_session(session) as db_session:
             prompt = await get_prompt(
                 db_session,
                 agent_name=AGENT_NAME,

@@ -13,7 +13,7 @@ from backend.apps.venues.models import (
 )
 from backend.apps.venues.services import MenuIngestionJobService
 from backend.config.base import settings
-from backend.db.session import session_from
+from backend.db.session import get_session
 
 MAX_EXTRACT_ATTEMPTS = 5
 SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
@@ -25,7 +25,7 @@ async def extract_menu_items(
     client: genai.Client | None = None,
     session: AsyncSession | None = None,
 ) -> MenuIngestionJobModel:
-    async with session_from(session) as db_session:
+    async with get_session(session) as db_session:
         service = MenuIngestionJobService(db_session)
         job = await service.get(job_id)
         if job.status == MenuIngestionJobStatus.EXTRACTED:

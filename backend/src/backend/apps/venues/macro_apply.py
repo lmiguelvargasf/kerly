@@ -7,7 +7,7 @@ from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJo
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.models import MenuItemModel
 from backend.config.base import settings
-from backend.db.session import session_from
+from backend.db.session import get_session
 
 MAX_APPLY_ATTEMPTS = 3
 MACRO_CALORIE_TOLERANCE = 0.35
@@ -54,7 +54,7 @@ async def apply_macro_enrichment_job(
     active_threshold = (
         settings.macro_enrichment_threshold if threshold is None else threshold
     )
-    async with session_from(session) as db_session:
+    async with get_session(session) as db_session:
         service = MacroEnrichmentJobService(db_session)
         job = await service.get(job_id)
         if job.status in {
