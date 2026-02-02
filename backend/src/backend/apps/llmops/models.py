@@ -60,6 +60,10 @@ class RunModel(IdentityAuditBase):
             "attempt",
             name="uq_run_job_stage_attempt",
         ),
+        CheckConstraint(
+            "(job_type IS NULL) = (job_id IS NULL)",
+            name="ck_run_job_pair_nullity",
+        ),
         CheckConstraint("attempt >= 1", name="ck_run_attempt_positive"),
         CheckConstraint("latency_ms >= 0", name="ck_run_latency_non_negative"),
         CheckConstraint(
@@ -68,8 +72,8 @@ class RunModel(IdentityAuditBase):
         ),
     )
 
-    job_type: Mapped[str] = mapped_column(String(64), nullable=False)
-    job_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    job_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    job_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     prompt_id: Mapped[int] = mapped_column(
         ForeignKey("prompt.id", ondelete="CASCADE"),
@@ -98,4 +102,4 @@ class RunModel(IdentityAuditBase):
         back_populates="runs",
         lazy="raise",
     )
-    job: Mapped[object] = generic_relationship("job_type", "job_id")
+    job: Mapped[object | None] = generic_relationship("job_type", "job_id")
