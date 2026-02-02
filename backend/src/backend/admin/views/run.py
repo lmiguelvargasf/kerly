@@ -1,7 +1,6 @@
 from typing import ClassVar
 
 from starlette_admin import BaseField
-from starlette_admin.fields import HasOne
 
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
@@ -23,7 +22,6 @@ class RunAdminView(BaseModelView):
     list_fields = (
         "job_type",
         "job_id",
-        "prompt",
         "stage",
         "attempt",
         "model",
@@ -54,7 +52,6 @@ class RunAdminView(BaseModelView):
         "id",
         "job_type",
         "job_id",
-        "prompt_id",
         "stage",
         "attempt",
         "model",
@@ -65,9 +62,6 @@ class RunAdminView(BaseModelView):
         "updated_at",
     )
 
-    relationship_fields: ClassVar[dict[str, str]] = {
-        "prompt": "prompt",
-    }
     pretty_json_fields: ClassVar[set[str]] = pretty_json_fields_set(
         {"input_json", "output_json"}
     )
@@ -87,9 +81,6 @@ class RunAdminView(BaseModelView):
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:
-        identity = cls.relationship_fields.get(field.name)
-        if identity is not None:
-            return HasOne(field.name, identity=identity)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
 

@@ -9,11 +9,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai import GEMINI_MODELS, is_rate_limit_error
 from backend.apps.llmops.decorators import trace_run
-from backend.apps.llmops.models import PromptModel
 from backend.apps.meals.agent.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.meals.agent.schema import MacroEnrichmentResolvedPayload
 from backend.config.base import settings
-from backend.db.session import get_session
+
+
+def _build_prompt(
+    venue_snapshot: dict[str, object | None],
+    item_snapshot: dict[str, object | None],
+) -> str:
+    venue_json = json.dumps(venue_snapshot, ensure_ascii=False)
+    item_json = json.dumps(item_snapshot, ensure_ascii=False)
+    return (
+        "You are a nutrition analyst. Estimate calories and macros for the menu item.\n"
+        "Return ONLY a JSON object matching "
+        "MacroEnrichmentResolvedPayload "
+        "with fields: calories, protein_g, carbs_g, fat_g, confidence, "
+        "warnings, errors, sources, serving_basis.\n"
+        "Use null for unknown numeric values. Confidence must be between 0 and 1.\n"
+        f"Venue JSON: {venue_json}\n"
+        f"Item JSON: {item_json}"
+    )
 
 
 @trace_run(
@@ -30,27 +46,10 @@ async def resolve_macro_payload(
     session: AsyncSession | None = None,
     job_id: int | None = None,
     attempt: int = 1,
-    prompt: PromptModel | None = None,
 ) -> tuple[MacroEnrichmentResolvedPayload, str]:
     active_client = client or genai.Client(api_key=settings.gemini_api_key)
 
-    if prompt is None:
-        async with get_session(session) as db_session:
-            from backend.apps.llmops.services import get_prompt
-
-            prompt = await get_prompt(
-                db_session,
-                agent_name=AGENT_NAME,
-                version=AGENT_VERSION,
-            )
-
-    prompt_text = prompt.content.replace(
-        "{venue_json}",
-        json.dumps(venue_snapshot, ensure_ascii=False),
-    ).replace(
-        "{item_json}",
-        json.dumps(item_snapshot, ensure_ascii=False),
-    )
+    prompt_text = _build_prompt(venue_snapshot, item_snapshot)
 
     for index, model in enumerate(GEMINI_MODELS):
         logger.info("Resolving macros with model {}", model)

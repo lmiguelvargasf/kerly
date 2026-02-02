@@ -6,11 +6,17 @@ from google.genai import types
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.llmops.decorators import trace_run
-from backend.apps.llmops.models import PromptModel
-from backend.apps.llmops.services import get_prompt
 from backend.apps.venues.agents.constants import AGENT_NAME, AGENT_VERSION
 from backend.apps.venues.agents.schema import ExtractedMenu
-from backend.db.session import get_session
+
+DEFAULT_PROMPT = (
+    "You are extracting restaurant menu items from the provided content.\n"
+    "Return ONLY a JSON object matching the ExtractedMenu schema with fields: "
+    "items (list of ExtractedMenuItem), warnings, confidence.\n"
+    "For each item include name and optional description, image_url, price, "
+    "calories, protein_g, carbs_g, fat_g, categories. Use null when unknown.\n"
+    "Confidence should be between 0 and 1."
+)
 
 
 class _HTMLTextExtractor(HTMLParser):
@@ -113,16 +119,8 @@ async def extract_menu_from_content(
     session: AsyncSession | None = None,
     job_id: int | None = None,
     attempt: int = 1,
-    prompt: PromptModel | None = None,
 ) -> ExtractedMenu:
-    if prompt is None:
-        async with get_session(session) as db_session:
-            prompt = await get_prompt(
-                db_session,
-                agent_name=AGENT_NAME,
-                version=AGENT_VERSION,
-            )
-    prompt_text = prompt.content
+    prompt_text = DEFAULT_PROMPT
 
     config = types.GenerateContentConfig(
         response_mime_type="application/json",

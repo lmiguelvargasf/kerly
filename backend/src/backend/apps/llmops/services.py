@@ -1,15 +1,7 @@
 from advanced_alchemy.extensions.litestar import repository, service
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import PromptModel, RunModel, RunStatus
-
-
-class PromptService(service.SQLAlchemyAsyncRepositoryService[PromptModel]):
-    class Repo(repository.SQLAlchemyAsyncRepository[PromptModel]):
-        model_type = PromptModel
-
-    repository_type = Repo
+from .models import RunModel, RunStatus
 
 
 class RunService(service.SQLAlchemyAsyncRepositoryService[RunModel]):
@@ -19,32 +11,9 @@ class RunService(service.SQLAlchemyAsyncRepositoryService[RunModel]):
     repository_type = Repo
 
 
-class PromptNotFoundError(LookupError):
-    def __init__(self, agent_name: str, version: int) -> None:
-        super().__init__(f"Prompt for {agent_name} v{version} not found.")
-
-
-async def get_prompt(
-    session: AsyncSession,
-    *,
-    agent_name: str,
-    version: int,
-) -> PromptModel:
-    stmt = select(PromptModel).where(
-        PromptModel.agent_name == agent_name,
-        PromptModel.version == version,
-    )
-    result = await session.execute(stmt)
-    prompt = result.scalar_one_or_none()
-    if prompt is None:
-        raise PromptNotFoundError(agent_name, version)
-    return prompt
-
-
 async def create_run(
     session: AsyncSession,
     *,
-    prompt_id: int,
     job_type: str,
     job_id: int,
     stage: str,
@@ -58,7 +27,6 @@ async def create_run(
     confidence: float | None = None,
 ) -> RunModel:
     run = RunModel(
-        prompt_id=prompt_id,
         job_type=job_type,
         job_id=job_id,
         stage=stage,
