@@ -75,6 +75,7 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
             system_prompt: Optional prompt override.
             tools: Optional tool list override.
         """
+        super().__init__()
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
@@ -161,6 +162,7 @@ Address: {venue.full_address}
                     "thinking_level": self.config.thinking_level,
                 },
             )
+            self._last_interaction = response
             llm_elapsed = time.perf_counter() - llm_start
             logger.info("LLM call time: {:.2f}s", llm_elapsed)
 
