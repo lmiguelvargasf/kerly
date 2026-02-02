@@ -1,7 +1,9 @@
 import json
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 import httpx
 from google import genai
@@ -9,40 +11,19 @@ from google.genai import types
 from loguru import logger
 from pydantic import ValidationError
 
+from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.constants import GeminiModel
 from backend.apps.venues.models import VenueModel
 
+from .messages import (
+    BLOCKED_DOMAIN_MESSAGE,
+    DEFAULT_THOUGHT_PROCESS,
+    INVALID_JSON_MESSAGE,
+    NEXT_STEP_MESSAGE,
+    URL_ERROR_STATUS_MESSAGE,
+    URL_UNREACHABLE_MESSAGE,
+)
 from .schemas import MenuUrlResolution
-
-INVALID_JSON_MESSAGE = (
-    "Your JSON output was invalid. Please try again with the correct format."
-)
-BLOCKED_DOMAIN_MESSAGE = (
-    "The URL {candidate_url} is on the BLOCKED/BANNED list. "
-    "You are strictly forbidden from using generic marketplaces like BeyondMenu, "
-    "GrubHub, or DoorDash. "
-    "1. Discard this URL immediately. "
-    "2. Return the next valid candidate from your search results. "
-    "3. If no other candidates exist for this step, proceed to the NEXT Protocol Step."
-)
-NEXT_STEP_MESSAGE = (
-    "You returned null, confirming no valid URL was found for the current step. "
-    "IMMEDIATELY execute the NEXT step of the Execution Protocol "
-    "(e.g., if you finished Official, start Social Media Search; "
-    "if Social finished, start Yelp)."
-)
-URL_ERROR_STATUS_MESSAGE = (
-    "The URL {candidate_url} returned an error status. "
-    "Review your previous search results. "
-    "If there is another valid candidate for the CURRENT Protocol Step, return it now. "
-    "If you have exhausted all candidates for the current step, IMMEDIATELY proceed "
-    "to the next Protocol Step."
-)
-URL_UNREACHABLE_MESSAGE = (
-    "The URL {candidate_url} is unreachable. "
-    "Try the next best candidate from your search list. "
-    "If none remain, proceed to the next Protocol Step."
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +50,12 @@ class MenuUrlResolverConfig:
     )
 
 
-class MenuUrlResolverAgent:
+class _ResponseOutput(Protocol):
+    type: str
+    text: str
+
+
+class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
     """Agent for discovering and validating restaurant menu URLs."""
 
     def __init__(
@@ -77,6 +63,8 @@ class MenuUrlResolverAgent:
         config: MenuUrlResolverConfig | None = None,
         client: genai.Client | None = None,
         http_client: httpx.AsyncClient | None = None,
+        system_prompt: str | None = None,
+        tools: list[dict[str, str]] | None = None,
     ) -> None:
         """Initialize the agent with configuration and LLM client.
 
@@ -84,16 +72,18 @@ class MenuUrlResolverAgent:
             config: Agent configuration. Defaults to MenuUrlResolverConfig().
             client: Optional AI client for reuse across runs.
             http_client: Optional HTTP client for reuse across runs.
+            system_prompt: Optional prompt override.
+            tools: Optional tool list override.
         """
+        super().__init__()
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
-        self.interaction = None
-        self.tools = [
+        self.tools = tools or [
             {"type": "url_context"},
             {"type": "google_search"},
         ]
-        self.system_prompt = self._load_system_prompt()
+        self.system_prompt = system_prompt or self._load_system_prompt()
 
     def _load_system_prompt(self) -> str:
         """Load the system prompt from the prompt.md file."""
@@ -107,19 +97,20 @@ Target Restaurant: {venue.name}
 Address: {venue.full_address}
 """
 
-    async def resolve(self, venue: VenueModel) -> MenuUrlResolution:
+    async def resolve(self, input_data: VenueModel) -> MenuUrlResolution:
         """Resolve the menu URL for a venue using multi-turn agent interaction.
 
         Args:
-            venue: The venue model to resolve the menu URL for.
+            input_data: The venue model to resolve the menu URL for.
 
         Returns:
             MenuUrlResolution: The resolved menu URL and thought process.
         """
+        venue = input_data
         current_input = self._build_initial_input(venue)
         previous_interaction_id = None
         final_menu_url = None
-        last_thought_process = "No thought process available."
+        last_thought_process = DEFAULT_THOUGHT_PROCESS
 
         if self.http_client is None:
             async with httpx.AsyncClient(
@@ -154,7 +145,7 @@ Address: {venue.full_address}
         final_menu_url: str | None,
         last_thought_process: str,
     ) -> tuple[str | None, str]:
-        for attempt in range(self.config.max_attempts):
+        for attempt in range(1, self.config.max_attempts + 1):
             llm_start = time.perf_counter()
             response = self.client.interactions.create(
                 model=self.config.model,
@@ -171,27 +162,18 @@ Address: {venue.full_address}
                     "thinking_level": self.config.thinking_level,
                 },
             )
-            self.interaction = response
+            self._last_interaction = response
             llm_elapsed = time.perf_counter() - llm_start
             logger.info("LLM call time: {:.2f}s", llm_elapsed)
 
-            if response.outputs is None:
-                continue
-
-            response_text = next(
-                (o for o in response.outputs if o.type == "text"), None
-            )
+            response_text = self._extract_text_output(response.outputs)
             if response_text is None:
                 continue
 
-            try:
-                resolution = MenuUrlResolution.model_validate_json(response_text.text)
-            except ValidationError as e:
-                resolution = self._fallback_parse_resolution(response_text.text)
-                if resolution is None:
-                    logger.warning("JSON parsing error: {}", e)
-                    current_input = INVALID_JSON_MESSAGE
-                    continue
+            resolution = self._parse_resolution(response_text)
+            if resolution is None:
+                current_input = INVALID_JSON_MESSAGE
+                continue
 
             candidate_url = resolution.menu_url
             thought = resolution.thought_process or last_thought_process
@@ -211,7 +193,7 @@ Address: {venue.full_address}
             logger.info("Candidate URL: {}", candidate_url)
 
             if not candidate_url:
-                if attempt < self.config.max_attempts - 1:
+                if attempt < self.config.max_attempts:
                     current_input = NEXT_STEP_MESSAGE
                     continue
                 logger.info("No menu URL found after all attempts.")
@@ -233,6 +215,26 @@ Address: {venue.full_address}
 
         return final_menu_url, last_thought_process
 
+    def _extract_text_output(
+        self,
+        outputs: Sequence[_ResponseOutput] | None,
+    ) -> str | None:
+        if outputs is None:
+            return None
+        text_output = next((o for o in outputs if o.type == "text"), None)
+        if text_output is None:
+            return None
+        return text_output.text
+
+    def _parse_resolution(self, raw_text: str) -> MenuUrlResolution | None:
+        try:
+            return MenuUrlResolution.model_validate_json(raw_text)
+        except ValidationError as exc:
+            resolution = self._fallback_parse_resolution(raw_text)
+            if resolution is None:
+                logger.warning("JSON parsing error: {}", exc)
+            return resolution
+
     def _fallback_parse_resolution(self, raw_text: str) -> MenuUrlResolution | None:
         """Try to recover a partial response if the model misses a field."""
         try:
@@ -247,7 +249,7 @@ Address: {venue.full_address}
             return None
 
         if "thought_process" not in data:
-            data["thought_process"] = "No thought process available."
+            data["thought_process"] = DEFAULT_THOUGHT_PROCESS
 
         try:
             return MenuUrlResolution.model_validate(data)
@@ -278,4 +280,6 @@ Address: {venue.full_address}
             bool: True if the URL is accessible (2xx status), False otherwise.
         """
         res = await client.head(url)
+        if res.status_code == 405:
+            res = await client.get(url)
         return res.is_success
