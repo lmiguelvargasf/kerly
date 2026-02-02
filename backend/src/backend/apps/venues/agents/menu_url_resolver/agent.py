@@ -11,7 +11,7 @@ from google.genai import types
 from loguru import logger
 from pydantic import ValidationError
 
-from backend.ai.agents import AbstractAgent
+from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.constants import GeminiModel
 from backend.apps.venues.models import VenueModel
 
