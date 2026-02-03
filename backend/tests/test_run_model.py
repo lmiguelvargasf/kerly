@@ -223,3 +223,25 @@ async def test_run_model_allows_pending_status_and_long_error_message(
     assert fetched.status == RunStatus.PENDING
     assert fetched.error_message == long_error
     assert fetched.job_id == 3_000_000_000
+
+
+@pytest.mark.parametrize(
+    ("job_type", "job_id", "expected"),
+    [
+        ("MenuSyncJobModel", 1, "/admin/menu-sync-job/detail/1"),
+        ("MenuIngestionJobModel", 2, "/admin/menu-ingestion-job/detail/2"),
+        ("MacroEnrichmentJobModel", 3, "/admin/macro-enrichment-job/detail/3"),
+        ("menu_sync_job", 4, "/admin/menu-sync-job/detail/4"),
+    ],
+)
+async def test_run_model_job_admin_url(job_type, job_id, expected) -> None:
+    run = RunModel(
+        job_type=job_type,
+        job_id=job_id,
+        stage="resolve",
+        attempt=1,
+        model="gemini-2.0",
+        status=RunStatus.SUCCESS,
+    )
+
+    assert run.job_admin_url == expected

@@ -1,8 +1,11 @@
+from collections.abc import Sequence
 from typing import ClassVar
 
+from starlette.requests import Request
 from starlette_admin import BaseField
+from starlette_admin._types import RequestAction
 
-from backend.admin.fields import MarkdownField
+from backend.admin.fields import AdminLinkField, MarkdownField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.llmops.models import RunModel
@@ -15,9 +18,11 @@ class RunAdminView(BaseModelView):
 
     exclude_fields_from_list = (
         "id",
+        "prompt",
         "input_json",
         "output_json",
         "error_message",
+        "job_admin_url",
     )
 
     list_fields = (
@@ -67,6 +72,10 @@ class RunAdminView(BaseModelView):
         {"input_json", "output_json"}
     )
 
+    link_fields: ClassVar[dict[str, str]] = {
+        "job_admin_url": "Job",
+    }
+
     def __init__(
         self,
         model: type[RunModel],
@@ -79,6 +88,59 @@ class RunAdminView(BaseModelView):
             model=model, icon=icon, name=name, label=label, identity=identity
         )
         self.fields = [self._normalize_field(field) for field in self.fields]
+        self.fields.extend(self._build_link_fields())
+
+    def get_fields_list(
+        self, request: Request, action: RequestAction = RequestAction.LIST
+    ) -> Sequence[BaseField]:
+        fields = super().get_fields_list(request, action)
+        if action != RequestAction.DETAIL:
+            return fields
+        fields_by_name = {field.name: field for field in fields}
+        ordered_names = (
+            "id",
+            "job_type",
+            "job_id",
+            "job_admin_url",
+            "stage",
+            "attempt",
+            "model",
+            "prompt",
+            "input_json",
+            "output_json",
+            "status",
+            "latency_ms",
+            "confidence",
+            "error_message",
+            "created_at",
+            "updated_at",
+        )
+        ordered = [
+            fields_by_name[name] for name in ordered_names if name in fields_by_name
+        ]
+        ordered_set = set(ordered_names)
+        ordered.extend(field for field in fields if field.name not in ordered_set)
+        return ordered
+
+    @classmethod
+    def _build_link_fields(cls) -> list[BaseField]:
+        fields: list[BaseField] = []
+        for field_name, label in cls.link_fields.items():
+            fields.append(
+                AdminLinkField(
+                    field_name,
+                    label=label,
+                    exclude_from_list=True,
+                    exclude_from_create=True,
+                    exclude_from_edit=True,
+                    searchable=False,
+                    orderable=False,
+                    render_function_key="admin_link",
+                    display_template="displays/admin_link.html",
+                    link_label=label,
+                )
+            )
+        return fields
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:

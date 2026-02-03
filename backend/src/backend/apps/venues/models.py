@@ -18,11 +18,14 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    and_,
+    or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
+from backend.apps.llmops.models import RunModel
 from backend.apps.mixins import SoftDeleteMixin
 from backend.db.helpers import sa_enum_from_values
 
@@ -368,5 +371,19 @@ class MenuSyncJobModel(IdentityAuditBase):
 
     venue: Mapped[VenueModel] = relationship(
         back_populates="menu_sync_jobs",
+        lazy="raise",
+    )
+
+    runs: Mapped[list[RunModel]] = relationship(
+        RunModel,
+        primaryjoin=lambda: and_(
+            foreign(RunModel.job_id) == MenuSyncJobModel.id,
+            or_(
+                RunModel.job_type == "MenuSyncJobModel",
+                RunModel.job_type == "menu_sync_job",
+            ),
+        ),
+        viewonly=True,
+        order_by="RunModel.created_at.desc()",
         lazy="raise",
     )

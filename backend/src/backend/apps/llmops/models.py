@@ -1,3 +1,4 @@
+import re
 from enum import StrEnum, auto
 
 from advanced_alchemy.base import IdentityAuditBase
@@ -71,3 +72,19 @@ class RunModel(IdentityAuditBase):
     confidence: Mapped[float | None] = mapped_column(Float, default=None)
 
     job: Mapped[object | None] = generic_relationship("job_type", "job_id")
+
+    @staticmethod
+    def _normalize_job_identity(job_type: str) -> str:
+        raw = job_type.split(".")[-1]
+        raw = raw.removesuffix("Model")
+        if "_" in raw:
+            return raw.lower().replace("_", "-")
+        snake = re.sub(r"(?<!^)(?=[A-Z])", "_", raw).lower()
+        return snake.replace("_", "-")
+
+    @property
+    def job_admin_url(self) -> str | None:
+        if not self.job_type or not self.job_id:
+            return None
+        identity = self._normalize_job_identity(self.job_type)
+        return f"/admin/{identity}/detail/{self.job_id}"

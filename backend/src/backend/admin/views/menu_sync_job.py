@@ -3,7 +3,7 @@ from typing import Any, ClassVar
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin.exceptions import FormValidationError
-from starlette_admin.fields import HasOne
+from starlette_admin.fields import HasMany, HasOne
 
 from backend.admin.fields import AdminLinkField
 from backend.admin.views.base import BaseModelView
@@ -102,6 +102,8 @@ class MenuSyncJobAdminView(BaseModelView):
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "runs":
+            return HasMany("runs", identity="run")
         if field.name == "venue":
             return HasOne("venue", identity="venue")
         if field.name in cls.link_fields:
