@@ -68,6 +68,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
 
         for attempt in range(1, self.config.max_attempts + 1):
             llm_start_ns = time.perf_counter_ns()
+            logger.info("Current input: {}", current_input)
             response = self.client.interactions.create(
                 model=self.config.model,
                 input=current_input,
@@ -84,25 +85,27 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
             )
             timing = self._record_interaction(response, llm_start_ns)
             logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
+            if response.id:
+                previous_interaction_id = response.id
 
             response_text = self._extract_text_output(response.outputs)
             if response_text is None:
                 logger.warning(
                     "No text output received from LLM on attempt {}.", attempt
                 )
-                current_input = NO_TEXT_OUTPUT_MESSAGE
+                current_input = f"{initial_input}\n\n{NO_TEXT_OUTPUT_MESSAGE}"
                 continue
 
             menu = self._parse_menu(response_text)
             if menu is None:
-                current_input = INVALID_JSON_MESSAGE
+                current_input = f"{initial_input}\n\n{INVALID_JSON_MESSAGE}"
                 continue
 
             menu = self._normalize_menu(menu)
             logger.info("Extracted {} menu items", len(menu.items))
 
             if len(menu.items) <= 1 and attempt < self.config.max_attempts:
-                current_input = RETRY_FEW_ITEMS_MESSAGE
+                current_input = f"{initial_input}\n\n{RETRY_FEW_ITEMS_MESSAGE}"
                 continue
 
             return menu
