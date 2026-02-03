@@ -309,7 +309,6 @@ class MenuSyncJobModel(IdentityAuditBase):
         index=True,
     )
 
-    original_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     url_resolution_method: Mapped[URLResolutionMethod | None] = mapped_column(
         sa_enum_from_values(URLResolutionMethod, "menu_sync_url_resolution_method"),
@@ -330,9 +329,6 @@ class MenuSyncJobModel(IdentityAuditBase):
         nullable=False,
     )
 
-    extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
-        JSONB(none_as_null=True), default=None
-    )
     url_validated_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTimeUTC(timezone=True),
         default=None,
@@ -346,6 +342,9 @@ class MenuSyncJobModel(IdentityAuditBase):
         default=None,
     )
 
+    extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), default=None
+    )
     summary: Mapped[MenuSyncSummary | None] = mapped_column(
         JSONB(none_as_null=True), default=None
     )

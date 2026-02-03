@@ -151,7 +151,6 @@ async def test_menu_sync_job_valid_row_persists(
         job = MenuSyncJobModel(
             venue_id=venue_id,
             status=MenuSyncStatus.EXTRACTED,
-            original_url="https://example.com/original-menu",
             final_url="https://example.com/menu",
             url_resolution_method=URLResolutionMethod.SEARCH,
             extracted_payload={"items": []},
