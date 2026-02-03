@@ -1,6 +1,9 @@
+from collections.abc import Sequence
 from typing import ClassVar
 
+from starlette.requests import Request
 from starlette_admin import BaseField
+from starlette_admin._types import RequestAction
 
 from backend.admin.fields import AdminLinkField, MarkdownField
 from backend.admin.views.base import BaseModelView
@@ -69,7 +72,7 @@ class RunAdminView(BaseModelView):
     )
 
     link_fields: ClassVar[dict[str, str]] = {
-        "job_admin_url": "Open Job",
+        "job_admin_url": "Job",
     }
 
     def __init__(
@@ -85,6 +88,38 @@ class RunAdminView(BaseModelView):
         )
         self.fields = [self._normalize_field(field) for field in self.fields]
         self.fields.extend(self._build_link_fields())
+
+    def get_fields_list(
+        self, request: Request, action: RequestAction = RequestAction.LIST
+    ) -> Sequence[BaseField]:
+        fields = super().get_fields_list(request, action)
+        if action != RequestAction.DETAIL:
+            return fields
+        fields_by_name = {field.name: field for field in fields}
+        ordered_names = (
+            "id",
+            "job_type",
+            "job_id",
+            "job_admin_url",
+            "stage",
+            "attempt",
+            "model",
+            "prompt",
+            "input_json",
+            "output_json",
+            "status",
+            "latency_ms",
+            "confidence",
+            "error_message",
+            "created_at",
+            "updated_at",
+        )
+        ordered = [
+            fields_by_name[name] for name in ordered_names if name in fields_by_name
+        ]
+        ordered_set = set(ordered_names)
+        ordered.extend(field for field in fields if field.name not in ordered_set)
+        return ordered
 
     @classmethod
     def _build_link_fields(cls) -> list[BaseField]:
