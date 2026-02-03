@@ -18,6 +18,7 @@ class RunAdminView(BaseModelView):
 
     exclude_fields_from_list = (
         "id",
+        "prompt",
         "input_json",
         "output_json",
         "error_message",
