@@ -2,7 +2,7 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Literal, Protocol
+from typing import Protocol
 
 import httpx
 from google import genai
@@ -11,7 +11,7 @@ from loguru import logger
 from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
-from backend.ai.constants import GeminiModel
+from backend.ai.agent_config import AgentConfig
 from backend.apps.venues.models import VenueModel
 
 from .messages import (
@@ -26,17 +26,15 @@ from .schemas import MenuUrlResolution
 
 
 @dataclass(frozen=True, slots=True)
-class MenuUrlResolverConfig:
+class MenuUrlResolverConfig(AgentConfig):
     """Configuration for the MenuUrlResolverAgent."""
 
-    model: GeminiModel = GeminiModel.GEMINI_3_FLASH_PREVIEW
     temperature: float = 0.2
     top_p: float = 0.9
     thinking_level: ThinkingLevel = "minimal"
     max_output_tokens: int = 512
     max_attempts: int = 5
     http_timeout: float = 5.0
-    thinking_summaries: Literal["none", "auto"] = "none"
     banned_domains: list[str] = field(
         default_factory=lambda: [
             "beyondmenu.com",
@@ -55,7 +53,9 @@ class _ResponseOutput(Protocol):
     text: str
 
 
-class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
+class MenuUrlResolverAgent(
+    AbstractAgent[VenueModel, MenuUrlResolution, MenuUrlResolverConfig]
+):
     """Agent for discovering and validating restaurant menu URLs."""
 
     def __init__(

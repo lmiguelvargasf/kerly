@@ -1,11 +1,17 @@
 import inspect
 import time
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
 from google.genai import interactions
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.ai.agent_config import AgentConfig
+from backend.apps.llmops.models import RunModel, RunStatus
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,8 +32,10 @@ class InteractionTiming:
         return self.duration_ns / 1_000_000
 
 
-class AbstractAgent[Input, Output](ABC):
+class AbstractAgent[Input, Output, ConfigT: AgentConfig](ABC):
     """Minimal base class for AI agents."""
+
+    config: ConfigT
 
     def __init__(self, *, system_prompt: str | None = None) -> None:
         self._last_interaction: interactions.Interaction | None = None
@@ -82,6 +90,45 @@ class AbstractAgent[Input, Output](ABC):
         """Load the system prompt from the prompt file."""
         prompt_path = Path(inspect.getfile(self.__class__)).parent / "prompt.md"
         return prompt_path.read_text(encoding="utf-8")
+
+    @asynccontextmanager
+    async def track_run(
+        self,
+        *,
+        session: AsyncSession,
+        stage: str,
+        attempt: int,
+        job: object | None = None,
+    ) -> AsyncIterator[RunModel]:
+        run = RunModel(
+            stage=stage,
+            attempt=attempt,
+            model=self.config.model,
+            prompt=self.system_prompt,
+        )
+        if job is not None:
+            run.job = job
+        session.add(run)
+        await session.flush()
+        try:
+            yield run
+            run.status = RunStatus.SUCCESS
+        except Exception as exc:
+            run.status = RunStatus.ERROR
+            run.error_message = str(exc)
+            raise
+        finally:
+            run.latency_ms = (
+                int(self.last_interaction_latency_ms)
+                if self.last_interaction_latency_ms is not None
+                else None
+            )
+            run.input_json = {"text": self.initial_input}
+            run.output_json = (
+                self.last_interaction.to_dict()
+                if self.last_interaction is not None
+                else None
+            )
 
     @abstractmethod
     async def resolve(self, input_data: Input) -> Output:
