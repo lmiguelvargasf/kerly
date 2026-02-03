@@ -1,8 +1,7 @@
-import sys
+import inspect
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 from google.genai import interactions
@@ -24,11 +23,6 @@ class InteractionTiming:
     @property
     def duration_ms(self) -> float:
         return self.duration_ns / 1_000_000
-
-
-class PromptPathError(RuntimeError):
-    def __init__(self, module_name: str) -> None:
-        super().__init__(f"Missing module file for prompt path: {module_name}.")
 
 
 class AbstractAgent[Input, Output](ABC):
@@ -58,6 +52,11 @@ class AbstractAgent[Input, Output](ABC):
             return None
         return self._last_interaction_timing.duration_ms
 
+    @property
+    def prompt_path(self) -> Path:
+        """Return the path to the system prompt file for this agent."""
+        return Path(inspect.getfile(self.__class__)).parent / "prompt.md"
+
     def _record_interaction(
         self, interaction: interactions.Interaction, started_at_ns: int
     ) -> InteractionTiming:
@@ -68,22 +67,9 @@ class AbstractAgent[Input, Output](ABC):
         self._last_interaction_timing = timing
         return timing
 
-    @property
-    def prompt_path(self) -> Path:
-        """Return the path to the system prompt file for this agent."""
-        module = sys.modules.get(self.__class__.__module__)
-        if module is None or module.__file__ is None:
-            raise PromptPathError(self.__class__.__module__)
-        return Path(module.__file__).parent / "prompt.md"
-
     def _load_system_prompt(self) -> str:
         """Load the system prompt from the prompt file."""
-        return self._read_prompt(self.prompt_path)
-
-    @staticmethod
-    @cache
-    def _read_prompt(prompt_path: Path) -> str:
-        return prompt_path.read_text(encoding="utf-8")
+        return self.prompt_path.read_text(encoding="utf-8")
 
     @abstractmethod
     async def resolve(self, input_data: Input) -> Output:
