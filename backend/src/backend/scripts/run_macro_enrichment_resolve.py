@@ -21,7 +21,7 @@ from backend.apps.venues.macro_resolve import (
     MAX_RESOLVE_ATTEMPTS,
     resolve_macro_enrichment_job,
 )
-from backend.apps.venues.models import MenuItemModel
+from backend.apps.venues.models import MenuItemMacroStatus, MenuItemModel
 from backend.config.alchemy import alchemy_config
 from backend.config.base import settings
 
@@ -57,7 +57,14 @@ async def _dispatch_all(
     menu_item_id: int | None = None,
 ) -> None:
     async with alchemy_config.get_session() as session:
-        stmt = select(MenuItemModel.id)
+        stmt = select(MenuItemModel.id).where(
+            MenuItemModel.macro_status.in_(
+                [
+                    MenuItemMacroStatus.PENDING,
+                    MenuItemMacroStatus.FAILED,
+                ]
+            )
+        )
         if venue_id is not None:
             stmt = stmt.where(MenuItemModel.venue_id == venue_id)
         if menu_item_id is not None:

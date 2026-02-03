@@ -14,6 +14,7 @@ from backend.apps.venues.models import (
     MenuIngestionJobModel,
     MenuIngestionJobStatus,
     MenuIngestionPersistSummary,
+    MenuItemMacroStatus,
     MenuItemModel,
 )
 
@@ -49,6 +50,32 @@ def _prepare_item(item: ExtractedMenuItem) -> _PreparedItem:
     )
 
 
+def _macros_present(
+    *,
+    calories: int | None,
+    protein_g: Decimal | None,
+    carbs_g: Decimal | None,
+    fat_g: Decimal | None,
+) -> bool:
+    return (
+        calories is not None
+        and protein_g is not None
+        and carbs_g is not None
+        and fat_g is not None
+    )
+
+
+def _macro_status_for(prepared: _PreparedItem) -> MenuItemMacroStatus:
+    if _macros_present(
+        calories=prepared.calories,
+        protein_g=prepared.protein_g,
+        carbs_g=prepared.carbs_g,
+        fat_g=prepared.fat_g,
+    ):
+        return MenuItemMacroStatus.COMPUTED
+    return MenuItemMacroStatus.PENDING
+
+
 def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
     updated = False
     if not _has_text(target.name) and _has_text(source.item.name):
@@ -77,6 +104,14 @@ def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
         updated = True
     if not target.categories and source.item.categories:
         target.categories = source.item.categories
+        updated = True
+    if target.macro_status != MenuItemMacroStatus.COMPUTED and _macros_present(
+        calories=target.calories,
+        protein_g=target.protein_g,
+        carbs_g=target.carbs_g,
+        fat_g=target.fat_g,
+    ):
+        target.macro_status = MenuItemMacroStatus.COMPUTED
         updated = True
     return updated
 
@@ -169,6 +204,7 @@ async def persist_menu_items(job_id: int, session: AsyncSession) -> None:
                         protein_g=prepared.protein_g,
                         carbs_g=prepared.carbs_g,
                         fat_g=prepared.fat_g,
+                        macro_status=_macro_status_for(prepared),
                         categories=prepared.item.categories,
                     )
                 )

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.meals.services import MacroEnrichmentJobService
-from backend.apps.venues.models import MenuItemModel
+from backend.apps.venues.models import MenuItemMacroStatus, MenuItemModel
 from backend.config.base import settings
 from backend.db.session import get_session
 
@@ -136,6 +136,7 @@ async def apply_macro_enrichment_job(
         menu_item.protein_g = _to_decimal(protein_g)
         menu_item.carbs_g = _to_decimal(carbs_g)
         menu_item.fat_g = _to_decimal(fat_g)
+        menu_item.macro_status = MenuItemMacroStatus.COMPUTED
 
         job.status = MacroEnrichmentJobStatus.APPLIED
         job.applied_at = datetime.datetime.now(datetime.UTC)

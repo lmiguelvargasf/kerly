@@ -115,6 +115,12 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         return full_address or None
 
 
+class MenuItemMacroStatus(StrEnum):
+    PENDING = auto()
+    COMPUTED = auto()
+    FAILED = auto()
+
+
 class MenuItemModel(IdentityAuditBase):
     __tablename__ = "menu_item"
     __table_args__ = (
@@ -138,6 +144,12 @@ class MenuItemModel(IdentityAuditBase):
     protein_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
     carbs_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
     fat_g: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), default=None)
+    macro_status: Mapped[MenuItemMacroStatus] = mapped_column(
+        sa_enum_from_values(MenuItemMacroStatus, "menu_item_macro_status"),
+        default=MenuItemMacroStatus.PENDING,
+        server_default=text("'pending'"),
+        nullable=False,
+    )
 
     categories: Mapped[list[str] | None] = mapped_column(JSON, default=None)
 
