@@ -3,6 +3,11 @@ from typing import Self
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
+class EmptyMenuItemNameError(ValueError):
+    def __init__(self) -> None:
+        super().__init__("name must not be empty")
+
+
 class MenuItem(BaseModel):
     position: int = Field(ge=0)
     name: str
@@ -18,7 +23,10 @@ class MenuItem(BaseModel):
     @field_validator("name")
     @classmethod
     def _strip_name(cls, value: str) -> str:
-        return value.strip()
+        cleaned = value.strip()
+        if not cleaned:
+            raise EmptyMenuItemNameError
+        return cleaned
 
     @field_validator("description")
     @classmethod

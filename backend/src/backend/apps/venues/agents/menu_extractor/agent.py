@@ -52,9 +52,11 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         self.tools = tools or [{"type": "url_context"}]
 
     def _build_initial_input(self, menu_url: str) -> str:
+        """Format the URL input expected by the prompt."""
         return f"menu_url: {menu_url}"
 
     async def resolve(self, input_data: MenuExtractionInput) -> Menu:
+        """Run extraction with retries and return a normalized Menu result."""
         initial_input = self._build_initial_input(input_data.menu_url)
         self.initial_input = initial_input
         current_input = initial_input
@@ -106,6 +108,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         self,
         outputs: Sequence[_ResponseOutput] | None,
     ) -> str | None:
+        """Pick the first text output from the LLM response payload."""
         if outputs is None:
             return None
         text_output = next((o for o in outputs if o.type == "text"), None)
@@ -114,6 +117,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         return text_output.text
 
     def _parse_menu(self, raw_text: str) -> Menu | None:
+        """Parse and validate the menu JSON, falling back to manual parsing."""
         try:
             return Menu.model_validate_json(raw_text)
         except ValidationError as exc:
@@ -123,6 +127,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
             return menu
 
     def _fallback_parse_menu(self, raw_text: str) -> Menu | None:
+        """Best-effort JSON parsing when strict validation fails."""
         try:
             data = json.loads(raw_text)
         except json.JSONDecodeError:
@@ -146,6 +151,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
             return None
 
     def _normalize_menu(self, menu: Menu) -> Menu:
+        """Ensure warning flags align with extracted items."""
         warnings = list(menu.warnings or [])
         if menu.items:
             if "no_items_extracted" in warnings:
@@ -157,4 +163,5 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         return menu
 
     def _empty_menu(self) -> Menu:
+        """Return an empty menu payload with a warning and zero confidence."""
         return Menu(items=[], warnings=["no_items_extracted"], confidence=0.0)
