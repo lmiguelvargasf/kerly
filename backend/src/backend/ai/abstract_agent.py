@@ -2,6 +2,7 @@ import inspect
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from google.genai import interactions
@@ -28,9 +29,10 @@ class InteractionTiming:
 class AbstractAgent[Input, Output](ABC):
     """Minimal base class for AI agents."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, system_prompt: str | None = None) -> None:
         self._last_interaction: interactions.Interaction | None = None
         self._last_interaction_timing: InteractionTiming | None = None
+        self._system_prompt_override = system_prompt
 
     @property
     def last_interaction(self) -> interactions.Interaction | None:
@@ -52,11 +54,6 @@ class AbstractAgent[Input, Output](ABC):
             return None
         return self._last_interaction_timing.duration_ms
 
-    @property
-    def prompt_path(self) -> Path:
-        """Return the path to the system prompt file for this agent."""
-        return Path(inspect.getfile(self.__class__)).parent / "prompt.md"
-
     def _record_interaction(
         self, interaction: interactions.Interaction, started_at_ns: int
     ) -> InteractionTiming:
@@ -67,9 +64,15 @@ class AbstractAgent[Input, Output](ABC):
         self._last_interaction_timing = timing
         return timing
 
-    def _load_system_prompt(self) -> str:
+    @property
+    def system_prompt(self) -> str:
+        return self._system_prompt_override or self._system_prompt
+
+    @cached_property
+    def _system_prompt(self) -> str:
         """Load the system prompt from the prompt file."""
-        return self.prompt_path.read_text(encoding="utf-8")
+        prompt_path = Path(inspect.getfile(self.__class__)).parent / "prompt.md"
+        return prompt_path.read_text(encoding="utf-8")
 
     @abstractmethod
     async def resolve(self, input_data: Input) -> Output:

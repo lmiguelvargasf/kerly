@@ -66,7 +66,7 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
         system_prompt: str | None = None,
         tools: list[dict[str, str]] | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(system_prompt=system_prompt)
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
@@ -74,7 +74,6 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
             {"type": "url_context"},
             {"type": "google_search"},
         ]
-        self.system_prompt = system_prompt or self._load_system_prompt()
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""
