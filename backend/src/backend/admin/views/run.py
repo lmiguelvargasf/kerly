@@ -2,7 +2,7 @@ from typing import ClassVar
 
 from starlette_admin import BaseField
 
-from backend.admin.fields import MarkdownField
+from backend.admin.fields import AdminLinkField, MarkdownField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.llmops.models import RunModel
@@ -18,6 +18,7 @@ class RunAdminView(BaseModelView):
         "input_json",
         "output_json",
         "error_message",
+        "job_admin_url",
     )
 
     list_fields = (
@@ -67,6 +68,10 @@ class RunAdminView(BaseModelView):
         {"input_json", "output_json"}
     )
 
+    link_fields: ClassVar[dict[str, str]] = {
+        "job_admin_url": "Open Job",
+    }
+
     def __init__(
         self,
         model: type[RunModel],
@@ -79,6 +84,27 @@ class RunAdminView(BaseModelView):
             model=model, icon=icon, name=name, label=label, identity=identity
         )
         self.fields = [self._normalize_field(field) for field in self.fields]
+        self.fields.extend(self._build_link_fields())
+
+    @classmethod
+    def _build_link_fields(cls) -> list[BaseField]:
+        fields: list[BaseField] = []
+        for field_name, label in cls.link_fields.items():
+            fields.append(
+                AdminLinkField(
+                    field_name,
+                    label=label,
+                    exclude_from_list=True,
+                    exclude_from_create=True,
+                    exclude_from_edit=True,
+                    searchable=False,
+                    orderable=False,
+                    render_function_key="admin_link",
+                    display_template="displays/admin_link.html",
+                    link_label=label,
+                )
+            )
+        return fields
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:

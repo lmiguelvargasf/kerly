@@ -91,6 +91,12 @@ async def _process_venue(
                 )
                 result = await agent.resolve(venue)
 
+            run.input_json = {
+                **(run.input_json or {}),
+                "venue_id": venue.id,
+                "job_id": job.id,
+            }
+
             if result.menu_url:
                 job.final_url = result.menu_url
                 job.status = MenuSyncStatus.URL_RESOLVED
