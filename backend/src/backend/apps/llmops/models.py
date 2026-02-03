@@ -47,8 +47,10 @@ class RunModel(IdentityAuditBase):
         ),
     )
 
-    job_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    job_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    job_type: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, default=None
+    )
+    job_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, default=None)
 
     stage: Mapped[str] = mapped_column(String(64), nullable=False)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False)
