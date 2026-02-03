@@ -77,8 +77,7 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""
-        return f"""
-Target Restaurant: {venue.name}
+        return f"""Target Restaurant: {venue.name}
 Address: {venue.full_address}
 """
 
