@@ -16,11 +16,12 @@ Use URL Context to retrieve and read the content at `menu_url`. Only extract ite
 
 1. **Output MUST match the Menu schema** exactly and be valid JSON only (no Markdown).
 2. **No hallucinations:** Only include items that appear in the retrieved content.
-3. **Positions are required:** `position` is a zero-based index in the order items appear.
-4. **Prices are numbers (USD):** Use a numeric value like `12` or `12.50`. Use null if missing.
-5. **Macros only when explicit:** calories/protein/carbs/fat must be null unless explicitly stated.
-6. **Categories reflect sections:** Use menu section headers as `categories` when available; otherwise null.
-7. **If no items found:** return an empty `items` list, add warning `no_items_extracted`, and set `confidence` to 0.0.
+3. **Extract ALL items:** Return every menu item across every section. Do not stop after the first item or first section.
+4. **Positions are required:** `position` is a zero-based index in the order items appear.
+5. **Prices are numbers (USD):** Use a numeric value like `12` or `12.50`. Use null if missing.
+6. **Macros only when explicit:** calories/protein/carbs/fat must be null unless explicitly stated.
+7. **Categories reflect sections:** Use menu section headers as `categories` when available; otherwise null.
+8. **If no items found:** return an empty `items` list, add warning `no_items_extracted`, and set `confidence` to 0.0.
 
 ## Failure Handling
 

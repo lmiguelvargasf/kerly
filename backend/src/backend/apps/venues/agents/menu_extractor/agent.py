@@ -28,7 +28,6 @@ class MenuExtractorConfig(AgentConfig):
     temperature: float = 0.2
     top_p: float = 0.9
     thinking_level: ThinkingLevel = "minimal"
-    max_output_tokens: int = 2048
     max_attempts: int = 3
 
 
@@ -73,7 +72,6 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
                 generation_config=GenerationConfigParam(
                     temperature=self.config.temperature,
                     top_p=self.config.top_p,
-                    max_output_tokens=self.config.max_output_tokens,
                     thinking_summaries=self.config.thinking_summaries,
                     thinking_level=self.config.thinking_level,
                 ),
@@ -142,11 +140,14 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
             return None
 
     def _normalize_menu(self, menu: Menu) -> Menu:
-        if not menu.items:
-            warnings = list(menu.warnings or [])
+        warnings = list(menu.warnings or [])
+        if menu.items:
+            if "no_items_extracted" in warnings:
+                warnings.remove("no_items_extracted")
+        else:
             if "no_items_extracted" not in warnings:
                 warnings.append("no_items_extracted")
-            menu.warnings = warnings
+        menu.warnings = warnings or None
         return menu
 
     def _empty_menu(self) -> Menu:
