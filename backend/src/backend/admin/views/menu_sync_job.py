@@ -18,14 +18,12 @@ class MenuSyncJobAdminView(BaseModelView):
     create_template = "menu_sync_job_create.html"
 
     link_fields: ClassVar[dict[str, str]] = {
-        "original_url": "Open Original URL",
         "final_url": "Open Final URL",
     }
 
     list_fields = (
         "venue",
         "status",
-        "original_url",
         "final_url",
         "url_resolution_method",
         "url_validation_attempts",
@@ -61,7 +59,6 @@ class MenuSyncJobAdminView(BaseModelView):
 
     searchable_fields = (
         "status",
-        "original_url",
         "final_url",
         "failed_stage",
         "error_message",
@@ -115,7 +112,7 @@ class MenuSyncJobAdminView(BaseModelView):
         venue = data.get("venue")
         if venue in (None, ""):
             raise FormValidationError({"venue": "Venue is required."})
-        for field in ("original_url", "final_url", "error_message"):
+        for field in ("final_url", "error_message"):
             if data.get(field) == "":
                 data[field] = None
         if data.get("final_url") and not data.get("url_resolution_method"):
