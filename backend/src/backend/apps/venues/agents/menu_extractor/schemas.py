@@ -8,11 +8,11 @@ class MenuItem(BaseModel):
     name: str
     description: str | None = None
     image_url: str | None = None
-    price: float | None = None
-    calories: int | None = None
-    protein_g: float | None = None
-    carbs_g: float | None = None
-    fat_g: float | None = None
+    price: float | None = Field(default=None, ge=0)
+    calories: int | None = Field(default=None, ge=0)
+    protein_g: float | None = Field(default=None, ge=0)
+    carbs_g: float | None = Field(default=None, ge=0)
+    fat_g: float | None = Field(default=None, ge=0)
     categories: list[str] | None = None
 
     @field_validator("name")
