@@ -33,6 +33,7 @@ class AbstractAgent[Input, Output](ABC):
         self._last_interaction: interactions.Interaction | None = None
         self._last_interaction_timing: InteractionTiming | None = None
         self._system_prompt_override = system_prompt
+        self._initial_input: str | None = None
 
     @property
     def last_interaction(self) -> interactions.Interaction | None:
@@ -53,6 +54,14 @@ class AbstractAgent[Input, Output](ABC):
         if self._last_interaction_timing is None:
             return None
         return self._last_interaction_timing.duration_ms
+
+    @property
+    def initial_input(self) -> str | None:
+        return self._initial_input
+
+    @initial_input.setter
+    def initial_input(self, value: str) -> None:
+        self._initial_input = value
 
     def _record_interaction(
         self, interaction: interactions.Interaction, started_at_ns: int

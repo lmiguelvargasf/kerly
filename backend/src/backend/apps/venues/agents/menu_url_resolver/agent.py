@@ -92,7 +92,9 @@ Address: {venue.full_address}
             MenuUrlResolution: The resolved menu URL and thought process.
         """
         venue = input_data
-        current_input = self._build_initial_input(venue)
+        initial_input = self._build_initial_input(venue)
+        self.initial_input = initial_input
+        current_input = initial_input
         previous_interaction_id = None
         final_menu_url = None
         last_thought_process = DEFAULT_THOUGHT_PROCESS
