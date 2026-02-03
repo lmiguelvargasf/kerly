@@ -77,10 +77,10 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
         ]
         self.system_prompt = system_prompt or self._load_system_prompt()
 
-    def _load_system_prompt(self) -> str:
-        """Load the system prompt from the prompt.md file."""
-        prompt_path = Path(__file__).parent / "prompt.md"
-        return prompt_path.read_text(encoding="utf-8")
+    @property
+    def prompt_path(self) -> Path:
+        """Return the path to the prompt.md file."""
+        return Path(__file__).parent / "prompt.md"
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""

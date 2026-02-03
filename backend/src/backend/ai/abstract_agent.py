@@ -1,6 +1,7 @@
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from pathlib import Path
 
 from google.genai import interactions
 
@@ -59,6 +60,15 @@ class AbstractAgent[Input, Output](ABC):
         self._last_interaction = interaction
         self._last_interaction_timing = timing
         return timing
+
+    @property
+    @abstractmethod
+    def prompt_path(self) -> Path:
+        """Return the path to the system prompt file for this agent."""
+
+    def _load_system_prompt(self) -> str:
+        """Load the system prompt from the prompt file."""
+        return self.prompt_path.read_text(encoding="utf-8")
 
     @abstractmethod
     async def resolve(self, input_data: Input) -> Output:
