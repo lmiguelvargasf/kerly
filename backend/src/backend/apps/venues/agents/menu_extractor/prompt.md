@@ -21,7 +21,8 @@ Use URL Context to retrieve and read the content at `menu_url`. Only extract ite
 5. **Prices are numbers (USD):** Use a numeric value like `12` or `12.50`. Use null if missing.
 6. **Macros only when explicit:** calories/protein/carbs/fat must be null unless explicitly stated.
 7. **Categories reflect sections:** Use menu section headers as `categories` when available; otherwise null.
-8. **If no items found:** return an empty `items` list, add warning `no_items_extracted`, and set `confidence` to 0.0.
+8. **Confidence is optional:** omit `confidence`; it will be computed server-side.
+9. **If no items found:** return an empty `items` list and add warning `no_items_extracted`.
 
 ## Failure Handling
 
@@ -50,6 +51,5 @@ Return JSON matching this schema:
       "categories": ["Optional", "section", "headers"]
     }
   ],
-  "warnings": ["optional_warning"],
-  "confidence": 0.7
+  "warnings": ["optional_warning"]
 }
