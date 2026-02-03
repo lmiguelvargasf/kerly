@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
 
-from .messages import INVALID_JSON_MESSAGE
+from .messages import INVALID_JSON_MESSAGE, RETRY_FEW_ITEMS_MESSAGE
 from .schemas import Menu
 
 
@@ -28,7 +28,7 @@ class MenuExtractorConfig(AgentConfig):
     temperature: float = 0.2
     top_p: float = 0.9
     thinking_level: ThinkingLevel = "minimal"
-    max_attempts: int = 3
+    max_attempts: int = 2
 
 
 class _ResponseOutput(Protocol):
@@ -60,7 +60,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         current_input = initial_input
         previous_interaction_id = None
 
-        for _attempt in range(1, self.config.max_attempts + 1):
+        for attempt in range(1, self.config.max_attempts + 1):
             llm_start_ns = time.perf_counter_ns()
             response = self.client.interactions.create(
                 model=self.config.model,
@@ -88,8 +88,14 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
                 current_input = INVALID_JSON_MESSAGE
                 continue
 
+            menu = self._normalize_menu(menu)
             logger.info("Extracted {} menu items", len(menu.items))
-            return self._normalize_menu(menu)
+
+            if len(menu.items) <= 1 and attempt < self.config.max_attempts:
+                current_input = RETRY_FEW_ITEMS_MESSAGE
+                continue
+
+            return menu
 
         logger.warning(
             "No valid menu extracted after {} attempts.", self.config.max_attempts

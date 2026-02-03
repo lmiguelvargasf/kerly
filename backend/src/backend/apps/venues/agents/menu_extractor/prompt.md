@@ -16,7 +16,7 @@ Use URL Context to retrieve and read the content at `menu_url`. Only extract ite
 
 1. **Output MUST match the Menu schema** exactly and be valid JSON only (no Markdown).
 2. **No hallucinations:** Only include items that appear in the retrieved content.
-3. **Extract ALL items:** Return every menu item across every section. Do not stop after the first item or first section.
+3. **Extract ALL items:** Return every menu item across every section. Do not stop after the first item or first section. If the menu is long, continue until all items are captured.
 4. **Positions are required:** `position` is a zero-based index in the order items appear.
 5. **Prices are numbers (USD):** Use a numeric value like `12` or `12.50`. Use null if missing.
 6. **Macros only when explicit:** calories/protein/carbs/fat must be null unless explicitly stated.
