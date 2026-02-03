@@ -67,6 +67,8 @@ async def _process_venue(
             venue.id,
         )
 
+        run = None
+        result = None
         try:
             logger.info(
                 "Resolving menu URL for venue {} (job {}, stage={}, attempt={})",
@@ -94,6 +96,11 @@ async def _process_venue(
                 "venue_id": venue.id,
                 "job_id": job.id,
             }
+            run.output_json = {
+                **(run.output_json or {}),
+                "menu_url": result.menu_url if result else None,
+                "thought_process": result.thought_process if result else None,
+            }
 
             if result.menu_url:
                 job.final_url = result.menu_url
@@ -117,6 +124,12 @@ async def _process_venue(
             job.status = MenuSyncStatus.FAILED
             job.failed_stage = MenuSyncFailedStage.URL
             job.error_message = str(exc)
+            if run is not None:
+                run.input_json = {
+                    **(run.input_json or {}),
+                    "venue_id": venue.id,
+                    "job_id": job.id,
+                }
             logger.exception(
                 "Menu URL resolution failed for venue {} (job {})",
                 venue.id,
