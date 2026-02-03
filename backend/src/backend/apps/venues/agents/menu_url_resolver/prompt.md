@@ -26,7 +26,10 @@ You are a Menu Discovery Agent. Find the best "Menu URL" for a specific restaura
 ## Output Format
 
 You must output JSON.
+
+```json
 {
   "thought_process": "Briefly explain why this domain is valid and not a marketplace like BeyondMenu, Grubhub, etc."
   "menu_url": "The URL or null"
 }
+```

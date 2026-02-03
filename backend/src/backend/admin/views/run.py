@@ -2,6 +2,7 @@ from typing import ClassVar
 
 from starlette_admin import BaseField
 
+from backend.admin.fields import MarkdownField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.llmops.models import RunModel
@@ -81,6 +82,12 @@ class RunAdminView(BaseModelView):
 
     @classmethod
     def _normalize_field(cls, field: BaseField) -> BaseField:
+        if field.name == "prompt":
+            field_data = field.dict()
+            field_data.pop("type", None)
+            field_data.pop("display_template", None)
+            field_data.pop("form_template", None)
+            return MarkdownField(**field_data)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
 
