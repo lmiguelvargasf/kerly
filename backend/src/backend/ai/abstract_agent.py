@@ -1,3 +1,4 @@
+import sys
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -23,6 +24,11 @@ class InteractionTiming:
     @property
     def duration_ms(self) -> float:
         return self.duration_ns / 1_000_000
+
+
+class PromptPathError(RuntimeError):
+    def __init__(self, module_name: str) -> None:
+        super().__init__(f"Missing module file for prompt path: {module_name}.")
 
 
 class AbstractAgent[Input, Output](ABC):
@@ -63,9 +69,12 @@ class AbstractAgent[Input, Output](ABC):
         return timing
 
     @property
-    @abstractmethod
     def prompt_path(self) -> Path:
         """Return the path to the system prompt file for this agent."""
+        module = sys.modules.get(self.__class__.__module__)
+        if module is None or module.__file__ is None:
+            raise PromptPathError(self.__class__.__module__)
+        return Path(module.__file__).parent / "prompt.md"
 
     def _load_system_prompt(self) -> str:
         """Load the system prompt from the prompt file."""

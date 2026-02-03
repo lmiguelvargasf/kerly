@@ -2,7 +2,6 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Literal, Protocol
 
 import httpx
@@ -76,11 +75,6 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
             {"type": "google_search"},
         ]
         self.system_prompt = system_prompt or self._load_system_prompt()
-
-    @property
-    def prompt_path(self) -> Path:
-        """Return the path to the prompt.md file."""
-        return Path(__file__).parent / "prompt.md"
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""
