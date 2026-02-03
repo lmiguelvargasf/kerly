@@ -2,17 +2,16 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Protocol
 
 import httpx
 from google import genai
-from google.genai import types
+from google.genai.interactions import GenerationConfigParam, ThinkingLevel
 from loguru import logger
 from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
-from backend.ai.constants import GeminiModel
+from backend.ai.agent_config import AgentConfig
 from backend.apps.venues.models import VenueModel
 
 from .messages import (
@@ -27,13 +26,12 @@ from .schemas import MenuUrlResolution
 
 
 @dataclass(frozen=True, slots=True)
-class MenuUrlResolverConfig:
+class MenuUrlResolverConfig(AgentConfig):
     """Configuration for the MenuUrlResolverAgent."""
 
-    model: GeminiModel = GeminiModel.GEMINI_3_FLASH_PREVIEW
     temperature: float = 0.2
     top_p: float = 0.9
-    thinking_level: types.ThinkingLevel = types.ThinkingLevel.MINIMAL
+    thinking_level: ThinkingLevel = "minimal"
     max_output_tokens: int = 512
     max_attempts: int = 5
     http_timeout: float = 5.0
@@ -55,7 +53,9 @@ class _ResponseOutput(Protocol):
     text: str
 
 
-class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
+class MenuUrlResolverAgent(
+    AbstractAgent[VenueModel, MenuUrlResolution, MenuUrlResolverConfig]
+):
     """Agent for discovering and validating restaurant menu URLs."""
 
     def __init__(
@@ -66,16 +66,7 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
         system_prompt: str | None = None,
         tools: list[dict[str, str]] | None = None,
     ) -> None:
-        """Initialize the agent with configuration and LLM client.
-
-        Args:
-            config: Agent configuration. Defaults to MenuUrlResolverConfig().
-            client: Optional AI client for reuse across runs.
-            http_client: Optional HTTP client for reuse across runs.
-            system_prompt: Optional prompt override.
-            tools: Optional tool list override.
-        """
-        super().__init__()
+        super().__init__(system_prompt=system_prompt)
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
@@ -83,17 +74,10 @@ class MenuUrlResolverAgent(AbstractAgent[VenueModel, MenuUrlResolution]):
             {"type": "url_context"},
             {"type": "google_search"},
         ]
-        self.system_prompt = system_prompt or self._load_system_prompt()
-
-    def _load_system_prompt(self) -> str:
-        """Load the system prompt from the prompt.md file."""
-        prompt_path = Path(__file__).parent / "prompt.md"
-        return prompt_path.read_text(encoding="utf-8")
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""
-        return f"""
-Target Restaurant: {venue.name}
+        return f"""Target Restaurant: {venue.name}
 Address: {venue.full_address}
 """
 
@@ -107,7 +91,9 @@ Address: {venue.full_address}
             MenuUrlResolution: The resolved menu URL and thought process.
         """
         venue = input_data
-        current_input = self._build_initial_input(venue)
+        initial_input = self._build_initial_input(venue)
+        self.initial_input = initial_input
+        current_input = initial_input
         previous_interaction_id = None
         final_menu_url = None
         last_thought_process = DEFAULT_THOUGHT_PROCESS
@@ -146,7 +132,7 @@ Address: {venue.full_address}
         last_thought_process: str,
     ) -> tuple[str | None, str]:
         for attempt in range(1, self.config.max_attempts + 1):
-            llm_start = time.perf_counter()
+            llm_start_ns = time.perf_counter_ns()
             response = self.client.interactions.create(
                 model=self.config.model,
                 input=current_input,
@@ -154,17 +140,16 @@ Address: {venue.full_address}
                 tools=self.tools,
                 system_instruction=self.system_prompt,
                 response_format=MenuUrlResolution.model_json_schema(),
-                generation_config={
-                    "temperature": self.config.temperature,
-                    "top_p": self.config.top_p,
-                    "max_output_tokens": self.config.max_output_tokens,
-                    "thinking_summaries": "none",
-                    "thinking_level": self.config.thinking_level,
-                },
+                generation_config=GenerationConfigParam(
+                    temperature=self.config.temperature,
+                    top_p=self.config.top_p,
+                    max_output_tokens=self.config.max_output_tokens,
+                    thinking_summaries=self.config.thinking_summaries,
+                    thinking_level=self.config.thinking_level,
+                ),
             )
-            self._last_interaction = response
-            llm_elapsed = time.perf_counter() - llm_start
-            logger.info("LLM call time: {:.2f}s", llm_elapsed)
+            timing = self._record_interaction(response, llm_start_ns)
+            logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
 
             response_text = self._extract_text_output(response.outputs)
             if response_text is None:
