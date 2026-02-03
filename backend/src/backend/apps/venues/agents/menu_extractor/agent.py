@@ -12,7 +12,11 @@ from pydantic import ValidationError
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
 
-from .messages import INVALID_JSON_MESSAGE, RETRY_FEW_ITEMS_MESSAGE
+from .messages import (
+    INVALID_JSON_MESSAGE,
+    NO_TEXT_OUTPUT_MESSAGE,
+    RETRY_FEW_ITEMS_MESSAGE,
+)
 from .schemas import Menu
 
 
@@ -83,6 +87,10 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
 
             response_text = self._extract_text_output(response.outputs)
             if response_text is None:
+                logger.warning(
+                    "No text output received from LLM on attempt {}.", attempt
+                )
+                current_input = NO_TEXT_OUTPUT_MESSAGE
                 continue
 
             menu = self._parse_menu(response_text)
@@ -159,8 +167,7 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         else:
             if "no_items_extracted" not in warnings:
                 warnings.append("no_items_extracted")
-        menu.warnings = warnings or None
-        return menu
+        return menu.model_copy(update={"warnings": warnings or None})
 
     def _empty_menu(self) -> Menu:
         """Return an empty menu payload with a warning and zero confidence."""

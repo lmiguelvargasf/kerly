@@ -35,7 +35,6 @@ If URL Context does not return content or no menu items are found, return:
 
 Return JSON matching this schema:
 
-```json
 {
   "items": [
     {
@@ -54,4 +53,3 @@ Return JSON matching this schema:
   "warnings": ["optional_warning"],
   "confidence": 0.7
 }
-```
