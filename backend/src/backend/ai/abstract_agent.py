@@ -44,6 +44,12 @@ class AbstractAgent[Input, Output](ABC):
             return None
         return self._last_interaction_timing.duration_seconds
 
+    @property
+    def last_interaction_latency_ms(self) -> float | None:
+        if self._last_interaction_timing is None:
+            return None
+        return self._last_interaction_timing.duration_ms
+
     def _record_interaction(
         self, interaction: interactions.Interaction, started_at_ns: int
     ) -> InteractionTiming:
