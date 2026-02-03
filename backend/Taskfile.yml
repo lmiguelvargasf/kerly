@@ -143,7 +143,7 @@ tasks:
   venues:menu-url-resolver-experiment:
     desc: Run menu URL resolver experiment (creates menu sync jobs + runs)
     cmds:
-      - uv run python -m backend.scripts.venues.run_menu_url_resolver_experiments
+      - uv run python -m backend.scripts.venues.run_menu_url_resolver_experiments {{.CLI_ARGS}}
 
   venues:geojson:
     desc: Export venues to GeoJSON

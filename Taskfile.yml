@@ -213,7 +213,7 @@ tasks:
     desc: Run menu URL resolver experiment (creates menu sync jobs + runs)
     deps: ["db:up"]
     cmds:
-      - "{{.BACKEND_TASK}} venues:menu-url-resolver-experiment"
+      - "{{.BACKEND_TASK}} venues:menu-url-resolver-experiment -- {{.CLI_ARGS}}"
 
   backend:venues:geojson:
     desc: Export venues to GeoJSON
