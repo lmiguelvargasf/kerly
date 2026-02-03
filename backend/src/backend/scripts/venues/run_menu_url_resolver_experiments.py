@@ -1,7 +1,5 @@
 """Run menu URL resolver experiments for a set of venue IDs."""
 
-from __future__ import annotations
-
 import argparse
 import asyncio
 from datetime import UTC, datetime
