@@ -4,14 +4,15 @@
     {% set status_value = obj.get("status") %}
     {% if status_value is not none %}
         {% set status_key = status_value|string|lower %}
+        {% set status_text = status_value|string|replace("_", " ")|title %}
         {% set status_emoji = "✅" if status_key == "success" else ("⏳" if status_key == "pending" else ("❌" if status_key == "error" else "")) %}
         <div class="mb-3">
             <div class="text-muted text-uppercase small">Status</div>
             <div class="h4 mb-0">
                 {% if status_emoji %}
-                    <span aria-hidden="true">{{ status_emoji }}</span>
+                    <span class="me-1" aria-hidden="true">{{ status_emoji }}</span>
                 {% endif %}
-                {{ status_value }}
+                {{ status_text }}
             </div>
         </div>
     {% endif %}
