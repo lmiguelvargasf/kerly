@@ -4,6 +4,7 @@ from typing import ClassVar
 from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
+from starlette_admin.fields import URLField
 
 from backend.admin.fields import AdminLabelLinkField, ExpandableMarkdownField
 from backend.admin.views.base import BaseModelView
@@ -129,21 +130,26 @@ class RunAdminView(BaseModelView):
         return ordered
 
     @classmethod
+    def _link_field(cls, field: BaseField) -> BaseField:
+        field_data = field.dict()
+        field_data.pop("type", None)
+        field_data["link_label"] = "View"
+        return AdminLabelLinkField(**field_data)
+
+    @classmethod
     def _build_link_fields(cls) -> list[BaseField]:
         fields: list[BaseField] = []
         for field_name, label in cls.link_fields.items():
-            fields.append(
-                AdminLabelLinkField(
-                    field_name,
-                    label=label,
-                    exclude_from_list=False,
-                    exclude_from_create=True,
-                    exclude_from_edit=True,
-                    searchable=False,
-                    orderable=False,
-                    link_label="View",
-                )
+            base_field = URLField(
+                field_name,
+                label=label,
+                exclude_from_list=False,
+                exclude_from_create=True,
+                exclude_from_edit=True,
+                searchable=False,
+                orderable=False,
             )
+            fields.append(cls._link_field(base_field))
         return fields
 
     @classmethod
@@ -153,6 +159,7 @@ class RunAdminView(BaseModelView):
             field_data.pop("type", None)
             field_data.pop("display_template", None)
             field_data.pop("form_template", None)
+            field_data["expandable_label"] = "Prompt"
             return ExpandableMarkdownField(**field_data)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
 

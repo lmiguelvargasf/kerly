@@ -102,9 +102,8 @@ class RunModel(IdentityAuditBase):
         if not self.job_type or not self.job_id:
             return None
         label = self._normalize_job_label(self.job_type)
-        job_admin_url = self.job_admin_url
-        if job_admin_url is None:
-            return None
+        identity = self._normalize_job_identity(self.job_type)
+        job_admin_url = f"/admin/{identity}/detail/{self.job_id}"
         return {
             "model": label,
             "identifier": str(self.job_id),

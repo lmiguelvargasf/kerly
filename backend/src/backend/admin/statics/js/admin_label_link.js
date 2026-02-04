@@ -19,9 +19,19 @@
       return {
         url: value.url || value.href || value.link || null,
         label: value.label || value.text || null,
+        model: value.model || null,
+        identifier: value.identifier || null,
       };
     }
     return { url: value, label: null };
+  }
+
+  function buildLabel(info, fallback) {
+    if (info.label) return info.label;
+    if (info.model && info.identifier) {
+      return info.model + " - " + info.identifier;
+    }
+    return fallback;
   }
 
   render.admin_label_link = function (data, type, full, meta, fieldOptions) {
@@ -37,7 +47,7 @@
       return values
         .map((value) => {
           const info = normalizeValue(value);
-          return info.label || info.url || "";
+          return buildLabel(info, info.url || "");
         })
         .filter(Boolean)
         .join(", ");
@@ -45,7 +55,7 @@
     const labels = values
       .map((value) => {
         const info = normalizeValue(value);
-        return info.label || info.url || "";
+        return buildLabel(info, info.url || "");
       })
       .filter(Boolean);
     const title = escapeHtml(labels.join(", "));
@@ -53,7 +63,7 @@
       .map((value) => {
         const info = normalizeValue(value);
         if (!info.url) return "";
-        const label = info.label || linkLabelFallback;
+        const label = buildLabel(info, linkLabelFallback);
         return (
           '<a class="btn-link" href="' +
           escapeHtml(info.url) +

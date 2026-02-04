@@ -17,24 +17,25 @@
             border-radius: 4px;
         }
     </style>
+    {% set markdown_label = field.expandable_label or field.label or "Prompt" %}
     {% set container_id = "markdown-field-" ~ field.id %}
     {% set content_id = container_id ~ "-content" %}
     <div class="expandable-blob-field">
         <div class="expandable-blob-toolbar">
-            <div class="expandable-blob-meta" aria-label="Prompt metadata">
-                <span class="expandable-blob-kind">Prompt</span>
+            <div class="expandable-blob-meta" aria-label="{{ markdown_label }} metadata">
+                <span class="expandable-blob-kind">{{ markdown_label }}</span>
             </div>
             <div class="expandable-blob-actions">
                 <button
                     type="button"
                     class="btn btn-sm btn-outline-secondary expandable-blob-toggle"
                     data-blob-target="{{ content_id }}"
-                    data-collapsed-label="View prompt"
-                    data-expanded-label="Hide prompt"
+                    data-collapsed-label="View {{ markdown_label }}"
+                    data-expanded-label="Hide {{ markdown_label }}"
                     aria-controls="{{ content_id }}"
                     aria-expanded="false"
                 >
-                    View prompt
+                    View {{ markdown_label }}
                 </button>
             </div>
         </div>

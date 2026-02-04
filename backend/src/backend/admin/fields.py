@@ -96,6 +96,7 @@ class MarkdownField(TextAreaField):
 @dataclass
 class ExpandableMarkdownField(MarkdownField):
     display_template: str = "displays/expandable_markdown.html"
+    expandable_label: str | None = None
 
     def additional_css_links(
         self, request: Request, action: RequestAction
