@@ -32,7 +32,7 @@ class MenuExtractorConfig(AgentConfig):
     temperature: float = 0.2
     top_p: float = 0.9
     thinking_level: ThinkingLevel = "minimal"
-    max_attempts: int = 2
+    max_attempts: int = 5
 
 
 class _ResponseOutput(Protocol):
