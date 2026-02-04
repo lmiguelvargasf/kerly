@@ -23,7 +23,7 @@ DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
 async def extract_menu_for_job(
     job_id: int,
     *,
-    agent: MenuExtractorAgent | None = None,
+    agent: MenuExtractorAgent,
     session: AsyncSession,
     stage: str = DEFAULT_EXTRACTION_STAGE,
 ) -> MenuSyncJobModel:
@@ -69,17 +69,16 @@ async def extract_menu_for_job(
     job.failed_stage = None
     job.error_message = None
 
-    extractor = agent or MenuExtractorAgent()
     menu = None
 
     try:
-        async with extractor.track_run(
+        async with agent.track_run(
             session=session,
             job=job,
             stage=stage,
             attempt=attempt,
         ) as run:
-            menu = await extractor.resolve(MenuExtractionInput(menu_url=job.final_url))
+            menu = await agent.resolve(MenuExtractionInput(menu_url=job.final_url))
 
         if run is not None and menu is not None:
             run.input_json = {

@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 
+from google import genai
 from loguru import logger
 from sqlalchemy import select
 
@@ -10,10 +11,15 @@ from backend.apps.venues.menu_ingestion.extractor import (
 )
 from backend.apps.venues.models import MenuIngestionJobModel, MenuIngestionJobStatus
 from backend.config.alchemy import alchemy_config
+from backend.config.base import settings
 
 
-async def _dispatch_job(*, job_id: int) -> MenuIngestionJobModel:
-    job = await extract_menu_items(job_id)
+async def _dispatch_job(
+    *,
+    job_id: int,
+    client: genai.Client,
+) -> MenuIngestionJobModel:
+    job = await extract_menu_items(job_id, client=client)
     logger.info(
         "Job #{job_id} extraction finished status={status} extract_attempts={attempts} "
         "error={error}",
@@ -26,6 +32,7 @@ async def _dispatch_job(*, job_id: int) -> MenuIngestionJobModel:
 
 
 async def _dispatch_all(*, venue_id: int | None = None) -> None:
+    client = genai.Client(api_key=settings.gemini_api_key)
     async with alchemy_config.get_session() as session:
         conditions = [
             MenuIngestionJobModel.status.in_(
@@ -60,7 +67,7 @@ async def _dispatch_all(*, venue_id: int | None = None) -> None:
 
     for job_id in job_ids:
         try:
-            job = await _dispatch_job(job_id=job_id)
+            job = await _dispatch_job(job_id=job_id, client=client)
             if job.last_error == "extract_rate_limited":
                 failures += 1
                 logger.warning("Rate limit hit; stopping remaining jobs.")

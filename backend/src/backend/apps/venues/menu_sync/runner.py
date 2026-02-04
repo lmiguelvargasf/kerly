@@ -4,6 +4,7 @@ import httpx
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.apps.venues.agents.menu_extractor.agent import MenuExtractorAgent
 from backend.apps.venues.agents.menu_url_resolver.agent import MenuUrlResolverAgent
 from backend.apps.venues.models import (
     MenuSyncJobModel,
@@ -51,7 +52,12 @@ async def run_menu_sync_job(
     if job.is_failed_for_url_stage:
         return job
 
-    job = await extract_menu_for_job(job_id, session=session)
+    extractor_agent = MenuExtractorAgent()
+    job = await extract_menu_for_job(
+        job_id,
+        agent=extractor_agent,
+        session=session,
+    )
 
     if job.is_failed_for_extract_stage:
         return job
