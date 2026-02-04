@@ -245,3 +245,74 @@ async def test_run_model_job_admin_url(job_type, job_id, expected) -> None:
     )
 
     assert run.job_admin_url == expected
+
+
+@pytest.mark.parametrize(
+    ("job_type", "expected"),
+    [
+        ("MenuSyncJobModel", "Menu Sync Job"),
+        ("menu_sync_job", "menu sync job"),
+        ("MenuSyncJob", "Menu Sync Job"),
+    ],
+)
+def test_run_model_normalize_job_label(job_type, expected) -> None:
+    assert RunModel._normalize_job_label(job_type) == expected
+
+
+@pytest.mark.parametrize(
+    ("job_type", "job_id", "expected"),
+    [
+        (
+            "MenuSyncJobModel",
+            44,
+            {
+                "model": "Menu Sync Job",
+                "identifier": "44",
+                "label": "Menu Sync Job - 44",
+                "url": "/admin/menu-sync-job/detail/44",
+            },
+        ),
+        (
+            "menu_sync_job",
+            45,
+            {
+                "model": "menu sync job",
+                "identifier": "45",
+                "label": "menu sync job - 45",
+                "url": "/admin/menu-sync-job/detail/45",
+            },
+        ),
+    ],
+)
+def test_run_model_job_admin_link(job_type, job_id, expected) -> None:
+    run = RunModel(
+        job_type=job_type,
+        job_id=job_id,
+        stage="resolve",
+        attempt=1,
+        model="gemini-2.0",
+        status=RunStatus.SUCCESS,
+    )
+
+    assert run.job_admin_link == expected
+
+
+@pytest.mark.parametrize(
+    ("job_type", "job_id"),
+    [
+        (None, None),
+        ("MenuSyncJobModel", None),
+        (None, 12),
+    ],
+)
+def test_run_model_job_admin_link_none(job_type, job_id) -> None:
+    run = RunModel(
+        job_type=job_type,
+        job_id=job_id,
+        stage="resolve",
+        attempt=1,
+        model="gemini-2.0",
+        status=RunStatus.SUCCESS,
+    )
+
+    assert run.job_admin_link is None

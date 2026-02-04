@@ -1,0 +1,53 @@
+{% extends "detail.html" %}
+
+{% block details_table %}
+    {% set status_value = obj.get("status") %}
+    {% if status_value is not none %}
+        {% set status_key = status_value|string|lower %}
+        {% set status_text = status_value|string|replace("_", " ")|title %}
+        {% set status_emoji = "✅" if status_key == "success" else ("⏳" if status_key == "pending" else ("❌" if status_key == "error" else "")) %}
+        <div class="mb-3">
+            <div class="text-muted text-uppercase small">Status</div>
+            <div class="h4 mb-0">
+                {% if status_emoji %}
+                    <span class="me-1" aria-hidden="true">{{ status_emoji }}</span>
+                {% endif %}
+                {{ status_text }}
+            </div>
+        </div>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-vcenter table-mobile-md">
+            <thead>
+            <tr>
+                <th>{{ _("Attribute") }}</th>
+                <th>{{ _("Value") }}</th>
+            </tr>
+            </thead>
+            <tbody id="tableContent">
+            {% for field in model.get_fields_list(request, 'DETAIL' | ra) %}
+                {% if field.name != "status" %}
+                    <tr>
+                        <td data-label="Attribute">
+                            <div>
+                                <strong>{{ field.label }}</strong>
+                            </div>
+                        </td>
+                        <td data-label="Value">
+                            {% with data=obj[field.name] %}
+                                {% if data == None %}
+                                    {% include "displays/_null.html" %}
+                                {% elif (data | is_iter) and (data |length) == 0 %}
+                                    {% include "displays/_empty.html" %}
+                                {% else %}
+                                    {% include field.display_template %}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
