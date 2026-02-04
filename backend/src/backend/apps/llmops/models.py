@@ -108,6 +108,6 @@ class RunModel(IdentityAuditBase):
         return {
             "model": label,
             "identifier": str(self.job_id),
-            "label": str(self.job_id),
+            "label": f"{label} - {self.job_id}",
             "url": job_admin_url,
         }
