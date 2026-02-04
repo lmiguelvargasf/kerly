@@ -63,6 +63,23 @@ def _prepare_item(item: MenuItem) -> _PreparedItem:
     )
 
 
+def _build_menu_item(venue_id: int, prepared: _PreparedItem) -> MenuItemModel:
+    return MenuItemModel(
+        venue_id=venue_id,
+        position=prepared.item.position,
+        name=prepared.item.name,
+        description=prepared.item.description,
+        image_url=prepared.item.image_url,
+        price=prepared.price,
+        calories=prepared.calories,
+        protein_g=prepared.protein_g,
+        carbs_g=prepared.carbs_g,
+        fat_g=prepared.fat_g,
+        macro_status=_macro_status_for(prepared),
+        categories=prepared.item.categories,
+    )
+
+
 def _macro_status_for(prepared: _PreparedItem) -> MenuItemMacroStatus:
     if prepared.has_complete_macros:
         return MenuItemMacroStatus.COMPUTED
@@ -159,6 +176,7 @@ async def sync_menu_items_for_job(
         return await commit_and_refresh(session, job)
 
     menu = _normalize_menu(menu)
+    venue_id = job.venue_id
     items_total = len(menu.items)
     items_created = 0
     items_updated = 0
@@ -169,7 +187,7 @@ async def sync_menu_items_for_job(
             positions = [item.position for item in menu.items]
             existing_items = await session.scalars(
                 select(MenuItemModel).where(
-                    MenuItemModel.venue_id == job.venue_id,
+                    MenuItemModel.venue_id == venue_id,
                     MenuItemModel.position.in_(positions),
                 )
             )
@@ -181,22 +199,7 @@ async def sync_menu_items_for_job(
             prepared = _prepare_item(item)
             existing = existing_by_position.get(prepared.item.position)
             if existing is None:
-                session.add(
-                    MenuItemModel(
-                        venue_id=job.venue_id,
-                        position=prepared.item.position,
-                        name=prepared.item.name,
-                        description=prepared.item.description,
-                        image_url=prepared.item.image_url,
-                        price=prepared.price,
-                        calories=prepared.calories,
-                        protein_g=prepared.protein_g,
-                        carbs_g=prepared.carbs_g,
-                        fat_g=prepared.fat_g,
-                        macro_status=_macro_status_for(prepared),
-                        categories=prepared.item.categories,
-                    )
-                )
+                session.add(_build_menu_item(venue_id, prepared))
                 items_created += 1
                 continue
 
