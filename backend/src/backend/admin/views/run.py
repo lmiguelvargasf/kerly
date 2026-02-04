@@ -29,11 +29,11 @@ class RunAdminView(BaseModelView):
 
     list_fields = (
         "job_admin_link",
+        "status",
         "stage",
         "attempt",
         "model",
         "latency_ms",
-        "status",
         "confidence",
         "created_at",
         "updated_at",
