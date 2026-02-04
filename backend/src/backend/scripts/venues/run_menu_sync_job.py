@@ -9,7 +9,6 @@ from backend.apps.venues.menu_sync.runner import (
     run_menu_sync_for_venue,
     run_menu_sync_job,
 )
-from backend.apps.venues.models import MenuSyncStatus
 from backend.db.session import get_session
 
 
@@ -30,18 +29,19 @@ async def _dispatch(
 ) -> None:
     async with get_session(None) as session:
         if job_id is not None:
-            job = await run_menu_sync_job(
+            result = await run_menu_sync_job(
                 job_id,
                 session=session,
             )
         else:
             if venue_id is None:
                 raise MissingArgumentsError
-            job = await run_menu_sync_for_venue(
+            result = await run_menu_sync_for_venue(
                 venue_id,
                 session=session,
             )
 
+    job = result.job
     summary = job.summary or {}
     logger.info(
         "Menu sync job {} finished status={} failed_stage={} url={} extracted={} "
@@ -50,8 +50,8 @@ async def _dispatch(
         job.status.name,
         job.failed_stage.name if job.failed_stage else None,
         job.final_url,
-        job.extracted_at is not None,
-        job.status == MenuSyncStatus.SYNCED,
+        result.extracted,
+        result.synced,
         summary.get("created"),
         summary.get("updated"),
         summary.get("skipped"),

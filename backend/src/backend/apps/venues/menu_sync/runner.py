@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from typing import Final
 
 import httpx
@@ -18,6 +19,14 @@ from .resolver import resolve_menu_url_for_job
 DEFAULT_HTTP_TIMEOUT_SECONDS: Final[float] = 8.0
 
 
+@dataclass(frozen=True)
+class MenuSyncRunResult:
+    job: MenuSyncJobModel
+    url_resolved: bool
+    extracted: bool
+    synced: bool
+
+
 async def create_menu_sync_job(
     venue_id: int,
     *,
@@ -35,7 +44,7 @@ async def run_menu_sync_job(
     job_id: int,
     *,
     session: AsyncSession,
-) -> MenuSyncJobModel:
+) -> MenuSyncRunResult:
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS),
         follow_redirects=True,
@@ -47,10 +56,14 @@ async def run_menu_sync_job(
             session=session,
         )
 
-    if job.status in {MenuSyncStatus.NO_URL_FOUND}:
-        return job
-    if job.is_failed_for_url_stage:
-        return job
+    url_resolved = job.is_url_resolved_or_later
+    if job.is_url_resolution_terminal:
+        return MenuSyncRunResult(
+            job=job,
+            url_resolved=url_resolved,
+            extracted=False,
+            synced=False,
+        )
 
     extractor_agent = MenuExtractorAgent()
     job = await extract_menu_for_job(
@@ -59,19 +72,29 @@ async def run_menu_sync_job(
         session=session,
     )
 
+    extracted = job.is_extracted_or_synced
     if job.is_failed_for_extract_stage:
-        return job
+        return MenuSyncRunResult(
+            job=job,
+            url_resolved=url_resolved,
+            extracted=extracted,
+            synced=False,
+        )
 
-    return await sync_menu_items_for_job(job_id, session=session)
+    job = await sync_menu_items_for_job(job_id, session=session)
+    synced = job.status == MenuSyncStatus.SYNCED
+    return MenuSyncRunResult(
+        job=job,
+        url_resolved=url_resolved,
+        extracted=extracted,
+        synced=synced,
+    )
 
 
 async def run_menu_sync_for_venue(
     venue_id: int,
     *,
     session: AsyncSession,
-) -> MenuSyncJobModel:
+) -> MenuSyncRunResult:
     job = await create_menu_sync_job(venue_id, session=session)
-    return await run_menu_sync_job(
-        job.id,
-        session=session,
-    )
+    return await run_menu_sync_job(job.id, session=session)

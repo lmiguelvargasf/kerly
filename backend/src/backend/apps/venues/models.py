@@ -427,6 +427,12 @@ class MenuSyncJobModel(IdentityAuditBase):
         )
 
     @property
+    def is_url_resolution_terminal(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.NO_URL_FOUND or self.is_failed_for_url_stage
+        )
+
+    @property
     def is_failed_for_extract_stage(self) -> bool:
         return (
             self.status == MenuSyncStatus.FAILED
