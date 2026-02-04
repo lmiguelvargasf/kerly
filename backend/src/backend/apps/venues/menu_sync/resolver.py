@@ -54,161 +54,111 @@ def _select_candidate_url(
     return None
 
 
-async def resolve_menu_url_for_job(
+async def _resolve_menu_url_for_job_with_session(
     job_id: int,
     *,
-    preferred_url: str | None = None,
-    agent: MenuUrlResolverAgent | None = None,
-    http_client: httpx.AsyncClient | None = None,
-    session: AsyncSession | None = None,
-    stage: str = DEFAULT_RESOLUTION_STAGE,
+    preferred_url: str | None,
+    agent: MenuUrlResolverAgent | None,
+    http_client: httpx.AsyncClient | None,
+    session: AsyncSession,
+    stage: str,
 ) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        job = await db_session.get(MenuSyncJobModel, job_id)
-        if job is None:
-            raise MenuSyncJobNotFoundError(job_id)
+    job = await session.get(MenuSyncJobModel, job_id)
+    if job is None:
+        raise MenuSyncJobNotFoundError(job_id)
 
-        if job.status in {
-            MenuSyncStatus.URL_RESOLVED,
-            MenuSyncStatus.EXTRACTED,
-            MenuSyncStatus.SYNCED,
-        }:
-            return job
+    if job.status in {
+        MenuSyncStatus.URL_RESOLVED,
+        MenuSyncStatus.EXTRACTED,
+        MenuSyncStatus.SYNCED,
+    }:
+        return job
 
-        if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
-            None,
-            MenuSyncFailedStage.URL,
-        }:
-            return job
+    if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
+        None,
+        MenuSyncFailedStage.URL,
+    }:
+        return job
 
-        if job.url_validation_attempts >= MAX_URL_VALIDATION_ATTEMPTS:
-            logger.warning(
-                "Menu sync job {} exceeded max URL validation attempts",
-                job.id,
-            )
-            return job
-
-        venue = await db_session.get(VenueModel, job.venue_id)
-        if venue is None:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.URL
-            job.error_message = "missing_venue"
-            await db_session.commit()
-            await db_session.refresh(job)
-            raise VenueNotFoundError(job.venue_id)
-
-        job.url_validation_attempts = (job.url_validation_attempts or 0) + 1
-        attempt = job.url_validation_attempts
-        job.failed_stage = None
-        job.error_message = None
-
-        candidate_url = _select_candidate_url(
-            preferred_url=preferred_url,
-            job=job,
-            venue=venue,
+    if job.url_validation_attempts >= MAX_URL_VALIDATION_ATTEMPTS:
+        logger.warning(
+            "Menu sync job {} exceeded max URL validation attempts",
+            job.id,
         )
+        return job
 
-        resolved = False
-        http_timeout = httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS)
+    venue = await session.get(VenueModel, job.venue_id)
+    if venue is None:
+        job.status = MenuSyncStatus.FAILED
+        job.failed_stage = MenuSyncFailedStage.URL
+        job.error_message = "missing_venue"
+        await session.commit()
+        await session.refresh(job)
+        raise VenueNotFoundError(job.venue_id)
 
-        async def run_with_client(client: httpx.AsyncClient) -> None:
-            nonlocal resolved
-            if candidate_url:
-                is_valid = await _validate_menu_url(client, candidate_url)
-                if is_valid:
-                    job.final_url = candidate_url
-                    job.url_resolution_method = (
-                        job.url_resolution_method or URLResolutionMethod.MANUAL
-                    )
-                    job.status = MenuSyncStatus.URL_RESOLVED
-                    job.url_validated_at = datetime.datetime.now(datetime.UTC)
-                    job.failed_stage = None
-                    job.error_message = None
-                    resolved = True
-                    logger.info(
-                        "Menu sync job {} validated manual URL {}",
-                        job.id,
-                        candidate_url,
-                    )
-                    return
-                logger.warning(
-                    "Menu sync job {} candidate URL invalid: {}",
-                    job.id,
-                    candidate_url,
+    job.url_validation_attempts = (job.url_validation_attempts or 0) + 1
+    attempt = job.url_validation_attempts
+    job.failed_stage = None
+    job.error_message = None
+
+    candidate_url = _select_candidate_url(
+        preferred_url=preferred_url,
+        job=job,
+        venue=venue,
+    )
+
+    resolved = False
+    http_timeout = httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS)
+
+    async def run_with_client(client: httpx.AsyncClient) -> None:
+        nonlocal resolved
+        if candidate_url:
+            is_valid = await _validate_menu_url(client, candidate_url)
+            if is_valid:
+                job.final_url = candidate_url
+                job.url_resolution_method = (
+                    job.url_resolution_method or URLResolutionMethod.MANUAL
                 )
-
-            resolver = agent or MenuUrlResolverAgent(http_client=client)
-            result = None
-            try:
-                async with resolver.track_run(
-                    session=db_session,
-                    job=job,
-                    stage=stage,
-                    attempt=attempt,
-                ) as run:
-                    result = await resolver.resolve(venue)
-
-                if run is not None:
-                    run.input_json = {
-                        **(run.input_json or {}),
-                        "venue_id": venue.id,
-                        "job_id": job.id,
-                        "candidate_url": candidate_url,
-                    }
-                    run.output_json = {
-                        **(run.output_json or {}),
-                        "menu_url": result.menu_url if result else None,
-                        "thought_process": result.thought_process if result else None,
-                    }
-            except Exception as exc:  # noqa: BLE001
-                if is_rate_limit_error(exc):
-                    job.status = MenuSyncStatus.FAILED
-                    job.failed_stage = MenuSyncFailedStage.URL
-                    job.error_message = "url_resolution_rate_limited"
-                else:
-                    job.status = MenuSyncStatus.FAILED
-                    job.failed_stage = MenuSyncFailedStage.URL
-                    job.error_message = f"url_resolution_error:{exc.__class__.__name__}"
-                logger.exception(
-                    "Menu sync job {} URL resolution failed",
-                    job.id,
-                )
-                return
-
-            if result and result.menu_url:
-                job.final_url = result.menu_url
-                job.url_resolution_method = URLResolutionMethod.SEARCH
                 job.status = MenuSyncStatus.URL_RESOLVED
                 job.url_validated_at = datetime.datetime.now(datetime.UTC)
                 job.failed_stage = None
                 job.error_message = None
                 resolved = True
                 logger.info(
-                    "Menu sync job {} resolved URL via search: {}",
+                    "Menu sync job {} validated manual URL {}",
                     job.id,
-                    result.menu_url,
+                    candidate_url,
                 )
-            else:
-                job.status = MenuSyncStatus.NO_URL_FOUND
-                job.final_url = None
-                job.url_resolution_method = None
-                job.url_validated_at = None
-                job.failed_stage = None
-                job.error_message = None
-                logger.info(
-                    "Menu sync job {} found no URL via search",
-                    job.id,
-                )
+                return
+            logger.warning(
+                "Menu sync job {} candidate URL invalid: {}",
+                job.id,
+                candidate_url,
+            )
 
+        resolver = agent or MenuUrlResolverAgent(http_client=client)
+        result = None
         try:
-            if http_client is None:
-                async with httpx.AsyncClient(
-                    timeout=http_timeout,
-                    follow_redirects=True,
-                ) as client:
-                    await run_with_client(client)
-            else:
-                await run_with_client(http_client)
+            async with resolver.track_run(
+                session=session,
+                job=job,
+                stage=stage,
+                attempt=attempt,
+            ) as run:
+                result = await resolver.resolve(venue)
+
+            if run is not None:
+                run.input_json = {
+                    **(run.input_json or {}),
+                    "venue_id": venue.id,
+                    "job_id": job.id,
+                    "candidate_url": candidate_url,
+                }
+                run.output_json = {
+                    **(run.output_json or {}),
+                    "menu_url": result.menu_url if result else None,
+                    "thought_process": result.thought_process if result else None,
+                }
         except Exception as exc:  # noqa: BLE001
             if is_rate_limit_error(exc):
                 job.status = MenuSyncStatus.FAILED
@@ -219,21 +169,90 @@ async def resolve_menu_url_for_job(
                 job.failed_stage = MenuSyncFailedStage.URL
                 job.error_message = f"url_resolution_error:{exc.__class__.__name__}"
             logger.exception(
-                "Menu sync job {} URL resolution unexpected failure",
+                "Menu sync job {} URL resolution failed",
                 job.id,
             )
+            return
 
-        if not resolved and job.status not in {
-            MenuSyncStatus.NO_URL_FOUND,
-            MenuSyncStatus.FAILED,
-        }:
+        if result and result.menu_url:
+            job.final_url = result.menu_url
+            job.url_resolution_method = URLResolutionMethod.SEARCH
+            job.status = MenuSyncStatus.URL_RESOLVED
+            job.url_validated_at = datetime.datetime.now(datetime.UTC)
+            job.failed_stage = None
+            job.error_message = None
+            resolved = True
+            logger.info(
+                "Menu sync job {} resolved URL via search: {}",
+                job.id,
+                result.menu_url,
+            )
+        else:
             job.status = MenuSyncStatus.NO_URL_FOUND
             job.final_url = None
             job.url_resolution_method = None
             job.url_validated_at = None
             job.failed_stage = None
             job.error_message = None
+            logger.info(
+                "Menu sync job {} found no URL via search",
+                job.id,
+            )
 
-        await db_session.commit()
-        await db_session.refresh(job)
-        return job
+    try:
+        if http_client is None:
+            async with httpx.AsyncClient(
+                timeout=http_timeout,
+                follow_redirects=True,
+            ) as client:
+                await run_with_client(client)
+        else:
+            await run_with_client(http_client)
+    except Exception as exc:  # noqa: BLE001
+        if is_rate_limit_error(exc):
+            job.status = MenuSyncStatus.FAILED
+            job.failed_stage = MenuSyncFailedStage.URL
+            job.error_message = "url_resolution_rate_limited"
+        else:
+            job.status = MenuSyncStatus.FAILED
+            job.failed_stage = MenuSyncFailedStage.URL
+            job.error_message = f"url_resolution_error:{exc.__class__.__name__}"
+        logger.exception(
+            "Menu sync job {} URL resolution unexpected failure",
+            job.id,
+        )
+
+    if not resolved and job.status not in {
+        MenuSyncStatus.NO_URL_FOUND,
+        MenuSyncStatus.FAILED,
+    }:
+        job.status = MenuSyncStatus.NO_URL_FOUND
+        job.final_url = None
+        job.url_resolution_method = None
+        job.url_validated_at = None
+        job.failed_stage = None
+        job.error_message = None
+
+    await session.commit()
+    await session.refresh(job)
+    return job
+
+
+async def resolve_menu_url_for_job(
+    job_id: int,
+    *,
+    preferred_url: str | None = None,
+    agent: MenuUrlResolverAgent | None = None,
+    http_client: httpx.AsyncClient | None = None,
+    session: AsyncSession | None = None,
+    stage: str = DEFAULT_RESOLUTION_STAGE,
+) -> MenuSyncJobModel:
+    async with get_session(session) as db_session:
+        return await _resolve_menu_url_for_job_with_session(
+            job_id,
+            preferred_url=preferred_url,
+            agent=agent,
+            http_client=http_client,
+            session=db_session,
+            stage=stage,
+        )

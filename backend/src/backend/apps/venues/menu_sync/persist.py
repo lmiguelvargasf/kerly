@@ -143,119 +143,130 @@ async def sync_menu_items_for_job(
     session: AsyncSession | None = None,
 ) -> MenuSyncJobModel:
     async with get_session(session) as db_session:
-        job = await db_session.get(MenuSyncJobModel, job_id)
-        if job is None:
-            raise MenuSyncJobNotFoundError(job_id)
+        return await _sync_menu_items_for_job_with_session(
+            job_id,
+            session=db_session,
+        )
 
-        if job.status == MenuSyncStatus.SYNCED:
-            return job
 
-        if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
-            None,
-            MenuSyncFailedStage.SYNC,
-        }:
-            return job
+async def _sync_menu_items_for_job_with_session(
+    job_id: int,
+    *,
+    session: AsyncSession,
+) -> MenuSyncJobModel:
+    job = await session.get(MenuSyncJobModel, job_id)
+    if job is None:
+        raise MenuSyncJobNotFoundError(job_id)
 
-        if job.status != MenuSyncStatus.EXTRACTED and not (
-            job.status == MenuSyncStatus.FAILED
-            and job.failed_stage == MenuSyncFailedStage.SYNC
-        ):
-            logger.info(
-                "Menu sync job {} status {} is not ready for persistence",
-                job.id,
-                job.status.name,
+    if job.status == MenuSyncStatus.SYNCED:
+        return job
+
+    if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
+        None,
+        MenuSyncFailedStage.SYNC,
+    }:
+        return job
+
+    if job.status != MenuSyncStatus.EXTRACTED and not (
+        job.status == MenuSyncStatus.FAILED
+        and job.failed_stage == MenuSyncFailedStage.SYNC
+    ):
+        logger.info(
+            "Menu sync job {} status {} is not ready for persistence",
+            job.id,
+            job.status.name,
+        )
+        return job
+
+    if job.extracted_payload is None:
+        job.status = MenuSyncStatus.FAILED
+        job.failed_stage = MenuSyncFailedStage.SYNC
+        job.error_message = "missing_extracted_payload"
+        await session.commit()
+        await session.refresh(job)
+        return job
+
+    try:
+        menu = Menu.model_validate(job.extracted_payload)
+    except ValidationError:
+        job.status = MenuSyncStatus.FAILED
+        job.failed_stage = MenuSyncFailedStage.SYNC
+        job.error_message = "invalid_extracted_payload"
+        await session.commit()
+        await session.refresh(job)
+        return job
+
+    menu = _normalize_menu(menu)
+    items_total = len(menu.items)
+    items_created = 0
+    items_updated = 0
+    items_skipped = 0
+
+    try:
+        if menu.items:
+            positions = [item.position for item in menu.items]
+            existing_items = await session.scalars(
+                select(MenuItemModel).where(
+                    MenuItemModel.venue_id == job.venue_id,
+                    MenuItemModel.position.in_(positions),
+                )
             )
-            return job
+            existing_by_position = {item.position: item for item in existing_items}
+        else:
+            existing_by_position = {}
 
-        if job.extracted_payload is None:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.SYNC
-            job.error_message = "missing_extracted_payload"
-            await db_session.commit()
-            await db_session.refresh(job)
-            return job
-
-        try:
-            menu = Menu.model_validate(job.extracted_payload)
-        except ValidationError:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.SYNC
-            job.error_message = "invalid_extracted_payload"
-            await db_session.commit()
-            await db_session.refresh(job)
-            return job
-
-        menu = _normalize_menu(menu)
-        items_total = len(menu.items)
-        items_created = 0
-        items_updated = 0
-        items_skipped = 0
-
-        try:
-            if menu.items:
-                positions = [item.position for item in menu.items]
-                existing_items = await db_session.scalars(
-                    select(MenuItemModel).where(
-                        MenuItemModel.venue_id == job.venue_id,
-                        MenuItemModel.position.in_(positions),
+        for item in menu.items:
+            prepared = _prepare_item(item)
+            existing = existing_by_position.get(prepared.item.position)
+            if existing is None:
+                session.add(
+                    MenuItemModel(
+                        venue_id=job.venue_id,
+                        position=prepared.item.position,
+                        name=prepared.item.name,
+                        description=prepared.item.description,
+                        image_url=prepared.item.image_url,
+                        price=prepared.price,
+                        calories=prepared.calories,
+                        protein_g=prepared.protein_g,
+                        carbs_g=prepared.carbs_g,
+                        fat_g=prepared.fat_g,
+                        macro_status=_macro_status_for(prepared),
+                        categories=prepared.item.categories,
                     )
                 )
-                existing_by_position = {item.position: item for item in existing_items}
+                items_created += 1
+                continue
+
+            if _apply_fill_blanks(existing, prepared):
+                items_updated += 1
             else:
-                existing_by_position = {}
+                items_skipped += 1
 
-            for item in menu.items:
-                prepared = _prepare_item(item)
-                existing = existing_by_position.get(prepared.item.position)
-                if existing is None:
-                    db_session.add(
-                        MenuItemModel(
-                            venue_id=job.venue_id,
-                            position=prepared.item.position,
-                            name=prepared.item.name,
-                            description=prepared.item.description,
-                            image_url=prepared.item.image_url,
-                            price=prepared.price,
-                            calories=prepared.calories,
-                            protein_g=prepared.protein_g,
-                            carbs_g=prepared.carbs_g,
-                            fat_g=prepared.fat_g,
-                            macro_status=_macro_status_for(prepared),
-                            categories=prepared.item.categories,
-                        )
-                    )
-                    items_created += 1
-                    continue
+        job.status = MenuSyncStatus.SYNCED
+        summary: MenuSyncSummary = {
+            "total_items": items_total,
+            "created": items_created,
+            "updated": items_updated,
+            "skipped": items_skipped,
+        }
+        job.summary = summary
+        job.synced_at = datetime.datetime.now(datetime.UTC)
+        job.failed_stage = None
+        job.error_message = None
 
-                if _apply_fill_blanks(existing, prepared):
-                    items_updated += 1
-                else:
-                    items_skipped += 1
-
-            job.status = MenuSyncStatus.SYNCED
-            summary: MenuSyncSummary = {
-                "total_items": items_total,
-                "created": items_created,
-                "updated": items_updated,
-                "skipped": items_skipped,
-            }
-            job.summary = summary
-            job.synced_at = datetime.datetime.now(datetime.UTC)
-            job.failed_stage = None
-            job.error_message = None
-
-            await db_session.commit()
-            await db_session.refresh(job)
-        except Exception as exc:
-            logger.exception("Menu sync job {} persistence failed", job_id)
-            await db_session.rollback()
-            job = await db_session.get(MenuSyncJobModel, job_id)
-            if job is not None:
-                job.status = MenuSyncStatus.FAILED
-                job.failed_stage = MenuSyncFailedStage.SYNC
-                job.error_message = f"sync_error:{exc.__class__.__name__}"
-                await db_session.commit()
-                await db_session.refresh(job)
-            raise
-        else:
-            return job
+        await session.commit()
+        await session.refresh(job)
+    except Exception as exc:
+        logger.exception("Menu sync job {} persistence failed", job_id)
+        await session.rollback()
+        job = await session.get(MenuSyncJobModel, job_id)
+        if job is not None:
+            job.status = MenuSyncStatus.FAILED
+            job.failed_stage = MenuSyncFailedStage.SYNC
+            job.error_message = f"sync_error:{exc.__class__.__name__}"
+            await session.commit()
+            await session.refresh(job)
+        raise
+    else:
+        return job
