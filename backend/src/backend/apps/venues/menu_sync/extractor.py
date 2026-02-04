@@ -9,7 +9,6 @@ from backend.apps.venues.agents.menu_extractor.agent import (
     MenuExtractionInput,
     MenuExtractorAgent,
 )
-from backend.apps.venues.agents.menu_extractor.schemas import Menu
 from backend.apps.venues.errors import MenuSyncJobNotFoundError
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
@@ -19,11 +18,6 @@ from backend.apps.venues.models import (
 
 MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
 DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
-
-
-def _normalize_menu_positions(menu: Menu) -> None:
-    for index, item in enumerate(menu.items):
-        item.position = index
 
 
 async def extract_menu_for_job(
@@ -128,7 +122,7 @@ async def extract_menu_for_job(
         await session.refresh(job)
         return job
 
-    _normalize_menu_positions(menu)
+    menu.normalize_positions()
 
     job.status = MenuSyncStatus.EXTRACTED
     job.extracted_payload = menu.model_dump(mode="json")
