@@ -13,6 +13,8 @@ from backend.apps.venues.models import (
     VenueModel,
 )
 
+from .utils import commit_and_refresh
+
 MAX_URL_VALIDATION_ATTEMPTS: Final[int] = 3
 DEFAULT_RESOLUTION_STAGE: Final[str] = "menu-sync:url-resolver"
 
@@ -44,8 +46,7 @@ async def resolve_menu_url_for_job(
     venue = await session.get(VenueModel, job.venue_id)
     if venue is None:
         job.mark_failed(MenuSyncFailedStage.URL, "missing_venue")
-        await session.commit()
-        await session.refresh(job)
+        await commit_and_refresh(session, job)
         raise VenueNotFoundError(job.venue_id)
 
     attempt = job.start_url_validation_attempt()
@@ -117,6 +118,4 @@ async def resolve_menu_url_for_job(
     if not resolved and job.can_mark_no_url_found:
         job.mark_no_url_found()
 
-    await session.commit()
-    await session.refresh(job)
-    return job
+    return await commit_and_refresh(session, job)

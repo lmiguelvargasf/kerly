@@ -14,6 +14,8 @@ from backend.apps.venues.models import (
     MenuSyncJobModel,
 )
 
+from .utils import commit_and_refresh
+
 MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
 DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
 
@@ -52,9 +54,7 @@ async def extract_menu_for_job(
 
     if not job.final_url:
         job.mark_failed(MenuSyncFailedStage.EXTRACT, "missing_final_url")
-        await session.commit()
-        await session.refresh(job)
-        return job
+        return await commit_and_refresh(session, job)
 
     attempt = job.start_extraction_attempt()
 
@@ -93,20 +93,14 @@ async def extract_menu_for_job(
             "Menu sync job {} extraction failed",
             job.id,
         )
-        await session.commit()
-        await session.refresh(job)
-        return job
+        return await commit_and_refresh(session, job)
 
     if menu is None:
         job.mark_failed(MenuSyncFailedStage.EXTRACT, "extract_error:empty_response")
-        await session.commit()
-        await session.refresh(job)
-        return job
+        return await commit_and_refresh(session, job)
 
     menu.normalize_positions()
 
     job.mark_extracted(menu.model_dump(mode="json"))
 
-    await session.commit()
-    await session.refresh(job)
-    return job
+    return await commit_and_refresh(session, job)

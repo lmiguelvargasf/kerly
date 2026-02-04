@@ -19,6 +19,8 @@ from backend.apps.venues.models import (
     MenuSyncSummary,
 )
 
+from .utils import commit_and_refresh
+
 PRICE_QUANT: Final[Decimal] = Decimal("0.01")
 
 
@@ -163,17 +165,13 @@ async def sync_menu_items_for_job(
 
     if job.extracted_payload is None:
         job.mark_failed(MenuSyncFailedStage.SYNC, "missing_extracted_payload")
-        await session.commit()
-        await session.refresh(job)
-        return job
+        return await commit_and_refresh(session, job)
 
     try:
         menu = Menu.model_validate(job.extracted_payload)
     except ValidationError:
         job.mark_failed(MenuSyncFailedStage.SYNC, "invalid_extracted_payload")
-        await session.commit()
-        await session.refresh(job)
-        return job
+        return await commit_and_refresh(session, job)
 
     menu = _normalize_menu(menu)
     items_total = len(menu.items)
@@ -234,8 +232,7 @@ async def sync_menu_items_for_job(
         job.failed_stage = None
         job.error_message = None
 
-        await session.commit()
-        await session.refresh(job)
+        await commit_and_refresh(session, job)
     except Exception as exc:
         logger.exception("Menu sync job {} persistence failed", job_id)
         await session.rollback()
@@ -245,8 +242,7 @@ async def sync_menu_items_for_job(
                 MenuSyncFailedStage.SYNC,
                 f"sync_error:{exc.__class__.__name__}",
             )
-            await session.commit()
-            await session.refresh(job)
+            await commit_and_refresh(session, job)
         raise
     else:
         return job
