@@ -59,9 +59,7 @@ async def extract_menu_for_job(
         return job
 
     if not job.final_url:
-        job.status = MenuSyncStatus.FAILED
-        job.failed_stage = MenuSyncFailedStage.EXTRACT
-        job.error_message = "missing_final_url"
+        job.mark_failed(MenuSyncFailedStage.EXTRACT, "missing_final_url")
         await session.commit()
         await session.refresh(job)
         return job
@@ -99,13 +97,12 @@ async def extract_menu_for_job(
             run.confidence = menu.confidence
     except Exception as exc:  # noqa: BLE001
         if is_rate_limit_error(exc):
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.EXTRACT
-            job.error_message = "extract_rate_limited"
+            job.mark_failed(MenuSyncFailedStage.EXTRACT, "extract_rate_limited")
         else:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.EXTRACT
-            job.error_message = f"extract_error:{exc.__class__.__name__}"
+            job.mark_failed(
+                MenuSyncFailedStage.EXTRACT,
+                f"extract_error:{exc.__class__.__name__}",
+            )
         logger.exception(
             "Menu sync job {} extraction failed",
             job.id,
@@ -115,9 +112,7 @@ async def extract_menu_for_job(
         return job
 
     if menu is None:
-        job.status = MenuSyncStatus.FAILED
-        job.failed_stage = MenuSyncFailedStage.EXTRACT
-        job.error_message = "extract_error:empty_response"
+        job.mark_failed(MenuSyncFailedStage.EXTRACT, "extract_error:empty_response")
         await session.commit()
         await session.refresh(job)
         return job

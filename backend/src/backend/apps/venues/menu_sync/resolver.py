@@ -48,9 +48,7 @@ async def resolve_menu_url_for_job(
 
     venue = await session.get(VenueModel, job.venue_id)
     if venue is None:
-        job.status = MenuSyncStatus.FAILED
-        job.failed_stage = MenuSyncFailedStage.URL
-        job.error_message = "missing_venue"
+        job.mark_failed(MenuSyncFailedStage.URL, "missing_venue")
         await session.commit()
         await session.refresh(job)
         raise VenueNotFoundError(job.venue_id)
@@ -89,13 +87,12 @@ async def resolve_menu_url_for_job(
                 }
         except Exception as exc:  # noqa: BLE001
             if is_rate_limit_error(exc):
-                job.status = MenuSyncStatus.FAILED
-                job.failed_stage = MenuSyncFailedStage.URL
-                job.error_message = "url_resolution_rate_limited"
+                job.mark_failed(MenuSyncFailedStage.URL, "url_resolution_rate_limited")
             else:
-                job.status = MenuSyncStatus.FAILED
-                job.failed_stage = MenuSyncFailedStage.URL
-                job.error_message = f"url_resolution_error:{exc.__class__.__name__}"
+                job.mark_failed(
+                    MenuSyncFailedStage.URL,
+                    f"url_resolution_error:{exc.__class__.__name__}",
+                )
             logger.exception(
                 "Menu sync job {} URL resolution failed",
                 job.id,
@@ -138,13 +135,12 @@ async def resolve_menu_url_for_job(
             await run_with_client(http_client)
     except Exception as exc:  # noqa: BLE001
         if is_rate_limit_error(exc):
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.URL
-            job.error_message = "url_resolution_rate_limited"
+            job.mark_failed(MenuSyncFailedStage.URL, "url_resolution_rate_limited")
         else:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.URL
-            job.error_message = f"url_resolution_error:{exc.__class__.__name__}"
+            job.mark_failed(
+                MenuSyncFailedStage.URL,
+                f"url_resolution_error:{exc.__class__.__name__}",
+            )
         logger.exception(
             "Menu sync job {} URL resolution unexpected failure",
             job.id,

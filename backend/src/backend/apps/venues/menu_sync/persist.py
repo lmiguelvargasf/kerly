@@ -162,9 +162,7 @@ async def sync_menu_items_for_job(
         return job
 
     if job.extracted_payload is None:
-        job.status = MenuSyncStatus.FAILED
-        job.failed_stage = MenuSyncFailedStage.SYNC
-        job.error_message = "missing_extracted_payload"
+        job.mark_failed(MenuSyncFailedStage.SYNC, "missing_extracted_payload")
         await session.commit()
         await session.refresh(job)
         return job
@@ -172,9 +170,7 @@ async def sync_menu_items_for_job(
     try:
         menu = Menu.model_validate(job.extracted_payload)
     except ValidationError:
-        job.status = MenuSyncStatus.FAILED
-        job.failed_stage = MenuSyncFailedStage.SYNC
-        job.error_message = "invalid_extracted_payload"
+        job.mark_failed(MenuSyncFailedStage.SYNC, "invalid_extracted_payload")
         await session.commit()
         await session.refresh(job)
         return job
@@ -245,9 +241,10 @@ async def sync_menu_items_for_job(
         await session.rollback()
         job = await session.get(MenuSyncJobModel, job_id)
         if job is not None:
-            job.status = MenuSyncStatus.FAILED
-            job.failed_stage = MenuSyncFailedStage.SYNC
-            job.error_message = f"sync_error:{exc.__class__.__name__}"
+            job.mark_failed(
+                MenuSyncFailedStage.SYNC,
+                f"sync_error:{exc.__class__.__name__}",
+            )
             await session.commit()
             await session.refresh(job)
         raise

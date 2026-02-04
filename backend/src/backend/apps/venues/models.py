@@ -402,3 +402,12 @@ class MenuSyncJobModel(IdentityAuditBase):
             None,
             MenuSyncFailedStage.URL,
         }
+
+    def mark_failed(
+        self,
+        stage: MenuSyncFailedStage,
+        message: str,
+    ) -> None:
+        self.status = MenuSyncStatus.FAILED
+        self.failed_stage = stage
+        self.error_message = message
