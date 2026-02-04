@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai import is_rate_limit_error
 from backend.apps.venues.agents.menu_url_resolver.agent import MenuUrlResolverAgent
-from backend.apps.venues.errors import VenueNotFoundError
+from backend.apps.venues.errors import MenuSyncJobNotFoundError, VenueNotFoundError
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
@@ -19,11 +19,6 @@ from backend.apps.venues.models import (
 MAX_URL_VALIDATION_ATTEMPTS: Final[int] = 3
 DEFAULT_RESOLUTION_STAGE: Final[str] = "menu-sync:url-resolver"
 DEFAULT_HTTP_TIMEOUT_SECONDS: Final[float] = 8.0
-
-
-class MenuSyncJobNotFoundError(LookupError):
-    def __init__(self, job_id: int) -> None:
-        super().__init__(f"Menu sync job {job_id} not found.")
 
 
 async def resolve_menu_url_for_job(

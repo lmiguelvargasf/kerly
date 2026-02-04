@@ -12,11 +12,6 @@ from .persist import sync_menu_items_for_job
 from .resolver import resolve_menu_url_for_job
 
 
-class MenuSyncJobNotFoundError(LookupError):
-    def __init__(self, job_id: int) -> None:
-        super().__init__(f"Menu sync job {job_id} not found.")
-
-
 async def create_menu_sync_job(
     venue_id: int,
     *,

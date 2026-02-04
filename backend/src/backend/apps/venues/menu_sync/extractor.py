@@ -10,6 +10,7 @@ from backend.apps.venues.agents.menu_extractor.agent import (
     MenuExtractorAgent,
 )
 from backend.apps.venues.agents.menu_extractor.schemas import Menu
+from backend.apps.venues.errors import MenuSyncJobNotFoundError
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
@@ -18,11 +19,6 @@ from backend.apps.venues.models import (
 
 MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
 DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
-
-
-class MenuSyncJobNotFoundError(LookupError):
-    def __init__(self, job_id: int) -> None:
-        super().__init__(f"Menu sync job {job_id} not found.")
 
 
 def _normalize_menu_positions(menu: Menu) -> None:

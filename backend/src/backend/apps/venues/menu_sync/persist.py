@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.venues.agents.menu_extractor.schemas import Menu, MenuItem
+from backend.apps.venues.errors import MenuSyncJobNotFoundError
 from backend.apps.venues.models import (
     MenuItemMacroStatus,
     MenuItemModel,
@@ -19,11 +20,6 @@ from backend.apps.venues.models import (
 )
 
 PRICE_QUANT: Final[Decimal] = Decimal("0.01")
-
-
-class MenuSyncJobNotFoundError(LookupError):
-    def __init__(self, job_id: int) -> None:
-        super().__init__(f"Menu sync job {job_id} not found.")
 
 
 @dataclass(slots=True)
