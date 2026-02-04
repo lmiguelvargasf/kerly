@@ -1,7 +1,9 @@
+from collections.abc import Sequence
 from typing import Any, ClassVar
 
 from starlette.requests import Request
 from starlette_admin import BaseField
+from starlette_admin._types import RequestAction
 from starlette_admin.exceptions import FormValidationError
 from starlette_admin.fields import HasMany, HasOne
 
@@ -16,22 +18,19 @@ class MenuSyncJobAdminView(BaseModelView):
     name = "Menu Sync Job"
     identity = "menu-sync-job"
     create_template = "menu_sync_job_create.html"
+    detail_template = "menu_sync_job_detail.html"
 
     link_fields: ClassVar[dict[str, str]] = {
         "final_url": "Open Final URL",
     }
 
     list_fields = (
-        "venue",
         "status",
         "final_url",
+        "venue",
         "url_resolution_method",
         "url_validation_attempts",
         "extraction_attempts",
-        "url_validated_at",
-        "extracted_at",
-        "synced_at",
-        "failed_stage",
         "created_at",
     )
 
@@ -90,6 +89,33 @@ class MenuSyncJobAdminView(BaseModelView):
             model=model, icon=icon, name=name, label=label, identity=identity
         )
         self.fields = [self._normalize_field(field) for field in self.fields]
+
+    def get_fields_list(
+        self, request: Request, action: RequestAction = RequestAction.LIST
+    ) -> Sequence[BaseField]:
+        fields = super().get_fields_list(request, action)
+        if action == RequestAction.LIST:
+            fields_by_name = {field.name: field for field in fields}
+            return [
+                fields_by_name[name]
+                for name in self.list_fields
+                if name in fields_by_name
+            ]
+        if action != RequestAction.DETAIL:
+            return fields
+        fields = [field for field in fields if field.name != "id"]
+        fields_by_name = {field.name: field for field in fields}
+        ordered_names = (
+            "venue",
+            "runs",
+            "status",
+        )
+        ordered = [
+            fields_by_name[name] for name in ordered_names if name in fields_by_name
+        ]
+        ordered_set = set(ordered_names)
+        ordered.extend(field for field in fields if field.name not in ordered_set)
+        return ordered
 
     @classmethod
     def _link_field(cls, field: BaseField) -> BaseField:
