@@ -75,20 +75,18 @@ async def extract_menu_for_job(
             attempt=attempt,
         ) as run:
             menu = await agent.resolve(MenuExtractionInput(menu_url=job.final_url))
-
-        if run is not None and menu is not None:
-            run.input_json = {
-                **(run.input_json or {}),
-                "job_id": job.id,
-                "venue_id": job.venue_id,
-                "menu_url": job.final_url,
-            }
-            run.output_json = {
-                **(run.output_json or {}),
-                "menu": menu.model_dump(mode="json"),
-                "item_count": len(menu.items),
-                "confidence": menu.confidence,
-            }
+            if menu is not None:
+                run.merge_io(
+                    input_updates={
+                        "venue_id": job.venue_id,
+                        "menu_url": job.final_url,
+                    },
+                    output_updates={
+                        "menu": menu.model_dump(mode="json"),
+                        "item_count": len(menu.items),
+                        "confidence": menu.confidence,
+                    },
+                )
             run.confidence = menu.confidence
     except Exception as exc:  # noqa: BLE001
         if is_rate_limit_error(exc):

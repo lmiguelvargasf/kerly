@@ -64,7 +64,7 @@ async def resolve_menu_url_for_job(
             ) as run:
                 result = await agent.resolve(venue)
                 run.merge_io(
-                    input_updates={"venue_id": venue.id, "job_id": job.id},
+                    input_updates={"venue_id": venue.id},
                     output_updates={
                         "menu_url": result.menu_url if result else None,
                         "thought_process": result.thought_process if result else None,
