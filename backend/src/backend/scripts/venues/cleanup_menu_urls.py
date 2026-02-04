@@ -8,16 +8,12 @@ import httpx
 from loguru import logger
 from sqlalchemy import func, select
 
+from backend.apps.venues.errors import VenueNotFoundError
 from backend.apps.venues.models import VenueModel
 from backend.config.alchemy import alchemy_config
 
 DEFAULT_BATCH_SIZE = 200
 DEFAULT_TIMEOUT_SECONDS = 10.0
-
-
-class VenueNotFoundError(SystemExit):
-    def __init__(self, venue_id: int) -> None:
-        super().__init__(f"Venue {venue_id} not found.")
 
 
 class InvalidBatchSizeError(SystemExit):

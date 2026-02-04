@@ -4,6 +4,7 @@ import asyncio
 from loguru import logger
 from sqlalchemy import select
 
+from backend.apps.venues.errors import VenueNotFoundError
 from backend.apps.venues.menu_ingestion.fetcher import (
     fetch_menu_ingestion_job,
     normalize_url,
@@ -20,11 +21,6 @@ from backend.config.alchemy import alchemy_config
 class MissingMenuUrlError(SystemExit):
     def __init__(self) -> None:
         super().__init__("No menu URL available for the venue.")
-
-
-class VenueNotFoundError(SystemExit):
-    def __init__(self, venue_id: int) -> None:
-        super().__init__(f"Venue {venue_id} not found.")
 
 
 class InvalidMenuUrlError(SystemExit):
