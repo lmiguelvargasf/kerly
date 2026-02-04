@@ -33,17 +33,10 @@ async def resolve_menu_url_for_job(
     if job is None:
         raise MenuSyncJobNotFoundError(job_id)
 
-    if job.status in {
-        MenuSyncStatus.URL_RESOLVED,
-        MenuSyncStatus.EXTRACTED,
-        MenuSyncStatus.SYNCED,
-    }:
+    if job.is_url_resolved_or_later:
         return job
 
-    if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
-        None,
-        MenuSyncFailedStage.URL,
-    }:
+    if job.is_failed_for_non_url_stage:
         return job
 
     if job.url_validation_attempts >= MAX_URL_VALIDATION_ATTEMPTS:

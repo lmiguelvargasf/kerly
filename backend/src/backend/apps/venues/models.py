@@ -387,3 +387,18 @@ class MenuSyncJobModel(IdentityAuditBase):
         order_by="RunModel.created_at.desc()",
         lazy="raise",
     )
+
+    @property
+    def is_url_resolved_or_later(self) -> bool:
+        return self.status in {
+            MenuSyncStatus.URL_RESOLVED,
+            MenuSyncStatus.EXTRACTED,
+            MenuSyncStatus.SYNCED,
+        }
+
+    @property
+    def is_failed_for_non_url_stage(self) -> bool:
+        return self.status == MenuSyncStatus.FAILED and self.failed_stage not in {
+            None,
+            MenuSyncFailedStage.URL,
+        }
