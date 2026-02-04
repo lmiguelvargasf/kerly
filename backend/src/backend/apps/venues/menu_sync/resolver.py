@@ -30,28 +30,6 @@ class VenueNotFoundError(LookupError):
         super().__init__(f"Venue {venue_id} not found for menu sync.")
 
 
-async def _validate_menu_url(client: httpx.AsyncClient, url: str) -> bool:
-    try:
-        response = await client.head(url)
-        if response.status_code == 405:
-            response = await client.get(url)
-    except httpx.HTTPError:
-        return False
-    return response.is_success
-
-
-def _select_candidate_url(
-    *,
-    job: MenuSyncJobModel,
-    venue: VenueModel,
-) -> str | None:
-    candidates = [job.final_url, venue.menu_url]
-    for candidate in candidates:
-        if candidate and candidate.strip():
-            return candidate.strip()
-    return None
-
-
 async def resolve_menu_url_for_job(
     job_id: int,
     *,
@@ -98,37 +76,11 @@ async def resolve_menu_url_for_job(
     job.failed_stage = None
     job.error_message = None
 
-    candidate_url = _select_candidate_url(job=job, venue=venue)
-
     resolved = False
     http_timeout = httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS)
 
     async def run_with_client(client: httpx.AsyncClient) -> None:
         nonlocal resolved
-        if candidate_url:
-            is_valid = await _validate_menu_url(client, candidate_url)
-            if is_valid:
-                job.final_url = candidate_url
-                job.url_resolution_method = (
-                    job.url_resolution_method or URLResolutionMethod.MANUAL
-                )
-                job.status = MenuSyncStatus.URL_RESOLVED
-                job.url_validated_at = datetime.datetime.now(datetime.UTC)
-                job.failed_stage = None
-                job.error_message = None
-                resolved = True
-                logger.info(
-                    "Menu sync job {} validated manual URL {}",
-                    job.id,
-                    candidate_url,
-                )
-                return
-            logger.warning(
-                "Menu sync job {} candidate URL invalid: {}",
-                job.id,
-                candidate_url,
-            )
-
         resolver = agent or MenuUrlResolverAgent(http_client=client)
         result = None
         try:
@@ -145,7 +97,6 @@ async def resolve_menu_url_for_job(
                     **(run.input_json or {}),
                     "venue_id": venue.id,
                     "job_id": job.id,
-                    "candidate_url": candidate_url,
                 }
                 run.output_json = {
                     **(run.output_json or {}),
