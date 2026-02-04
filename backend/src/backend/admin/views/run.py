@@ -133,6 +133,8 @@ class RunAdminView(BaseModelView):
     def _link_field(cls, field: BaseField) -> BaseField:
         field_data = field.dict()
         field_data.pop("type", None)
+        field_data.pop("display_template", None)
+        field_data.pop("render_function_key", None)
         field_data["link_label"] = "View"
         return AdminLabelLinkField(**field_data)
 
