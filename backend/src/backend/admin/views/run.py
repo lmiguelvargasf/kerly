@@ -5,7 +5,7 @@ from starlette.requests import Request
 from starlette_admin import BaseField
 from starlette_admin._types import RequestAction
 
-from backend.admin.fields import AdminLinkField, MarkdownField
+from backend.admin.fields import AdminLabelLinkField, ExpandableMarkdownField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
 from backend.apps.llmops.models import RunModel
@@ -15,6 +15,7 @@ class RunAdminView(BaseModelView):
     label = "Runs"
     name = "Run"
     identity = "run"
+    detail_template = "run_detail.html"
 
     exclude_fields_from_list = (
         "id",
@@ -26,8 +27,7 @@ class RunAdminView(BaseModelView):
     )
 
     list_fields = (
-        "job_type",
-        "job_id",
+        "job_admin_link",
         "stage",
         "attempt",
         "model",
@@ -73,7 +73,7 @@ class RunAdminView(BaseModelView):
     )
 
     link_fields: ClassVar[dict[str, str]] = {
-        "job_admin_url": "Job",
+        "job_admin_link": "Job",
     }
 
     def __init__(
@@ -94,14 +94,20 @@ class RunAdminView(BaseModelView):
         self, request: Request, action: RequestAction = RequestAction.LIST
     ) -> Sequence[BaseField]:
         fields = super().get_fields_list(request, action)
+        if action == RequestAction.LIST:
+            fields_by_name = {field.name: field for field in fields}
+            return [
+                fields_by_name[name]
+                for name in self.list_fields
+                if name in fields_by_name
+            ]
         if action != RequestAction.DETAIL:
             return fields
+        hidden_fields = {"id", "job_type", "job_id"}
+        fields = [field for field in fields if field.name not in hidden_fields]
         fields_by_name = {field.name: field for field in fields}
         ordered_names = (
-            "id",
-            "job_type",
-            "job_id",
-            "job_admin_url",
+            "job_admin_link",
             "stage",
             "attempt",
             "model",
@@ -127,17 +133,15 @@ class RunAdminView(BaseModelView):
         fields: list[BaseField] = []
         for field_name, label in cls.link_fields.items():
             fields.append(
-                AdminLinkField(
+                AdminLabelLinkField(
                     field_name,
                     label=label,
-                    exclude_from_list=True,
+                    exclude_from_list=False,
                     exclude_from_create=True,
                     exclude_from_edit=True,
                     searchable=False,
                     orderable=False,
-                    render_function_key="admin_link",
-                    display_template="displays/admin_link.html",
-                    link_label=label,
+                    link_label="View",
                 )
             )
         return fields
@@ -149,7 +153,7 @@ class RunAdminView(BaseModelView):
             field_data.pop("type", None)
             field_data.pop("display_template", None)
             field_data.pop("form_template", None)
-            return MarkdownField(**field_data)
+            return ExpandableMarkdownField(**field_data)
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
 

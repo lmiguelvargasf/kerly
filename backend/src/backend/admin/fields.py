@@ -17,6 +17,7 @@ _JSONEDITOR_JS_PATH = "js/vendor/jsoneditor.min.js"
 _PRETTY_JSON_JS_PATH = "js/pretty_json_viewer.js"
 _BLOB_TOGGLE_CSS_PATH = "css/blob_toggle.css"
 _BLOB_TOGGLE_JS_PATH = "js/blob_toggle.js"
+_ADMIN_LABEL_LINK_JS_PATH = "js/admin_label_link.js"
 
 
 @dataclass
@@ -33,6 +34,32 @@ class AdminLinkField(URLField):
                 request.url_for(
                     f"{request.app.state.ROUTE_NAME}:statics",
                     path="js/admin_link.js",
+                )
+            )
+        ]
+
+
+@dataclass
+class AdminLabelLinkField(URLField):
+    link_label: str = "View"
+    render_function_key: str = "admin_label_link"
+    display_template: str = "displays/admin_label_link.html"
+
+    async def serialize_value(
+        self, request: Request, value: object, action: RequestAction
+    ) -> object:
+        if isinstance(value, dict):
+            return value
+        return await super().serialize_value(request, value, action)
+
+    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
+        if action != RequestAction.LIST:
+            return []
+        return [
+            str(
+                request.url_for(
+                    f"{request.app.state.ROUTE_NAME}:statics",
+                    path=_ADMIN_LABEL_LINK_JS_PATH,
                 )
             )
         ]
@@ -64,6 +91,39 @@ class MarkdownField(TextAreaField):
         if action == RequestAction.DETAIL and value not in (None, ""):
             return _markdown_renderer(str(value))
         return value
+
+
+@dataclass
+class ExpandableMarkdownField(MarkdownField):
+    display_template: str = "displays/expandable_markdown.html"
+
+    def additional_css_links(
+        self, request: Request, action: RequestAction
+    ) -> list[str]:
+        links = list(super().additional_css_links(request, action) or [])
+        if action == RequestAction.DETAIL:
+            links.append(
+                str(
+                    request.url_for(
+                        f"{request.app.state.ROUTE_NAME}:statics",
+                        path=_BLOB_TOGGLE_CSS_PATH,
+                    )
+                )
+            )
+        return links
+
+    def additional_js_links(self, request: Request, action: RequestAction) -> list[str]:
+        links = list(super().additional_js_links(request, action) or [])
+        if action == RequestAction.DETAIL:
+            links.append(
+                str(
+                    request.url_for(
+                        f"{request.app.state.ROUTE_NAME}:statics",
+                        path=_BLOB_TOGGLE_JS_PATH,
+                    )
+                )
+            )
+        return links
 
 
 @dataclass

@@ -1,8 +1,15 @@
 (() => {
   const TOGGLE_SELECTOR = ".expandable-blob-toggle";
 
+  function getLabel(button, expanded) {
+    const label = expanded
+      ? button.dataset.expandedLabel
+      : button.dataset.collapsedLabel;
+    return label || (expanded ? "Hide content" : "View content");
+  }
+
   function setButtonState(button, expanded) {
-    button.textContent = expanded ? "Hide content" : "View content";
+    button.textContent = getLabel(button, expanded);
     button.setAttribute("aria-expanded", String(expanded));
   }
 

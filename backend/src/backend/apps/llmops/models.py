@@ -82,9 +82,32 @@ class RunModel(IdentityAuditBase):
         snake = re.sub(r"(?<!^)(?=[A-Z])", "_", raw).lower()
         return snake.replace("_", "-")
 
+    @staticmethod
+    def _normalize_job_label(job_type: str) -> str:
+        raw = job_type.split(".")[-1]
+        raw = raw.removesuffix("Model")
+        if "_" in raw:
+            return raw.replace("_", " ")
+        return re.sub(r"(?<!^)(?=[A-Z])", " ", raw)
+
     @property
     def job_admin_url(self) -> str | None:
         if not self.job_type or not self.job_id:
             return None
         identity = self._normalize_job_identity(self.job_type)
         return f"/admin/{identity}/detail/{self.job_id}"
+
+    @property
+    def job_admin_link(self) -> dict[str, str] | None:
+        if not self.job_type or not self.job_id:
+            return None
+        label = self._normalize_job_label(self.job_type)
+        job_admin_url = self.job_admin_url
+        if job_admin_url is None:
+            return None
+        return {
+            "model": label,
+            "identifier": str(self.job_id),
+            "label": str(self.job_id),
+            "url": job_admin_url,
+        }

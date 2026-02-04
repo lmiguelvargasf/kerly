@@ -1,0 +1,10 @@
+{% if data and data.url %}
+    <span>
+        {{ data.model }} - {{ data.identifier }} -
+        <a href="{{ data.url }}" target="_blank" rel="noopener noreferrer">View</a>
+    </span>
+{% elif data and (data | trim) %}
+    <a href="{{ data }}" target="_blank" rel="noopener noreferrer">{{ data }}</a>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}

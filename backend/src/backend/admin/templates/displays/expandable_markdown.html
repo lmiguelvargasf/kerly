@@ -1,0 +1,51 @@
+{% if data and (data | trim) %}
+    <style>
+        .markdown pre,
+        .markdown code {
+            color: #0f172a;
+            background-color: #f8fafc;
+        }
+
+        .markdown pre {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .markdown code {
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+    </style>
+    {% set container_id = "markdown-field-" ~ field.id %}
+    {% set content_id = container_id ~ "-content" %}
+    <div class="expandable-blob-field">
+        <div class="expandable-blob-toolbar">
+            <div class="expandable-blob-meta" aria-label="Prompt metadata">
+                <span class="expandable-blob-kind">Prompt</span>
+            </div>
+            <div class="expandable-blob-actions">
+                <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary expandable-blob-toggle"
+                    data-blob-target="{{ content_id }}"
+                    data-collapsed-label="View prompt"
+                    data-expanded-label="Hide prompt"
+                    aria-controls="{{ content_id }}"
+                    aria-expanded="false"
+                >
+                    View prompt
+                </button>
+            </div>
+        </div>
+        <div
+            id="{{ content_id }}"
+            class="expandable-blob-content"
+            aria-live="polite"
+        >
+            <div class="markdown">{{ data | safe }}</div>
+        </div>
+    </div>
+{% else %}
+    {% include "displays/_empty.html" %}
+{% endif %}
