@@ -410,6 +410,20 @@ class MenuSyncJobModel(IdentityAuditBase):
             MenuSyncStatus.FAILED,
         }
 
+    @property
+    def is_failed_for_url_stage(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.URL
+        )
+
+    @property
+    def is_failed_for_extract_stage(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.EXTRACT
+        )
+
     def mark_failed(
         self,
         stage: MenuSyncFailedStage,

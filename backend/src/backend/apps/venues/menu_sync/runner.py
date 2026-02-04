@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.apps.venues.agents.menu_url_resolver.agent import MenuUrlResolverAgent
 from backend.apps.venues.models import (
-    MenuSyncFailedStage,
     MenuSyncJobModel,
     MenuSyncStatus,
 )
@@ -49,18 +48,12 @@ async def run_menu_sync_job(
 
     if job.status in {MenuSyncStatus.NO_URL_FOUND}:
         return job
-    if (
-        job.status == MenuSyncStatus.FAILED
-        and job.failed_stage == MenuSyncFailedStage.URL
-    ):
+    if job.is_failed_for_url_stage:
         return job
 
     job = await extract_menu_for_job(job_id, session=session)
 
-    if (
-        job.status == MenuSyncStatus.FAILED
-        and job.failed_stage == MenuSyncFailedStage.EXTRACT
-    ):
+    if job.is_failed_for_extract_stage:
         return job
 
     return await sync_menu_items_for_job(job_id, session=session)
