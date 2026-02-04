@@ -6,7 +6,6 @@ from backend.apps.venues.models import (
     MenuSyncJobModel,
     MenuSyncStatus,
 )
-from backend.db.session import get_session
 
 from .extractor import extract_menu_for_job
 from .persist import sync_menu_items_for_job
@@ -18,7 +17,7 @@ class MenuSyncJobNotFoundError(LookupError):
         super().__init__(f"Menu sync job {job_id} not found.")
 
 
-async def _create_menu_sync_job_with_session(
+async def create_menu_sync_job(
     venue_id: int,
     *,
     session: AsyncSession,
@@ -31,22 +30,10 @@ async def _create_menu_sync_job_with_session(
     return job
 
 
-async def create_menu_sync_job(
-    venue_id: int,
-    *,
-    session: AsyncSession | None = None,
-) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        return await _create_menu_sync_job_with_session(
-            venue_id,
-            session=db_session,
-        )
-
-
-async def _run_menu_sync_job_with_session(
+async def run_menu_sync_job(
     job_id: int,
     *,
-    preferred_url: str | None,
+    preferred_url: str | None = None,
     session: AsyncSession,
 ) -> MenuSyncJobModel:
     job = await resolve_menu_url_for_job(
@@ -74,33 +61,15 @@ async def _run_menu_sync_job_with_session(
     return await sync_menu_items_for_job(job_id, session=session)
 
 
-async def run_menu_sync_job(
-    job_id: int,
-    *,
-    preferred_url: str | None = None,
-    session: AsyncSession | None = None,
-) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        return await _run_menu_sync_job_with_session(
-            job_id,
-            preferred_url=preferred_url,
-            session=db_session,
-        )
-
-
 async def run_menu_sync_for_venue(
     venue_id: int,
     *,
     preferred_url: str | None = None,
-    session: AsyncSession | None = None,
+    session: AsyncSession,
 ) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        job = await _create_menu_sync_job_with_session(
-            venue_id,
-            session=db_session,
-        )
-        return await _run_menu_sync_job_with_session(
-            job.id,
-            preferred_url=preferred_url,
-            session=db_session,
-        )
+    job = await create_menu_sync_job(venue_id, session=session)
+    return await run_menu_sync_job(
+        job.id,
+        preferred_url=preferred_url,
+        session=session,
+    )

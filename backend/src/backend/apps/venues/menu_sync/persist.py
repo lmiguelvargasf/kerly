@@ -17,7 +17,6 @@ from backend.apps.venues.models import (
     MenuSyncStatus,
     MenuSyncSummary,
 )
-from backend.db.session import get_session
 
 PRICE_QUANT: Final[Decimal] = Decimal("0.01")
 
@@ -138,18 +137,6 @@ def _normalize_menu(menu: Menu) -> Menu:
 
 
 async def sync_menu_items_for_job(
-    job_id: int,
-    *,
-    session: AsyncSession | None = None,
-) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        return await _sync_menu_items_for_job_with_session(
-            job_id,
-            session=db_session,
-        )
-
-
-async def _sync_menu_items_for_job_with_session(
     job_id: int,
     *,
     session: AsyncSession,

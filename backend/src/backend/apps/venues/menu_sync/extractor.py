@@ -15,7 +15,6 @@ from backend.apps.venues.models import (
     MenuSyncJobModel,
     MenuSyncStatus,
 )
-from backend.db.session import get_session
 
 MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
 DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
@@ -31,12 +30,12 @@ def _normalize_menu_positions(menu: Menu) -> None:
         item.position = index
 
 
-async def _extract_menu_for_job_with_session(
+async def extract_menu_for_job(
     job_id: int,
     *,
-    agent: MenuExtractorAgent | None,
+    agent: MenuExtractorAgent | None = None,
     session: AsyncSession,
-    stage: str,
+    stage: str = DEFAULT_EXTRACTION_STAGE,
 ) -> MenuSyncJobModel:
     job = await session.get(MenuSyncJobModel, job_id)
     if job is None:
@@ -144,19 +143,3 @@ async def _extract_menu_for_job_with_session(
     await session.commit()
     await session.refresh(job)
     return job
-
-
-async def extract_menu_for_job(
-    job_id: int,
-    *,
-    agent: MenuExtractorAgent | None = None,
-    session: AsyncSession | None = None,
-    stage: str = DEFAULT_EXTRACTION_STAGE,
-) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        return await _extract_menu_for_job_with_session(
-            job_id,
-            agent=agent,
-            session=db_session,
-            stage=stage,
-        )

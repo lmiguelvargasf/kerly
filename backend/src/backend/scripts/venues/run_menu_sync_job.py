@@ -10,6 +10,7 @@ from backend.apps.venues.menu_sync.runner import (
     run_menu_sync_job,
 )
 from backend.apps.venues.models import MenuSyncStatus
+from backend.db.session import get_session
 
 
 class MissingArgumentsError(SystemExit):
@@ -28,12 +29,21 @@ async def _dispatch(
     job_id: int | None,
     menu_url: str | None,
 ) -> None:
-    if job_id is not None:
-        job = await run_menu_sync_job(job_id, preferred_url=menu_url)
-    else:
-        if venue_id is None:
-            raise MissingArgumentsError
-        job = await run_menu_sync_for_venue(venue_id, preferred_url=menu_url)
+    async with get_session(None) as session:
+        if job_id is not None:
+            job = await run_menu_sync_job(
+                job_id,
+                preferred_url=menu_url,
+                session=session,
+            )
+        else:
+            if venue_id is None:
+                raise MissingArgumentsError
+            job = await run_menu_sync_for_venue(
+                venue_id,
+                preferred_url=menu_url,
+                session=session,
+            )
 
     summary = job.summary or {}
     logger.info(

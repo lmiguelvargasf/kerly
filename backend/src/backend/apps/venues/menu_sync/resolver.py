@@ -14,7 +14,6 @@ from backend.apps.venues.models import (
     URLResolutionMethod,
     VenueModel,
 )
-from backend.db.session import get_session
 
 MAX_URL_VALIDATION_ATTEMPTS: Final[int] = 3
 DEFAULT_RESOLUTION_STAGE: Final[str] = "menu-sync:url-resolver"
@@ -54,14 +53,14 @@ def _select_candidate_url(
     return None
 
 
-async def _resolve_menu_url_for_job_with_session(
+async def resolve_menu_url_for_job(
     job_id: int,
     *,
-    preferred_url: str | None,
-    agent: MenuUrlResolverAgent | None,
-    http_client: httpx.AsyncClient | None,
+    preferred_url: str | None = None,
+    agent: MenuUrlResolverAgent | None = None,
+    http_client: httpx.AsyncClient | None = None,
     session: AsyncSession,
-    stage: str,
+    stage: str = DEFAULT_RESOLUTION_STAGE,
 ) -> MenuSyncJobModel:
     job = await session.get(MenuSyncJobModel, job_id)
     if job is None:
@@ -236,23 +235,3 @@ async def _resolve_menu_url_for_job_with_session(
     await session.commit()
     await session.refresh(job)
     return job
-
-
-async def resolve_menu_url_for_job(
-    job_id: int,
-    *,
-    preferred_url: str | None = None,
-    agent: MenuUrlResolverAgent | None = None,
-    http_client: httpx.AsyncClient | None = None,
-    session: AsyncSession | None = None,
-    stage: str = DEFAULT_RESOLUTION_STAGE,
-) -> MenuSyncJobModel:
-    async with get_session(session) as db_session:
-        return await _resolve_menu_url_for_job_with_session(
-            job_id,
-            preferred_url=preferred_url,
-            agent=agent,
-            http_client=http_client,
-            session=db_session,
-            stage=stage,
-        )
