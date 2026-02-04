@@ -411,3 +411,25 @@ class MenuSyncJobModel(IdentityAuditBase):
         self.status = MenuSyncStatus.FAILED
         self.failed_stage = stage
         self.error_message = message
+
+    def mark_url_resolved(
+        self,
+        url: str,
+        method: URLResolutionMethod,
+        *,
+        resolved_at: datetime.datetime | None = None,
+    ) -> None:
+        self.final_url = url
+        self.url_resolution_method = method
+        self.status = MenuSyncStatus.URL_RESOLVED
+        self.url_validated_at = resolved_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None
+
+    def mark_no_url_found(self) -> None:
+        self.status = MenuSyncStatus.NO_URL_FOUND
+        self.final_url = None
+        self.url_resolution_method = None
+        self.url_validated_at = None
+        self.failed_stage = None
+        self.error_message = None

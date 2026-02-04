@@ -1,4 +1,3 @@
-import datetime
 from typing import Final
 
 import httpx
@@ -25,7 +24,7 @@ async def resolve_menu_url_for_job(
     job_id: int,
     *,
     agent: MenuUrlResolverAgent | None = None,
-    http_client: httpx.AsyncClient | None = None,
+    http_client: httpx.AsyncClient,
     session: AsyncSession,
     stage: str = DEFAULT_RESOLUTION_STAGE,
 ) -> MenuSyncJobModel:
@@ -59,7 +58,6 @@ async def resolve_menu_url_for_job(
     job.error_message = None
 
     resolved = False
-    http_timeout = httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS)
 
     async def run_with_client(client: httpx.AsyncClient) -> None:
         nonlocal resolved
@@ -100,12 +98,10 @@ async def resolve_menu_url_for_job(
             return
 
         if result and result.menu_url:
-            job.final_url = result.menu_url
-            job.url_resolution_method = URLResolutionMethod.SEARCH
-            job.status = MenuSyncStatus.URL_RESOLVED
-            job.url_validated_at = datetime.datetime.now(datetime.UTC)
-            job.failed_stage = None
-            job.error_message = None
+            job.mark_url_resolved(
+                result.menu_url,
+                URLResolutionMethod.SEARCH,
+            )
             resolved = True
             logger.info(
                 "Menu sync job {} resolved URL via search: {}",
@@ -113,26 +109,14 @@ async def resolve_menu_url_for_job(
                 result.menu_url,
             )
         else:
-            job.status = MenuSyncStatus.NO_URL_FOUND
-            job.final_url = None
-            job.url_resolution_method = None
-            job.url_validated_at = None
-            job.failed_stage = None
-            job.error_message = None
+            job.mark_no_url_found()
             logger.info(
                 "Menu sync job {} found no URL via search",
                 job.id,
             )
 
     try:
-        if http_client is None:
-            async with httpx.AsyncClient(
-                timeout=http_timeout,
-                follow_redirects=True,
-            ) as client:
-                await run_with_client(client)
-        else:
-            await run_with_client(http_client)
+        await run_with_client(http_client)
     except Exception as exc:  # noqa: BLE001
         if is_rate_limit_error(exc):
             job.mark_failed(MenuSyncFailedStage.URL, "url_resolution_rate_limited")
@@ -150,12 +134,7 @@ async def resolve_menu_url_for_job(
         MenuSyncStatus.NO_URL_FOUND,
         MenuSyncStatus.FAILED,
     }:
-        job.status = MenuSyncStatus.NO_URL_FOUND
-        job.final_url = None
-        job.url_resolution_method = None
-        job.url_validated_at = None
-        job.failed_stage = None
-        job.error_message = None
+        job.mark_no_url_found()
 
     await session.commit()
     await session.refresh(job)
