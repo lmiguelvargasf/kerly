@@ -12,7 +12,6 @@ from backend.apps.venues.errors import MenuSyncJobNotFoundError
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
-    MenuSyncStatus,
 )
 
 MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
@@ -30,13 +29,10 @@ async def extract_menu_for_job(
     if job is None:
         raise MenuSyncJobNotFoundError(job_id)
 
-    if job.status in {MenuSyncStatus.EXTRACTED, MenuSyncStatus.SYNCED}:
+    if job.is_extracted_or_synced:
         return job
 
-    if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
-        None,
-        MenuSyncFailedStage.EXTRACT,
-    }:
+    if job.is_failed_for_non_extract_stage:
         return job
 
     if not job.is_ready_for_extraction:
