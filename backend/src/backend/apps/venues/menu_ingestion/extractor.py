@@ -12,7 +12,6 @@ from backend.apps.venues.models import (
     MenuIngestionJobStatus,
 )
 from backend.apps.venues.services import MenuIngestionJobService
-from backend.config.base import settings
 from backend.db.session import get_session
 
 MAX_EXTRACT_ATTEMPTS = 5
@@ -22,7 +21,7 @@ SUPPORTED_CONTENT_TYPES = {"html", "pdf", "image"}
 async def extract_menu_items(
     job_id: int,
     *,
-    client: genai.Client | None = None,
+    client: genai.Client,
     session: AsyncSession | None = None,
 ) -> MenuIngestionJobModel:
     async with get_session(session) as db_session:
@@ -62,7 +61,6 @@ async def extract_menu_items(
         job.last_error = None
         await service.repository.session.commit()
 
-        active_client = client or genai.Client(api_key=settings.gemini_api_key)
         logger.info(
             "Starting menu extraction job {} content_type={} models={}",
             job.id,
@@ -80,7 +78,7 @@ async def extract_menu_items(
             )
             try:
                 extracted = await extract_menu_from_content(
-                    client=active_client,
+                    client=client,
                     content_type=content_type,
                     payload=job.content_blob,
                     model=model,

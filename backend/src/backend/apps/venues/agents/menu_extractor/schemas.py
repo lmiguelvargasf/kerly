@@ -42,6 +42,11 @@ class Menu(BaseModel):
     warnings: list[str] | None = None
     confidence: float | None = None
 
+    def normalize_positions(self) -> Self:
+        for index, item in enumerate(self.items):
+            item.position = index
+        return self
+
     @model_validator(mode="after")
     def _set_confidence(self) -> Self:
         if self.confidence is not None:

@@ -161,6 +161,15 @@ class MenuItemModel(IdentityAuditBase):
         lazy="raise",
     )
 
+    @property
+    def has_complete_macros(self) -> bool:
+        return (
+            self.calories is not None
+            and self.protein_g is not None
+            and self.carbs_g is not None
+            and self.fat_g is not None
+        )
+
 
 class MenuIngestionJobStatus(StrEnum):
     PENDING = auto()
@@ -387,3 +396,144 @@ class MenuSyncJobModel(IdentityAuditBase):
         order_by="RunModel.created_at.desc()",
         lazy="raise",
     )
+
+    @property
+    def is_url_resolved_or_later(self) -> bool:
+        return self.status in {
+            MenuSyncStatus.URL_RESOLVED,
+            MenuSyncStatus.EXTRACTED,
+            MenuSyncStatus.SYNCED,
+        }
+
+    @property
+    def is_failed_for_non_url_stage(self) -> bool:
+        return self.status == MenuSyncStatus.FAILED and self.failed_stage not in {
+            None,
+            MenuSyncFailedStage.URL,
+        }
+
+    @property
+    def can_mark_no_url_found(self) -> bool:
+        return self.status not in {
+            MenuSyncStatus.NO_URL_FOUND,
+            MenuSyncStatus.FAILED,
+        }
+
+    @property
+    def is_failed_for_url_stage(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.URL
+        )
+
+    @property
+    def is_url_resolution_terminal(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.NO_URL_FOUND or self.is_failed_for_url_stage
+        )
+
+    @property
+    def is_failed_for_extract_stage(self) -> bool:
+        return (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.EXTRACT
+        )
+
+    @property
+    def is_ready_for_extraction(self) -> bool:
+        return self.status == MenuSyncStatus.URL_RESOLVED or (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.EXTRACT
+        )
+
+    @property
+    def is_extracted_or_synced(self) -> bool:
+        return self.status in {MenuSyncStatus.EXTRACTED, MenuSyncStatus.SYNCED}
+
+    @property
+    def is_failed_for_non_extract_stage(self) -> bool:
+        return self.status == MenuSyncStatus.FAILED and self.failed_stage not in {
+            None,
+            MenuSyncFailedStage.EXTRACT,
+        }
+
+    @property
+    def is_failed_for_non_sync_stage(self) -> bool:
+        return self.status == MenuSyncStatus.FAILED and self.failed_stage not in {
+            None,
+            MenuSyncFailedStage.SYNC,
+        }
+
+    @property
+    def is_ready_for_sync(self) -> bool:
+        return self.status == MenuSyncStatus.EXTRACTED or (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.SYNC
+        )
+
+    def mark_failed(
+        self,
+        stage: MenuSyncFailedStage,
+        message: str,
+    ) -> None:
+        self.status = MenuSyncStatus.FAILED
+        self.failed_stage = stage
+        self.error_message = message
+
+    def mark_url_resolved(
+        self,
+        url: str,
+        method: URLResolutionMethod,
+        *,
+        resolved_at: datetime.datetime | None = None,
+    ) -> None:
+        self.final_url = url
+        self.url_resolution_method = method
+        self.status = MenuSyncStatus.URL_RESOLVED
+        self.url_validated_at = resolved_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None
+
+    def mark_no_url_found(self) -> None:
+        self.status = MenuSyncStatus.NO_URL_FOUND
+        self.final_url = None
+        self.url_resolution_method = None
+        self.url_validated_at = None
+        self.failed_stage = None
+        self.error_message = None
+
+    def start_url_validation_attempt(self) -> int:
+        self.url_validation_attempts = (self.url_validation_attempts or 0) + 1
+        self.failed_stage = None
+        self.error_message = None
+        return self.url_validation_attempts
+
+    def start_extraction_attempt(self) -> int:
+        self.extraction_attempts = (self.extraction_attempts or 0) + 1
+        self.failed_stage = None
+        self.error_message = None
+        return self.extraction_attempts
+
+    def mark_extracted(
+        self,
+        payload: dict[str, object],
+        *,
+        extracted_at: datetime.datetime | None = None,
+    ) -> None:
+        self.status = MenuSyncStatus.EXTRACTED
+        self.extracted_payload = payload
+        self.extracted_at = extracted_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None
+
+    def mark_synced(
+        self,
+        summary: MenuSyncSummary,
+        *,
+        synced_at: datetime.datetime | None = None,
+    ) -> None:
+        self.status = MenuSyncStatus.SYNCED
+        self.summary = summary
+        self.synced_at = synced_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None

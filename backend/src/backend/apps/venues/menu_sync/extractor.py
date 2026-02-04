@@ -1,0 +1,106 @@
+from typing import Final
+
+from loguru import logger
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.ai import is_rate_limit_error
+from backend.apps.venues.agents.menu_extractor.agent import (
+    MenuExtractionInput,
+    MenuExtractorAgent,
+)
+from backend.apps.venues.errors import MenuSyncJobNotFoundError
+from backend.apps.venues.models import (
+    MenuSyncFailedStage,
+    MenuSyncJobModel,
+)
+
+from .utils import commit_and_refresh
+
+MAX_EXTRACTION_ATTEMPTS: Final[int] = 3
+DEFAULT_EXTRACTION_STAGE: Final[str] = "menu-sync:menu-extractor"
+
+
+async def extract_menu_for_job(
+    job_id: int,
+    *,
+    agent: MenuExtractorAgent,
+    session: AsyncSession,
+    stage: str = DEFAULT_EXTRACTION_STAGE,
+) -> MenuSyncJobModel:
+    job = await session.get(MenuSyncJobModel, job_id)
+    if job is None:
+        raise MenuSyncJobNotFoundError(job_id)
+
+    if job.is_extracted_or_synced:
+        return job
+
+    if job.is_failed_for_non_extract_stage:
+        return job
+
+    if not job.is_ready_for_extraction:
+        logger.info(
+            "Menu sync job {} status {} is not ready for extraction",
+            job.id,
+            job.status.name,
+        )
+        return job
+
+    if job.extraction_attempts >= MAX_EXTRACTION_ATTEMPTS:
+        logger.warning(
+            "Menu sync job {} exceeded max extraction attempts",
+            job.id,
+        )
+        return job
+
+    if not job.final_url:
+        job.mark_failed(MenuSyncFailedStage.EXTRACT, "missing_final_url")
+        return await commit_and_refresh(session, job)
+
+    attempt = job.start_extraction_attempt()
+
+    menu = None
+
+    try:
+        async with agent.track_run(
+            session=session,
+            job=job,
+            stage=stage,
+            attempt=attempt,
+        ) as run:
+            menu = await agent.resolve(MenuExtractionInput(menu_url=job.final_url))
+            if menu is not None:
+                run.merge_io(
+                    input_updates={
+                        "venue_id": job.venue_id,
+                        "menu_url": job.final_url,
+                    },
+                    output_updates={
+                        "menu": menu.model_dump(mode="json"),
+                        "item_count": len(menu.items),
+                        "confidence": menu.confidence,
+                    },
+                )
+            run.confidence = menu.confidence
+    except Exception as exc:  # noqa: BLE001
+        if is_rate_limit_error(exc):
+            job.mark_failed(MenuSyncFailedStage.EXTRACT, "extract_rate_limited")
+        else:
+            job.mark_failed(
+                MenuSyncFailedStage.EXTRACT,
+                f"extract_error:{exc.__class__.__name__}",
+            )
+        logger.exception(
+            "Menu sync job {} extraction failed",
+            job.id,
+        )
+        return await commit_and_refresh(session, job)
+
+    if menu is None:
+        job.mark_failed(MenuSyncFailedStage.EXTRACT, "extract_error:empty_response")
+        return await commit_and_refresh(session, job)
+
+    menu.normalize_positions()
+
+    job.mark_extracted(menu.model_dump(mode="json"))
+
+    return await commit_and_refresh(session, job)
