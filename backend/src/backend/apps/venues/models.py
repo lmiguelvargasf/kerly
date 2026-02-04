@@ -466,3 +466,15 @@ class MenuSyncJobModel(IdentityAuditBase):
         self.failed_stage = None
         self.error_message = None
         return self.extraction_attempts
+
+    def mark_extracted(
+        self,
+        payload: dict[str, object],
+        *,
+        extracted_at: datetime.datetime | None = None,
+    ) -> None:
+        self.status = MenuSyncStatus.EXTRACTED
+        self.extracted_payload = payload
+        self.extracted_at = extracted_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None

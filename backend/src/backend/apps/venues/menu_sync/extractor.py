@@ -1,4 +1,3 @@
-import datetime
 from typing import Final
 
 from loguru import logger
@@ -115,11 +114,7 @@ async def extract_menu_for_job(
 
     menu.normalize_positions()
 
-    job.status = MenuSyncStatus.EXTRACTED
-    job.extracted_payload = menu.model_dump(mode="json")
-    job.extracted_at = datetime.datetime.now(datetime.UTC)
-    job.failed_stage = None
-    job.error_message = None
+    job.mark_extracted(menu.model_dump(mode="json"))
 
     await session.commit()
     await session.refresh(job)
