@@ -424,6 +424,13 @@ class MenuSyncJobModel(IdentityAuditBase):
             and self.failed_stage == MenuSyncFailedStage.EXTRACT
         )
 
+    @property
+    def is_ready_for_extraction(self) -> bool:
+        return self.status == MenuSyncStatus.URL_RESOLVED or (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.EXTRACT
+        )
+
     def mark_failed(
         self,
         stage: MenuSyncFailedStage,

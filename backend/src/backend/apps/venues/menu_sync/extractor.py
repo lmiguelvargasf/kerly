@@ -39,10 +39,7 @@ async def extract_menu_for_job(
     }:
         return job
 
-    if job.status != MenuSyncStatus.URL_RESOLVED and not (
-        job.status == MenuSyncStatus.FAILED
-        and job.failed_stage == MenuSyncFailedStage.EXTRACT
-    ):
+    if not job.is_ready_for_extraction:
         logger.info(
             "Menu sync job {} status {} is not ready for extraction",
             job.id,
