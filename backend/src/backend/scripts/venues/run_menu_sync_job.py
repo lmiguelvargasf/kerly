@@ -27,13 +27,11 @@ async def _dispatch(
     *,
     venue_id: int | None,
     job_id: int | None,
-    menu_url: str | None,
 ) -> None:
     async with get_session(None) as session:
         if job_id is not None:
             job = await run_menu_sync_job(
                 job_id,
-                preferred_url=menu_url,
                 session=session,
             )
         else:
@@ -41,7 +39,6 @@ async def _dispatch(
                 raise MissingArgumentsError
             job = await run_menu_sync_for_venue(
                 venue_id,
-                preferred_url=menu_url,
                 session=session,
             )
 
@@ -78,12 +75,6 @@ def main() -> None:
         default=None,
         help="Existing menu sync job identifier to run.",
     )
-    parser.add_argument(
-        "--menu-url",
-        type=str,
-        default=None,
-        help="Optional menu URL override for this run.",
-    )
     args = parser.parse_args()
 
     if args.venue_id is None and args.job_id is None:
@@ -96,7 +87,6 @@ def main() -> None:
             _dispatch(
                 venue_id=args.venue_id,
                 job_id=args.job_id,
-                menu_url=args.menu_url,
             )
         )
     except (MissingArgumentsError, ConflictingArgumentsError) as exc:

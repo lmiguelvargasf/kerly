@@ -33,12 +33,10 @@ async def create_menu_sync_job(
 async def run_menu_sync_job(
     job_id: int,
     *,
-    preferred_url: str | None = None,
     session: AsyncSession,
 ) -> MenuSyncJobModel:
     job = await resolve_menu_url_for_job(
         job_id,
-        preferred_url=preferred_url,
         session=session,
     )
 
@@ -64,12 +62,10 @@ async def run_menu_sync_job(
 async def run_menu_sync_for_venue(
     venue_id: int,
     *,
-    preferred_url: str | None = None,
     session: AsyncSession,
 ) -> MenuSyncJobModel:
     job = await create_menu_sync_job(venue_id, session=session)
     return await run_menu_sync_job(
         job.id,
-        preferred_url=preferred_url,
         session=session,
     )

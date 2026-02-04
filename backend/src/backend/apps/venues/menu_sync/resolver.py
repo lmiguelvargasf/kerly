@@ -42,11 +42,10 @@ async def _validate_menu_url(client: httpx.AsyncClient, url: str) -> bool:
 
 def _select_candidate_url(
     *,
-    preferred_url: str | None,
     job: MenuSyncJobModel,
     venue: VenueModel,
 ) -> str | None:
-    candidates = [preferred_url, job.final_url, venue.menu_url]
+    candidates = [job.final_url, venue.menu_url]
     for candidate in candidates:
         if candidate and candidate.strip():
             return candidate.strip()
@@ -56,7 +55,6 @@ def _select_candidate_url(
 async def resolve_menu_url_for_job(
     job_id: int,
     *,
-    preferred_url: str | None = None,
     agent: MenuUrlResolverAgent | None = None,
     http_client: httpx.AsyncClient | None = None,
     session: AsyncSession,
@@ -100,11 +98,7 @@ async def resolve_menu_url_for_job(
     job.failed_stage = None
     job.error_message = None
 
-    candidate_url = _select_candidate_url(
-        preferred_url=preferred_url,
-        job=job,
-        venue=venue,
-    )
+    candidate_url = _select_candidate_url(job=job, venue=venue)
 
     resolved = False
     http_timeout = httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS)
