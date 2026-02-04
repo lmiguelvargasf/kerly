@@ -52,16 +52,10 @@ def _to_decimal(value: float | int | None) -> Decimal | None:
     return Decimal(str(value)).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
 
 
-def _price_to_decimal(value: float | int | None) -> Decimal | None:
-    if value is None:
-        return None
-    return Decimal(str(value)).quantize(PRICE_QUANT, rounding=ROUND_HALF_UP)
-
-
 def _prepare_item(item: MenuItem) -> _PreparedItem:
     return _PreparedItem(
         item=item,
-        price=_price_to_decimal(item.price),
+        price=_to_decimal(item.price),
         calories=item.calories,
         protein_g=_to_decimal(item.protein_g),
         carbs_g=_to_decimal(item.carbs_g),
