@@ -48,10 +48,7 @@ async def resolve_menu_url_for_job(
         await session.refresh(job)
         raise VenueNotFoundError(job.venue_id)
 
-    job.url_validation_attempts = (job.url_validation_attempts or 0) + 1
-    attempt = job.url_validation_attempts
-    job.failed_stage = None
-    job.error_message = None
+    attempt = job.start_url_validation_attempt()
 
     resolved = False
 

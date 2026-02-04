@@ -454,3 +454,15 @@ class MenuSyncJobModel(IdentityAuditBase):
         self.url_validated_at = None
         self.failed_stage = None
         self.error_message = None
+
+    def start_url_validation_attempt(self) -> int:
+        self.url_validation_attempts = (self.url_validation_attempts or 0) + 1
+        self.failed_stage = None
+        self.error_message = None
+        return self.url_validation_attempts
+
+    def start_extraction_attempt(self) -> int:
+        self.extraction_attempts = (self.extraction_attempts or 0) + 1
+        self.failed_stage = None
+        self.error_message = None
+        return self.extraction_attempts

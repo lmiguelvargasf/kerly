@@ -64,10 +64,7 @@ async def extract_menu_for_job(
         await session.refresh(job)
         return job
 
-    job.extraction_attempts = (job.extraction_attempts or 0) + 1
-    attempt = job.extraction_attempts
-    job.failed_stage = None
-    job.error_message = None
+    attempt = job.start_extraction_attempt()
 
     menu = None
 
