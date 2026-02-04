@@ -58,7 +58,6 @@ async def resolve_menu_url_for_job(
     job_id: int,
     *,
     preferred_url: str | None = None,
-    allow_search: bool = True,
     agent: MenuUrlResolverAgent | None = None,
     http_client: httpx.AsyncClient | None = None,
     session: AsyncSession | None = None,
@@ -137,19 +136,6 @@ async def resolve_menu_url_for_job(
                     job.id,
                     candidate_url,
                 )
-
-            if not allow_search:
-                job.status = MenuSyncStatus.NO_URL_FOUND
-                job.final_url = None
-                job.url_resolution_method = None
-                job.url_validated_at = None
-                job.failed_stage = None
-                job.error_message = None
-                logger.info(
-                    "Menu sync job {} skipped search and found no URL",
-                    job.id,
-                )
-                return
 
             resolver = agent or MenuUrlResolverAgent(http_client=client)
             result = None
