@@ -185,6 +185,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} menu-persist -- {{.CLI_ARGS}}"
 
+  backend:menu-sync:
+    desc: Run full menu sync pipeline (URL resolve -> extract -> persist)
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} menu-sync -- {{.CLI_ARGS}}"
+
   backend:macro-enrichment:resolve:
     desc: Resolve macros for menu items
     deps: ["db:up"]
