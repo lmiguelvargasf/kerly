@@ -31,7 +31,7 @@ class MenuExtractorConfig(AgentConfig):
 
     temperature: float = 0.2
     top_p: float = 0.9
-    thinking_level: ThinkingLevel = "minimal"
+    thinking_level: ThinkingLevel = "low"
     max_attempts: int = 5
 
 

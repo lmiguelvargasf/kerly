@@ -215,6 +215,12 @@ tasks:
     cmds:
       - "{{.BACKEND_TASK}} venues:menu-url-resolver-experiment -- {{.CLI_ARGS}}"
 
+  backend:venues:menu-extractor-experiment:
+    desc: Run menu extractor experiments (read-only; no jobs or runs created)
+    deps: ["db:up"]
+    cmds:
+      - "{{.BACKEND_TASK}} venues:menu-extractor-experiment -- {{.CLI_ARGS}}"
+
   backend:venues:geojson:
     desc: Export venues to GeoJSON
     deps: ["db:up"]
