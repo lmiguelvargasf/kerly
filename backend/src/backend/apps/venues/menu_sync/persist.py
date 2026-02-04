@@ -1,4 +1,3 @@
-import datetime
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
@@ -88,34 +87,45 @@ def _macro_status_for(prepared: _PreparedItem) -> MenuItemMacroStatus:
 
 
 def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
+    def _missing_text(value: str | None) -> bool:
+        return not _has_text(value)
+
+    def _has_list(value: list[object] | None) -> bool:
+        return bool(value)
+
+    def _missing_list(value: list[object] | None) -> bool:
+        return not _has_list(value)
+
+    fields = [
+        ("name", lambda s: s.item.name, _missing_text, _has_text),
+        ("description", lambda s: s.item.description, _missing_text, _has_text),
+        ("image_url", lambda s: s.item.image_url, _missing_text, _has_text),
+        ("price", lambda s: s.price, lambda v: v is None, lambda v: v is not None),
+        (
+            "calories",
+            lambda s: s.calories,
+            lambda v: v is None,
+            lambda v: v is not None,
+        ),
+        (
+            "protein_g",
+            lambda s: s.protein_g,
+            lambda v: v is None,
+            lambda v: v is not None,
+        ),
+        ("carbs_g", lambda s: s.carbs_g, lambda v: v is None, lambda v: v is not None),
+        ("fat_g", lambda s: s.fat_g, lambda v: v is None, lambda v: v is not None),
+        ("categories", lambda s: s.item.categories, _missing_list, _has_list),
+    ]
+
     updated = False
-    if not _has_text(target.name) and _has_text(source.item.name):
-        target.name = source.item.name
-        updated = True
-    if target.description is None and _has_text(source.item.description):
-        target.description = source.item.description
-        updated = True
-    if target.image_url is None and _has_text(source.item.image_url):
-        target.image_url = source.item.image_url
-        updated = True
-    if target.price is None and source.price is not None:
-        target.price = source.price
-        updated = True
-    if target.calories is None and source.calories is not None:
-        target.calories = source.calories
-        updated = True
-    if target.protein_g is None and source.protein_g is not None:
-        target.protein_g = source.protein_g
-        updated = True
-    if target.carbs_g is None and source.carbs_g is not None:
-        target.carbs_g = source.carbs_g
-        updated = True
-    if target.fat_g is None and source.fat_g is not None:
-        target.fat_g = source.fat_g
-        updated = True
-    if not target.categories and source.item.categories:
-        target.categories = source.item.categories
-        updated = True
+    for attr, getter, is_missing, has_value in fields:
+        current = getattr(target, attr)
+        next_value = getter(source)
+        if is_missing(current) and has_value(next_value):
+            setattr(target, attr, next_value)
+            updated = True
+
     if target.macro_status != MenuItemMacroStatus.COMPUTED and _macros_present(
         calories=target.calories,
         protein_g=target.protein_g,
@@ -214,17 +224,13 @@ async def sync_menu_items_for_job(
             else:
                 items_skipped += 1
 
-        job.status = MenuSyncStatus.SYNCED
         summary: MenuSyncSummary = {
             "total_items": items_total,
             "created": items_created,
             "updated": items_updated,
             "skipped": items_skipped,
         }
-        job.summary = summary
-        job.synced_at = datetime.datetime.now(datetime.UTC)
-        job.failed_stage = None
-        job.error_message = None
+        job.mark_synced(summary)
 
         await commit_and_refresh(session, job)
     except Exception as exc:

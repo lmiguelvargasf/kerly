@@ -510,3 +510,15 @@ class MenuSyncJobModel(IdentityAuditBase):
         self.extracted_at = extracted_at or datetime.datetime.now(datetime.UTC)
         self.failed_stage = None
         self.error_message = None
+
+    def mark_synced(
+        self,
+        summary: MenuSyncSummary,
+        *,
+        synced_at: datetime.datetime | None = None,
+    ) -> None:
+        self.status = MenuSyncStatus.SYNCED
+        self.summary = summary
+        self.synced_at = synced_at or datetime.datetime.now(datetime.UTC)
+        self.failed_stage = None
+        self.error_message = None
