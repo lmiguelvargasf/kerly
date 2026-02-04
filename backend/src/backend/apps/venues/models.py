@@ -442,6 +442,20 @@ class MenuSyncJobModel(IdentityAuditBase):
             MenuSyncFailedStage.EXTRACT,
         }
 
+    @property
+    def is_failed_for_non_sync_stage(self) -> bool:
+        return self.status == MenuSyncStatus.FAILED and self.failed_stage not in {
+            None,
+            MenuSyncFailedStage.SYNC,
+        }
+
+    @property
+    def is_ready_for_sync(self) -> bool:
+        return self.status == MenuSyncStatus.EXTRACTED or (
+            self.status == MenuSyncStatus.FAILED
+            and self.failed_stage == MenuSyncFailedStage.SYNC
+        )
+
     def mark_failed(
         self,
         stage: MenuSyncFailedStage,

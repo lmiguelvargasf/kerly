@@ -146,16 +146,10 @@ async def sync_menu_items_for_job(
     if job.status == MenuSyncStatus.SYNCED:
         return job
 
-    if job.status == MenuSyncStatus.FAILED and job.failed_stage not in {
-        None,
-        MenuSyncFailedStage.SYNC,
-    }:
+    if job.is_failed_for_non_sync_stage:
         return job
 
-    if job.status != MenuSyncStatus.EXTRACTED and not (
-        job.status == MenuSyncStatus.FAILED
-        and job.failed_stage == MenuSyncFailedStage.SYNC
-    ):
+    if not job.is_ready_for_sync:
         logger.info(
             "Menu sync job {} status {} is not ready for persistence",
             job.id,
