@@ -73,16 +73,13 @@ async def resolve_menu_url_for_job(
                 result = await resolver.resolve(venue)
 
             if run is not None:
-                run.input_json = {
-                    **(run.input_json or {}),
-                    "venue_id": venue.id,
-                    "job_id": job.id,
-                }
-                run.output_json = {
-                    **(run.output_json or {}),
-                    "menu_url": result.menu_url if result else None,
-                    "thought_process": result.thought_process if result else None,
-                }
+                run.merge_io(
+                    input_updates={"venue_id": venue.id, "job_id": job.id},
+                    output_updates={
+                        "menu_url": result.menu_url if result else None,
+                        "thought_process": result.thought_process if result else None,
+                    },
+                )
         except Exception as exc:  # noqa: BLE001
             if is_rate_limit_error(exc):
                 job.mark_failed(MenuSyncFailedStage.URL, "url_resolution_rate_limited")
@@ -98,10 +95,7 @@ async def resolve_menu_url_for_job(
             return
 
         if result and result.menu_url:
-            job.mark_url_resolved(
-                result.menu_url,
-                URLResolutionMethod.SEARCH,
-            )
+            job.mark_url_resolved(result.menu_url, URLResolutionMethod.SEARCH)
             resolved = True
             logger.info(
                 "Menu sync job {} resolved URL via search: {}",

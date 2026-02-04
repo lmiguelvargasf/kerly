@@ -110,3 +110,14 @@ class RunModel(IdentityAuditBase):
             "label": f"{label} - {self.job_id}",
             "url": job_admin_url,
         }
+
+    def merge_io(
+        self,
+        *,
+        input_updates: dict[str, object] | None = None,
+        output_updates: dict[str, object] | None = None,
+    ) -> None:
+        if input_updates:
+            self.input_json = {**(self.input_json or {}), **input_updates}
+        if output_updates:
+            self.output_json = {**(self.output_json or {}), **output_updates}
