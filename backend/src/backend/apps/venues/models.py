@@ -403,6 +403,13 @@ class MenuSyncJobModel(IdentityAuditBase):
             MenuSyncFailedStage.URL,
         }
 
+    @property
+    def can_mark_no_url_found(self) -> bool:
+        return self.status not in {
+            MenuSyncStatus.NO_URL_FOUND,
+            MenuSyncStatus.FAILED,
+        }
+
     def mark_failed(
         self,
         stage: MenuSyncFailedStage,

@@ -9,7 +9,6 @@ from backend.apps.venues.errors import MenuSyncJobNotFoundError, VenueNotFoundEr
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
-    MenuSyncStatus,
     URLResolutionMethod,
     VenueModel,
 )
@@ -118,10 +117,7 @@ async def resolve_menu_url_for_job(
             job.id,
         )
 
-    if not resolved and job.status not in {
-        MenuSyncStatus.NO_URL_FOUND,
-        MenuSyncStatus.FAILED,
-    }:
+    if not resolved and job.can_mark_no_url_found:
         job.mark_no_url_found()
 
     await session.commit()
