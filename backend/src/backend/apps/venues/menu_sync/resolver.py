@@ -58,18 +58,15 @@ async def resolve_menu_url_for_job(
 
     async def run_resolution() -> None:
         nonlocal resolved
-        resolver = agent
         result = None
         try:
-            async with resolver.track_run(
+            async with agent.track_run(
                 session=session,
                 job=job,
                 stage=stage,
                 attempt=attempt,
             ) as run:
-                result = await resolver.resolve(venue)
-
-            if run is not None:
+                result = await agent.resolve(venue)
                 run.merge_io(
                     input_updates={"venue_id": venue.id, "job_id": job.id},
                     output_updates={
