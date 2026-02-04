@@ -1,7 +1,10 @@
+from typing import Final
+
 import httpx
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.apps.venues.agents.menu_url_resolver.agent import MenuUrlResolverAgent
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
@@ -10,7 +13,9 @@ from backend.apps.venues.models import (
 
 from .extractor import extract_menu_for_job
 from .persist import sync_menu_items_for_job
-from .resolver import DEFAULT_HTTP_TIMEOUT_SECONDS, resolve_menu_url_for_job
+from .resolver import resolve_menu_url_for_job
+
+DEFAULT_HTTP_TIMEOUT_SECONDS: Final[float] = 8.0
 
 
 async def create_menu_sync_job(
@@ -35,9 +40,10 @@ async def run_menu_sync_job(
         timeout=httpx.Timeout(DEFAULT_HTTP_TIMEOUT_SECONDS),
         follow_redirects=True,
     ) as http_client:
+        agent = MenuUrlResolverAgent(http_client=http_client)
         job = await resolve_menu_url_for_job(
             job_id,
-            http_client=http_client,
+            agent=agent,
             session=session,
         )
 

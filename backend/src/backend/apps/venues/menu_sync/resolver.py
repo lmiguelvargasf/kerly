@@ -1,6 +1,5 @@
 from typing import Final
 
-import httpx
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,14 +16,12 @@ from backend.apps.venues.models import (
 
 MAX_URL_VALIDATION_ATTEMPTS: Final[int] = 3
 DEFAULT_RESOLUTION_STAGE: Final[str] = "menu-sync:url-resolver"
-DEFAULT_HTTP_TIMEOUT_SECONDS: Final[float] = 8.0
 
 
 async def resolve_menu_url_for_job(
     job_id: int,
     *,
-    agent: MenuUrlResolverAgent | None = None,
-    http_client: httpx.AsyncClient,
+    agent: MenuUrlResolverAgent,
     session: AsyncSession,
     stage: str = DEFAULT_RESOLUTION_STAGE,
 ) -> MenuSyncJobModel:
@@ -59,9 +56,9 @@ async def resolve_menu_url_for_job(
 
     resolved = False
 
-    async def run_with_client(client: httpx.AsyncClient) -> None:
+    async def run_resolution() -> None:
         nonlocal resolved
-        resolver = agent or MenuUrlResolverAgent(http_client=client)
+        resolver = agent
         result = None
         try:
             async with resolver.track_run(
@@ -110,7 +107,7 @@ async def resolve_menu_url_for_job(
             )
 
     try:
-        await run_with_client(http_client)
+        await run_resolution()
     except Exception as exc:  # noqa: BLE001
         if is_rate_limit_error(exc):
             job.mark_failed(MenuSyncFailedStage.URL, "url_resolution_rate_limited")
