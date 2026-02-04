@@ -32,6 +32,15 @@ class _PreparedItem:
     carbs_g: Decimal | None
     fat_g: Decimal | None
 
+    @property
+    def has_complete_macros(self) -> bool:
+        return (
+            self.calories is not None
+            and self.protein_g is not None
+            and self.carbs_g is not None
+            and self.fat_g is not None
+        )
+
 
 def _has_text(value: str | None) -> bool:
     return bool(value and value.strip())
@@ -60,28 +69,8 @@ def _prepare_item(item: MenuItem) -> _PreparedItem:
     )
 
 
-def _macros_present(
-    *,
-    calories: int | None,
-    protein_g: Decimal | None,
-    carbs_g: Decimal | None,
-    fat_g: Decimal | None,
-) -> bool:
-    return (
-        calories is not None
-        and protein_g is not None
-        and carbs_g is not None
-        and fat_g is not None
-    )
-
-
 def _macro_status_for(prepared: _PreparedItem) -> MenuItemMacroStatus:
-    if _macros_present(
-        calories=prepared.calories,
-        protein_g=prepared.protein_g,
-        carbs_g=prepared.carbs_g,
-        fat_g=prepared.fat_g,
-    ):
+    if prepared.has_complete_macros:
         return MenuItemMacroStatus.COMPUTED
     return MenuItemMacroStatus.PENDING
 
@@ -126,11 +115,9 @@ def _apply_fill_blanks(target: MenuItemModel, source: _PreparedItem) -> bool:
             setattr(target, attr, next_value)
             updated = True
 
-    if target.macro_status != MenuItemMacroStatus.COMPUTED and _macros_present(
-        calories=target.calories,
-        protein_g=target.protein_g,
-        carbs_g=target.carbs_g,
-        fat_g=target.fat_g,
+    if (
+        target.macro_status != MenuItemMacroStatus.COMPUTED
+        and target.has_complete_macros
     ):
         target.macro_status = MenuItemMacroStatus.COMPUTED
         updated = True

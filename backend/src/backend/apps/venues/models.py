@@ -161,6 +161,15 @@ class MenuItemModel(IdentityAuditBase):
         lazy="raise",
     )
 
+    @property
+    def has_complete_macros(self) -> bool:
+        return (
+            self.calories is not None
+            and self.protein_g is not None
+            and self.carbs_g is not None
+            and self.fat_g is not None
+        )
+
 
 class MenuIngestionJobStatus(StrEnum):
     PENDING = auto()
