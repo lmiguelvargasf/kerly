@@ -13,7 +13,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    LargeBinary,
     Numeric,
     String,
     Text,
@@ -77,12 +76,6 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
         cascade="all, delete-orphan",
         lazy="raise",
         order_by="MenuItemModel.position",
-    )
-
-    menu_ingestion_jobs: Mapped[list[MenuIngestionJobModel]] = relationship(
-        back_populates="venue",
-        cascade="all, delete-orphan",
-        lazy="raise",
     )
     menu_sync_jobs: Mapped[list[MenuSyncJobModel]] = relationship(
         back_populates="venue",
@@ -170,88 +163,6 @@ class MenuItemModel(IdentityAuditBase):
             and self.carbs_g is not None
             and self.fat_g is not None
         )
-
-
-class MenuIngestionJobStatus(StrEnum):
-    PENDING = auto()
-    FETCHING = auto()
-    FETCHED = auto()
-    EXTRACTING = auto()
-    EXTRACTED = auto()
-    VALIDATED = auto()
-    DONE = auto()
-    FAILED_EXTRACT = auto()
-    FAILED = auto()
-
-
-class MenuIngestionPersistSummary(TypedDict):
-    items_total: int
-    items_created: int
-    items_updated: int
-    items_skipped: int
-    deduped_within_payload: int
-    warnings: list[str]
-    confidence: float | None
-    errors: list[str]
-
-
-class MenuIngestionJobModel(IdentityAuditBase):
-    __tablename__ = "menu_ingestion_job"
-
-    venue_id: Mapped[int] = mapped_column(
-        ForeignKey("venue.id", ondelete="CASCADE"),
-        nullable=False,
-        index=True,
-    )
-    menu_url: Mapped[str] = mapped_column(String(2048))
-    status: Mapped[MenuIngestionJobStatus] = mapped_column(
-        sa_enum_from_values(MenuIngestionJobStatus, "menu_ingestion_job_status"),
-        default=MenuIngestionJobStatus.PENDING,
-        nullable=False,
-        index=True,
-    )
-    fetch_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    extract_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-
-    final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
-    http_status: Mapped[int | None] = mapped_column(Integer, default=None)
-    content_type_detected: Mapped[str | None] = mapped_column(
-        String(64),
-        default=None,
-    )
-    content_bytes: Mapped[int | None] = mapped_column(Integer, default=None)
-    content_blob: Mapped[bytes | None] = mapped_column(
-        LargeBinary,
-        default=None,
-    )
-    content_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
-    fetched_at: Mapped[datetime.datetime | None] = mapped_column(
-        DateTimeUTC(timezone=True),
-        default=None,
-    )
-    extracted_payload: Mapped[dict[str, object] | None] = mapped_column(
-        JSON,
-        default=None,
-    )
-    persist_summary: Mapped[MenuIngestionPersistSummary | None] = mapped_column(
-        JSON,
-        default=None,
-    )
-    extracted_at: Mapped[datetime.datetime | None] = mapped_column(
-        DateTimeUTC(timezone=True),
-        default=None,
-    )
-    extract_model: Mapped[str] = mapped_column(
-        String(128),
-        default="",
-        nullable=False,
-    )
-    last_error: Mapped[str | None] = mapped_column(String(512), default=None)
-
-    venue: Mapped[VenueModel] = relationship(
-        back_populates="menu_ingestion_jobs",
-        lazy="raise",
-    )
 
 
 class MenuSyncStatus(StrEnum):
