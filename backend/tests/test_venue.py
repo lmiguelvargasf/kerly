@@ -1,6 +1,11 @@
+import datetime
+from decimal import Decimal
+
 import httpx
 
+from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.models import VenueCategory, VenueModel
+from backend.apps.venues.services import VenueService
 
 
 async def test_venue_model_create_and_get(db_sessionmaker) -> None:
@@ -139,3 +144,61 @@ async def test_venue_is_menu_url_valid_returns_false_for_non_2xx(
     client.head = mocker.AsyncMock(return_value=response)
 
     assert not (await venue.is_menu_url_valid(client))
+
+
+async def test_venue_service_list_by_region_filters_bounds_and_deleted(
+    db_sessionmaker,
+) -> None:
+    region = SearchRegionModel(
+        name="Region",
+        center_latitude=Decimal("37.0"),
+        center_longitude=Decimal("-122.0"),
+        box_half_width=Decimal("500.0"),
+        box_half_height=Decimal("500.0"),
+        search_radius=Decimal("200.0"),
+    )
+
+    inside_lat = float(region.center_latitude)
+    inside_lng = float(region.center_longitude)
+    outside_lat = float(region.max_lat) + 0.01
+
+    inside = VenueModel(
+        yelp_id="yelp-venue-inside",
+        name="Inside Cafe",
+        category=VenueCategory.CAFE,
+        latitude=inside_lat,
+        longitude=inside_lng,
+    )
+    outside = VenueModel(
+        yelp_id="yelp-venue-outside",
+        name="Outside Cafe",
+        category=VenueCategory.CAFE,
+        latitude=outside_lat,
+        longitude=inside_lng,
+    )
+    missing_coords = VenueModel(
+        yelp_id="yelp-venue-missing",
+        name="Missing Cafe",
+        category=VenueCategory.CAFE,
+        latitude=None,
+        longitude=None,
+    )
+    deleted = VenueModel(
+        yelp_id="yelp-venue-deleted",
+        name="Deleted Cafe",
+        category=VenueCategory.CAFE,
+        latitude=inside_lat,
+        longitude=inside_lng,
+    )
+    deleted.deleted_at = datetime.datetime.now(datetime.UTC)
+
+    async with db_sessionmaker() as session:
+        session.add(region)
+        session.add_all([inside, outside, missing_coords, deleted])
+        await session.commit()
+
+        service = VenueService(session)
+        results = await service.list_by_region(region)
+
+    yelp_ids = {venue.yelp_id for venue in results}
+    assert yelp_ids == {"yelp-venue-inside"}
