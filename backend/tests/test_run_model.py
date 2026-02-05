@@ -229,7 +229,6 @@ async def test_run_model_allows_pending_status_and_long_error_message(
     ("job_type", "job_id", "expected"),
     [
         ("MenuSyncJobModel", 1, "/admin/menu-sync-job/detail/1"),
-        ("MenuIngestionJobModel", 2, "/admin/menu-ingestion-job/detail/2"),
         ("MacroEnrichmentJobModel", 3, "/admin/macro-enrichment-job/detail/3"),
         ("menu_sync_job", 4, "/admin/menu-sync-job/detail/4"),
     ],

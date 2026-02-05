@@ -105,21 +105,6 @@ tasks:
     cmds:
       - uv run python -m backend.scripts.create_admin_user {{.CLI_ARGS}}
 
-  menu-ingestion:
-    desc: Run menu ingestion fetch job
-    cmds:
-      - uv run python -m backend.scripts.run_menu_ingestion_job {{.CLI_ARGS}}
-
-  menu-extraction:
-    desc: Run menu extraction job
-    cmds:
-      - uv run python -m backend.scripts.run_menu_extraction_job {{.CLI_ARGS}}
-
-  menu-persist:
-    desc: Run menu persistence job
-    cmds:
-      - uv run python -m backend.scripts.run_menu_persist_job {{.CLI_ARGS}}
-
   menu-sync:
     desc: Run full menu sync pipeline (URL resolve -> extract -> persist)
     cmds:
