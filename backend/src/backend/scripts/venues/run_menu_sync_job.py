@@ -19,6 +19,7 @@ from pathlib import Path
 
 from loguru import logger
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.menu_sync.runner import (
@@ -27,6 +28,7 @@ from backend.apps.venues.menu_sync.runner import (
     run_menu_sync_job,
 )
 from backend.apps.venues.models import VenueModel
+from backend.config.alchemy import build_connection_string
 from backend.db.session import get_session
 
 
@@ -119,9 +121,10 @@ async def _run_single(
     *,
     venue_id: int | None,
     job_id: int | None,
+    session: AsyncSession | None = None,
 ) -> MenuSyncRunOutcome:
     start = time.perf_counter()
-    async with get_session(None) as session:
+    async with get_session(session) as session:
         if job_id is not None:
             result = await run_menu_sync_job(
                 job_id,
@@ -140,8 +143,25 @@ async def _run_single(
     return _build_outcome(result, duration_ms=duration_ms)
 
 
+async def _run_single_threaded(
+    *,
+    venue_id: int | None,
+    job_id: int | None,
+) -> MenuSyncRunOutcome:
+    engine = create_async_engine(build_connection_string())
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with session_factory() as session:
+        outcome = await _run_single(
+            venue_id=venue_id,
+            job_id=job_id,
+            session=session,
+        )
+    await engine.dispose()
+    return outcome
+
+
 def _run_single_sync(venue_id: int) -> MenuSyncRunOutcome:
-    return asyncio.run(_run_single(venue_id=venue_id, job_id=None))
+    return asyncio.run(_run_single_threaded(venue_id=venue_id, job_id=None))
 
 
 async def _load_region_venue_ids(
