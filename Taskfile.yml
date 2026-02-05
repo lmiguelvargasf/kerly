@@ -168,7 +168,7 @@ tasks:
       - "{{.BACKEND_TASK}} create-admin-user -- {{.CLI_ARGS}}"
 
   backend:menu-sync:
-    desc: Run full menu sync pipeline (URL resolve -> extract -> persist)
+    desc: Run full menu sync pipeline (venue/job/region; supports --search-region-id, --concurrency)
     deps: ["db:up"]
     cmds:
       - "{{.BACKEND_TASK}} menu-sync -- {{.CLI_ARGS}}"

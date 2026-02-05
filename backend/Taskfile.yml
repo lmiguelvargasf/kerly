@@ -106,7 +106,7 @@ tasks:
       - uv run python -m backend.scripts.create_admin_user {{.CLI_ARGS}}
 
   menu-sync:
-    desc: Run full menu sync pipeline (URL resolve -> extract -> persist)
+    desc: Run full menu sync pipeline (venue/job/region; supports --search-region-id, --concurrency)
     cmds:
       - uv run python -m backend.scripts.venues.run_menu_sync_job {{.CLI_ARGS}}
 
