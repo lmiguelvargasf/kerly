@@ -1,17 +1,38 @@
 import inspect
+import json
 import time
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import date, datetime
+from datetime import time as dt_time
 from functools import cached_property
 from pathlib import Path
+from uuid import UUID
 
 from google.genai import interactions
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai.agent_config import AgentConfig
 from backend.apps.llmops.models import RunModel, RunStatus
+
+
+def _json_default(value: object) -> object:
+    if isinstance(value, (datetime, date, dt_time)):
+        return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
+    return str(value)
+
+
+def _to_jsonable(payload: dict[str, object] | None) -> dict[str, object] | None:
+    if payload is None:
+        return None
+    try:
+        return json.loads(json.dumps(payload, default=_json_default))
+    except TypeError:
+        return {"raw": str(payload)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,11 +145,12 @@ class AbstractAgent[Input, Output, ConfigT: AgentConfig](ABC):
                 else None
             )
             run.input_json = {"text": self.initial_input}
-            run.output_json = (
+            output_payload = (
                 self.last_interaction.to_dict()
                 if self.last_interaction is not None
                 else None
             )
+            run.output_json = _to_jsonable(output_payload)
 
     @abstractmethod
     async def resolve(self, input_data: Input) -> Output:
