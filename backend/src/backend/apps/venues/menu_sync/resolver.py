@@ -50,15 +50,6 @@ async def resolve_menu_url_for_job(
         )
         return await commit_and_refresh(session, job)
 
-    if venue.resolved_menu_url:
-        job.mark_url_resolved(venue.resolved_menu_url)
-        logger.info(
-            "Menu sync job {} using stored resolved menu URL {}",
-            job.id,
-            venue.resolved_menu_url,
-        )
-        return await commit_and_refresh(session, job)
-
     if job.url_validation_attempts >= MAX_URL_VALIDATION_ATTEMPTS:
         logger.warning(
             "Menu sync job {} exceeded max URL validation attempts",
