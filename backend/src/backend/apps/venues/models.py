@@ -50,6 +50,7 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     image_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    resolved_menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     review_count: Mapped[int | None] = mapped_column(Integer, default=None)
     rating: Mapped[float | None] = mapped_column(Float, default=None)
     price: Mapped[str | None] = mapped_column(String(16), default=None)
@@ -262,11 +263,6 @@ class MenuSyncStatus(StrEnum):
     FAILED = auto()
 
 
-class URLResolutionMethod(StrEnum):
-    SEARCH = auto()
-    MANUAL = auto()
-
-
 class MenuSyncFailedStage(StrEnum):
     URL = auto()
     EXTRACT = auto()
@@ -312,11 +308,6 @@ class MenuSyncJobModel(IdentityAuditBase):
             "(status NOT IN ('extracted','synced')) OR (extracted_payload IS NOT NULL)",
             name="ck_menu_sync_payload_when_extracted_or_synced",
         ),
-        # If final_url is set, resolution method must be set
-        CheckConstraint(
-            "(final_url IS NULL) OR (url_resolution_method IS NOT NULL)",
-            name="ck_menu_sync_resolution_method_when_final_url",
-        ),
     )
 
     venue_id: Mapped[int] = mapped_column(
@@ -334,12 +325,6 @@ class MenuSyncJobModel(IdentityAuditBase):
     )
 
     final_url: Mapped[str | None] = mapped_column(String(2048), default=None)
-    url_resolution_method: Mapped[URLResolutionMethod | None] = mapped_column(
-        sa_enum_from_values(URLResolutionMethod, "menu_sync_url_resolution_method"),
-        nullable=True,
-        default=None,
-    )
-
     url_validation_attempts: Mapped[int] = mapped_column(
         Integer,
         default=0,
@@ -483,12 +468,10 @@ class MenuSyncJobModel(IdentityAuditBase):
     def mark_url_resolved(
         self,
         url: str,
-        method: URLResolutionMethod,
         *,
         resolved_at: datetime.datetime | None = None,
     ) -> None:
         self.final_url = url
-        self.url_resolution_method = method
         self.status = MenuSyncStatus.URL_RESOLVED
         self.url_validated_at = resolved_at or datetime.datetime.now(datetime.UTC)
         self.failed_stage = None
@@ -497,7 +480,6 @@ class MenuSyncJobModel(IdentityAuditBase):
     def mark_no_url_found(self) -> None:
         self.status = MenuSyncStatus.NO_URL_FOUND
         self.final_url = None
-        self.url_resolution_method = None
         self.url_validated_at = None
         self.failed_stage = None
         self.error_message = None
