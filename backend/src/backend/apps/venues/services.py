@@ -24,12 +24,16 @@ class VenueService(service.SQLAlchemyAsyncRepositoryService[VenueModel]):
         min_lng = float(region.min_lng)
         max_lng = float(region.max_lng)
 
-        stmt = select(VenueModel).where(
-            VenueModel.deleted_at.is_(None),
-            VenueModel.latitude.isnot(None),
-            VenueModel.longitude.isnot(None),
-            VenueModel.latitude.between(min_lat, max_lat),
-            VenueModel.longitude.between(min_lng, max_lng),
+        stmt = (
+            select(VenueModel)
+            .where(
+                VenueModel.deleted_at.is_(None),
+                VenueModel.latitude.isnot(None),
+                VenueModel.longitude.isnot(None),
+                VenueModel.latitude.between(min_lat, max_lat),
+                VenueModel.longitude.between(min_lng, max_lng),
+            )
+            .order_by(VenueModel.id)
         )
         if offset is not None:
             stmt = stmt.offset(offset)
