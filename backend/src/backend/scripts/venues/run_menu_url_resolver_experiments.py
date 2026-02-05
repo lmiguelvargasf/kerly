@@ -11,7 +11,6 @@ from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
     MenuSyncStatus,
-    URLResolutionMethod,
     VenueModel,
 )
 from backend.db.session import get_session_with_transaction
@@ -102,10 +101,8 @@ async def _process_venue(
             }
 
             if result.menu_url:
-                job.final_url = result.menu_url
-                job.status = MenuSyncStatus.URL_RESOLVED
-                job.url_resolution_method = URLResolutionMethod.SEARCH
-                job.url_validated_at = datetime.now(UTC)
+                job.mark_url_resolved(result.menu_url, resolved_at=datetime.now(UTC))
+                venue.resolved_menu_url = result.menu_url
                 logger.info(
                     "Resolved menu URL for venue {} (job {}): {}",
                     venue.id,

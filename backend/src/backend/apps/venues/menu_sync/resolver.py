@@ -9,7 +9,6 @@ from backend.apps.venues.errors import MenuSyncJobNotFoundError, VenueNotFoundEr
 from backend.apps.venues.models import (
     MenuSyncFailedStage,
     MenuSyncJobModel,
-    URLResolutionMethod,
     VenueModel,
 )
 
@@ -36,18 +35,36 @@ async def resolve_menu_url_for_job(
     if job.is_failed_for_non_url_stage:
         return job
 
+    venue = await session.get(VenueModel, job.venue_id)
+    if venue is None:
+        job.mark_failed(MenuSyncFailedStage.URL, "missing_venue")
+        await commit_and_refresh(session, job)
+        raise VenueNotFoundError(job.venue_id)
+
+    if venue.menu_url:
+        job.mark_url_resolved(venue.menu_url)
+        logger.info(
+            "Menu sync job {} using manual menu URL {}",
+            job.id,
+            venue.menu_url,
+        )
+        return await commit_and_refresh(session, job)
+
+    if venue.resolved_menu_url:
+        job.mark_url_resolved(venue.resolved_menu_url)
+        logger.info(
+            "Menu sync job {} using stored resolved menu URL {}",
+            job.id,
+            venue.resolved_menu_url,
+        )
+        return await commit_and_refresh(session, job)
+
     if job.url_validation_attempts >= MAX_URL_VALIDATION_ATTEMPTS:
         logger.warning(
             "Menu sync job {} exceeded max URL validation attempts",
             job.id,
         )
         return job
-
-    venue = await session.get(VenueModel, job.venue_id)
-    if venue is None:
-        job.mark_failed(MenuSyncFailedStage.URL, "missing_venue")
-        await commit_and_refresh(session, job)
-        raise VenueNotFoundError(job.venue_id)
 
     attempt = job.start_url_validation_attempt()
 
@@ -86,7 +103,8 @@ async def resolve_menu_url_for_job(
             return
 
         if result and result.menu_url:
-            job.mark_url_resolved(result.menu_url, URLResolutionMethod.SEARCH)
+            job.mark_url_resolved(result.menu_url)
+            venue.resolved_menu_url = result.menu_url
             resolved = True
             logger.info(
                 "Menu sync job {} resolved URL via search: {}",

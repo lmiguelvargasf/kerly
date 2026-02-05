@@ -20,6 +20,7 @@ class VenueAdminView(BaseModelView):
 
     link_fields: ClassVar[dict[str, str]] = {
         "menu_url": "Open Menu",
+        "resolved_menu_url": "Open Resolved Menu",
         "image_url": "Open Image",
         "yelp_url": "Open Yelp",
     }
@@ -34,6 +35,7 @@ class VenueAdminView(BaseModelView):
         "price",
         "phone",
         "menu_url",
+        "resolved_menu_url",
         "created_at",
         "updated_at",
         "deleted_at",
@@ -71,6 +73,7 @@ class VenueAdminView(BaseModelView):
         "state",
         "yelp_id",
         "menu_url",
+        "resolved_menu_url",
     )
     sortable_fields = (
         "id",

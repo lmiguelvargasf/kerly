@@ -28,7 +28,6 @@ class MenuSyncJobAdminView(BaseModelView):
         "status",
         "final_url",
         "venue",
-        "url_resolution_method",
         "url_validation_attempts",
         "extraction_attempts",
         "created_at",
@@ -143,10 +142,6 @@ class MenuSyncJobAdminView(BaseModelView):
         for field in ("final_url", "error_message"):
             if data.get(field) == "":
                 data[field] = None
-        if data.get("final_url") and not data.get("url_resolution_method"):
-            raise FormValidationError(
-                {"url_resolution_method": "Required when final_url is set."}
-            )
         await super().validate(request, data)
 
 
