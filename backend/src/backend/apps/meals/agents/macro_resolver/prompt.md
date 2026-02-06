@@ -8,7 +8,7 @@ You will be given:
 
 - `item_name` (required)
 - `item_description` (required)
-- optional venue context (`venue_name`, `venue_address`, `menu_url`)
+- optional venue context (`venue_name`, `venue_address`)
 - precomputed search hints (`search_query_1`, optional `search_query_2`)
 
 ## Tool Use

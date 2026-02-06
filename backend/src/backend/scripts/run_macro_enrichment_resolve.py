@@ -75,7 +75,6 @@ def _to_agent_input(menu_item: MenuItemModel) -> MacroResolverInput:
         item_description=item_description,
         venue_name=(venue.name or "").strip() or None,
         venue_address=(venue.full_address or "").strip() or None,
-        menu_url=(venue.menu_url or "").strip() or None,
     )
 
 

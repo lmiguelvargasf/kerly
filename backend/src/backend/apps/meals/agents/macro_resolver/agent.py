@@ -30,7 +30,6 @@ class MacroResolverInput:
     item_description: str
     venue_name: str | None = None
     venue_address: str | None = None
-    menu_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,8 +85,6 @@ class MacroResolverAgent(
             lines.append(f"venue_name: {input_data.venue_name}")
         if input_data.venue_address:
             lines.append(f"venue_address: {input_data.venue_address}")
-        if input_data.menu_url:
-            lines.append(f"menu_url: {input_data.menu_url}")
         if query_2:
             lines.append(f"search_query_2: {query_2}")
         return "\n".join(lines)
