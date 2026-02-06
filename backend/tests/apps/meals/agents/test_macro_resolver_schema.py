@@ -1,10 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from backend.apps.meals.agents.macro_resolver.schemas import (
-    MenuItemMacros,
-    normalize_macro_payload,
-)
+from backend.apps.meals.agents.macro_resolver.schemas import MenuItemMacros
 
 
 def test_menu_item_macros_defaults() -> None:
@@ -61,7 +58,7 @@ def test_menu_item_macros_requires_all_macro_values() -> None:
         )
 
 
-def test_normalize_macro_payload() -> None:
+def test_menu_item_macros_model_dump_json() -> None:
     macros = MenuItemMacros(
         calories=500.0,
         protein_g=20.0,
@@ -73,7 +70,7 @@ def test_normalize_macro_payload() -> None:
         sources=["https://example.com"],
     )
 
-    normalized = normalize_macro_payload(macros)
+    normalized = macros.model_dump(mode="json")
 
     assert normalized["calories"] == 500.0
     assert normalized["protein_g"] == 20.0

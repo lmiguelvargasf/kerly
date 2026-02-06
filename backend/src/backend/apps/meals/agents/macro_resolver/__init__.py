@@ -5,12 +5,11 @@ from .agent import (
     MacroResolverConfig,
     MacroResolverInput,
 )
-from .schemas import MenuItemMacros, normalize_macro_payload
+from .schemas import MenuItemMacros
 
 __all__ = [
     "MacroResolverAgent",
     "MacroResolverConfig",
     "MacroResolverInput",
     "MenuItemMacros",
-    "normalize_macro_payload",
 ]

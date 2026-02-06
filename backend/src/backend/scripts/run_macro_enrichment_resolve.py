@@ -24,7 +24,6 @@ from backend.apps.meals.agents.macro_resolver.agent import (
     MacroResolverAgent,
     MacroResolverInput,
 )
-from backend.apps.meals.agents.macro_resolver.schemas import normalize_macro_payload
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
@@ -157,7 +156,7 @@ async def _resolve_macro_enrichment_job(
                         "venue_id": menu_item.venue_id,
                         "item_name": menu_item.name,
                     },
-                    output_updates={"macros": normalize_macro_payload(resolved)},
+                    output_updates={"macros": resolved.model_dump(mode="json")},
                 )
                 run.confidence = resolved.confidence
         except genai_errors.ClientError as exc:
@@ -186,7 +185,7 @@ async def _resolve_macro_enrichment_job(
 
         job.status = MacroEnrichmentJobStatus.RESOLVED
         job.resolve_model = agent.config.model
-        job.resolved_payload = normalize_macro_payload(resolved)
+        job.resolved_payload = resolved.model_dump(mode="json")
         job.resolved_at = datetime.datetime.now(datetime.UTC)
         job.last_error = None
         await session.commit()

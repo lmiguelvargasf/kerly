@@ -43,7 +43,3 @@ class MenuItemMacros(BaseModel):
         if not cleaned:
             raise ValueError
         return cleaned
-
-
-def normalize_macro_payload(payload: MenuItemMacros) -> dict[str, object]:
-    return payload.model_dump(mode="json")
