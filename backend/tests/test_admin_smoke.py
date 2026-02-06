@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from decimal import Decimal
 
 import pytest
 from argon2 import PasswordHasher
@@ -9,6 +10,12 @@ from sqlalchemy.pool import NullPool
 
 from backend.application import create_app
 from backend.apps.users.models import UserModel
+from backend.apps.venues.models import (
+    MenuItemMacroStatus,
+    MenuItemModel,
+    VenueCategory,
+    VenueModel,
+)
 
 
 @pytest.fixture
@@ -37,7 +44,7 @@ async def test_admin_redirects_to_login_when_unauthenticated(
     assert "/admin/login" in response.headers["location"]
 
 
-async def test_admin_login_success(
+async def _login_admin(
     admin_test_client: AsyncTestClient[Litestar],
     db_sessionmaker,
 ) -> None:
@@ -62,5 +69,131 @@ async def test_admin_login_success(
     )
     assert response.status_code == 303
 
+
+async def test_admin_login_success(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
     response = await admin_test_client.get("/admin")
     assert response.status_code == 200
+
+
+async def test_admin_venue_detail_renders_menu_gallery(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="venue-gallery-test",
+            name="Gallery Venue",
+            category=VenueCategory.RESTAURANT,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.flush()
+
+        session.add_all(
+            [
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=2,
+                    name="Third Dish",
+                    description=None,
+                    image_url=None,
+                    price=None,
+                    categories=None,
+                    macro_status=MenuItemMacroStatus.PENDING,
+                ),
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=0,
+                    name="First Dish",
+                    description="House favorite.",
+                    image_url="https://example.com/images/first-dish.jpg",
+                    price=Decimal("12.50"),
+                    calories=510,
+                    protein_g=Decimal("32.50"),
+                    carbs_g=Decimal("44.00"),
+                    fat_g=Decimal("18.00"),
+                    categories=["Entree", "House"],
+                    macro_status=MenuItemMacroStatus.FAILED,
+                ),
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=1,
+                    name="Second Dish",
+                    description="Zero values should render as values.",
+                    image_url="mailto:menus@example.com",
+                    price=Decimal("0.00"),
+                    calories=0,
+                    protein_g=Decimal("0.00"),
+                    carbs_g=Decimal("0.00"),
+                    fat_g=Decimal("0.00"),
+                    categories=[],
+                    macro_status=MenuItemMacroStatus.COMPUTED,
+                ),
+            ]
+        )
+        await session.commit()
+        venue_id = venue.id
+
+    response = await admin_test_client.get(f"/admin/venue/detail/{venue_id}")
+    assert response.status_code == 200
+    body = response.text
+
+    assert "Menu Items" in body
+    assert body.count('data-testid="menu-item-card"') == 3
+
+    first_idx = body.index("First Dish")
+    second_idx = body.index("Second Dish")
+    third_idx = body.index("Third Dish")
+    assert first_idx < second_idx < third_idx
+
+    assert "$12.50" in body
+    assert "$0.00" in body
+    assert "0 kcal" in body
+    assert "0.00 g" in body
+
+    assert "Description not available." in body
+    assert "Price unavailable" in body
+    assert "No category" in body
+    assert "Image unavailable" in body
+    assert "/admin/statics/img/menu_item_placeholder.svg" in body
+
+    assert "Open item detail" in body
+    assert "Macro Status" not in body
+    assert 'data-label="Position"' not in body
+    assert "Venue Id" not in body
+    assert ">failed<" not in body.lower()
+
+
+async def test_admin_venue_detail_renders_empty_menu_state(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="venue-empty-menu-test",
+            name="Venue Without Menu",
+            category=VenueCategory.CAFE,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.commit()
+        venue_id = venue.id
+
+    response = await admin_test_client.get(f"/admin/venue/detail/{venue_id}")
+    assert response.status_code == 200
+    body = response.text
+
+    assert "Menu Items" in body
+    assert "No menu items available yet." in body
+    assert body.count('data-testid="menu-item-card"') == 0

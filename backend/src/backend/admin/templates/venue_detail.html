@@ -1,0 +1,225 @@
+{% extends "detail.html" %}
+
+{% block details_table %}
+    <div class="table-responsive">
+        <table class="table table-bordered table-vcenter table-mobile-md">
+            <thead>
+            <tr>
+                <th>{{ _("Attribute") }}</th>
+                <th>{{ _("Value") }}</th>
+            </tr>
+            </thead>
+            <tbody id="tableContent">
+            {% for field in model.get_fields_list(request, 'DETAIL' | ra) %}
+                {% if field.name != "menu_items" %}
+                    <tr>
+                        <td data-label="Attribute">
+                            <div>
+                                <strong>{{ field.label }}</strong>
+                            </div>
+                        </td>
+                        <td data-label="Value">
+                            {% with data=obj[field.name] %}
+                                {% if data == None %}
+                                    {% include "displays/_null.html" %}
+                                {% elif (data | is_iter) and (data |length) == 0 %}
+                                    {% include "displays/_empty.html" %}
+                                {% else %}
+                                    {% include field.display_template %}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set placeholder_image = url_for(__name__ ~ ':statics', path='img/menu_item_placeholder.svg') %}
+    {% set menu_items = (obj.get("menu_items") or []) | sort(attribute="position") %}
+    <section class="venue-menu-section mt-4">
+        <div class="venue-menu-section-header">
+            <div>
+                <h3 class="venue-menu-title mb-1">Menu Items</h3>
+                <p class="venue-menu-subtitle mb-0">
+                    Automatically ordered by extracted menu position.
+                </p>
+            </div>
+            <span class="badge text-bg-light venue-menu-count">
+                {{ menu_items | length }} {{ "item" if (menu_items | length) == 1 else "items" }}
+            </span>
+        </div>
+
+        {% if (menu_items | length) == 0 %}
+            <div class="venue-menu-empty">
+                <div class="venue-menu-empty-title">No menu items available yet.</div>
+                <div class="venue-menu-empty-subtitle">
+                    Run menu sync for this venue to populate the gallery.
+                </div>
+            </div>
+        {% else %}
+            <div class="venue-menu-grid">
+                {% for item in menu_items %}
+                    {% set item_name = item.get("name") %}
+                    {% set has_name = item_name is not none and (item_name | string | trim) != "" %}
+                    {% set item_description = item.get("description") %}
+                    {% set has_description = item_description is not none and (item_description | string | trim) != "" %}
+                    {% set item_image_url = item.get("image_url") %}
+                    {% set has_image = item_image_url is not none and (item_image_url | string | trim) != "" %}
+                    {% set item_price = item.get("price") %}
+                    {% set has_price = item_price is not none and (item_price | string | trim) != "" %}
+                    {% set calories = item.get("calories") %}
+                    {% set has_calories = calories is not none and (calories | string | trim) != "" %}
+                    {% set protein_g = item.get("protein_g") %}
+                    {% set has_protein = protein_g is not none and (protein_g | string | trim) != "" %}
+                    {% set carbs_g = item.get("carbs_g") %}
+                    {% set has_carbs = carbs_g is not none and (carbs_g | string | trim) != "" %}
+                    {% set fat_g = item.get("fat_g") %}
+                    {% set has_fat = fat_g is not none and (fat_g | string | trim) != "" %}
+                    {% set created_at = item.get("created_at") %}
+                    {% set has_created_at = created_at is not none and (created_at | string | trim) != "" %}
+                    {% set updated_at = item.get("updated_at") %}
+                    {% set has_updated_at = updated_at is not none and (updated_at | string | trim) != "" %}
+                    {% set categories = item.get("categories") or [] %}
+                    {% set detail_url = item.get("_meta", {}).get("detailUrl") if item.get("_meta") else none %}
+
+                    <article class="venue-menu-card" data-testid="menu-item-card">
+                        <header class="venue-menu-card-header">
+                            <h4 class="venue-menu-card-title">
+                                {{ item_name if has_name else "Untitled menu item" }}
+                            </h4>
+                            <div class="venue-menu-price">
+                                {% if has_price %}
+                                    ${{ item_price }}
+                                {% else %}
+                                    <span class="venue-menu-placeholder">Price unavailable</span>
+                                {% endif %}
+                            </div>
+                        </header>
+
+                        <div class="venue-menu-image-wrap">
+                            <img
+                                class="venue-menu-image"
+                                src="{{ item_image_url if has_image else placeholder_image }}"
+                                alt="{{ item_name if has_name else 'Menu item image placeholder' }}"
+                                loading="lazy"
+                                onerror="this.onerror=null;this.src='{{ placeholder_image }}';"
+                            />
+                            {% if not has_image %}
+                                <div class="venue-menu-image-hint">Image unavailable</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="venue-menu-card-body">
+                            <p class="venue-menu-description">
+                                {{ item_description if has_description else "Description not available." }}
+                            </p>
+
+                            <div class="venue-menu-categories">
+                                {% if categories and (categories | length) > 0 %}
+                                    {% set ns = namespace(has_category=false) %}
+                                    {% for category in categories %}
+                                        {% if (category | string | trim) != "" %}
+                                            {% set ns.has_category = true %}
+                                            <span class="badge text-bg-light venue-menu-category-pill">
+                                                {{ category }}
+                                            </span>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if not ns.has_category %}
+                                        <span class="venue-menu-placeholder">No category</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="venue-menu-placeholder">No category</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="venue-menu-macros">
+                                <div class="venue-menu-macro">
+                                    <span class="venue-menu-macro-label">Calories</span>
+                                    <span class="venue-menu-macro-value">
+                                        {% if has_calories %}
+                                            {{ calories }} kcal
+                                        {% else %}
+                                            <span class="venue-menu-placeholder">Not available</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="venue-menu-macro">
+                                    <span class="venue-menu-macro-label">Protein</span>
+                                    <span class="venue-menu-macro-value">
+                                        {% if has_protein %}
+                                            {{ protein_g }} g
+                                        {% else %}
+                                            <span class="venue-menu-placeholder">Not available</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="venue-menu-macro">
+                                    <span class="venue-menu-macro-label">Carbs</span>
+                                    <span class="venue-menu-macro-value">
+                                        {% if has_carbs %}
+                                            {{ carbs_g }} g
+                                        {% else %}
+                                            <span class="venue-menu-placeholder">Not available</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="venue-menu-macro">
+                                    <span class="venue-menu-macro-label">Fat</span>
+                                    <span class="venue-menu-macro-value">
+                                        {% if has_fat %}
+                                            {{ fat_g }} g
+                                        {% else %}
+                                            <span class="venue-menu-placeholder">Not available</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="venue-menu-card-footer">
+                            <div class="venue-menu-time">
+                                <span class="venue-menu-time-label">Created</span>
+                                <span class="venue-menu-time-value">
+                                    {% if has_created_at %}
+                                        {{ created_at | string | replace("T", " ") | replace("Z", " UTC") }}
+                                    {% else %}
+                                        <span class="venue-menu-placeholder">Unknown</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            <div class="venue-menu-time">
+                                <span class="venue-menu-time-label">Updated</span>
+                                <span class="venue-menu-time-value">
+                                    {% if has_updated_at %}
+                                        {{ updated_at | string | replace("T", " ") | replace("Z", " UTC") }}
+                                    {% else %}
+                                        <span class="venue-menu-placeholder">Unknown</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if detail_url %}
+                                <a
+                                    class="venue-menu-detail-link"
+                                    href="{{ detail_url }}"
+                                >
+                                    Open item detail
+                                </a>
+                            {% endif %}
+                        </footer>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% block head_css %}
+    {{ super() }}
+    <link
+        rel="stylesheet"
+        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=1) }}"
+    >
+{% endblock %}
