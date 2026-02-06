@@ -6,8 +6,8 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.ai import is_rate_limit_error
-from backend.apps.meals.agent.resolve import resolve_macro_payload
-from backend.apps.meals.agent.schema import normalize_macro_payload
+from backend.apps.meals.agents.macro_resolver.agent import resolve_macro_payload
+from backend.apps.meals.agents.macro_resolver.schemas import normalize_macro_payload
 from backend.apps.meals.models import MacroEnrichmentJobModel, MacroEnrichmentJobStatus
 from backend.apps.meals.services import MacroEnrichmentJobService
 from backend.apps.venues.macro_targets import fetch_menu_item_with_venue
