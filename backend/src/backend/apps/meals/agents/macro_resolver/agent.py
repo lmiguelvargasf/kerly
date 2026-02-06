@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -67,9 +68,19 @@ class MacroResolverAgent(
 
     def _build_initial_input(self, input_data: MacroResolverInput) -> str:
         """Format user-visible input for the system prompt."""
+        query_1 = self._build_primary_macro_query(
+            item_name=input_data.item_name,
+            item_description=input_data.item_description,
+        )
+        query_2 = self._build_venue_query(
+            item_name=input_data.item_name,
+            venue_name=input_data.venue_name,
+            venue_address=input_data.venue_address,
+        )
         lines = [
             f"item_name: {input_data.item_name}",
             f"item_description: {input_data.item_description}",
+            f"search_query_1: {query_1}",
         ]
         if input_data.venue_name:
             lines.append(f"venue_name: {input_data.venue_name}")
@@ -77,7 +88,38 @@ class MacroResolverAgent(
             lines.append(f"venue_address: {input_data.venue_address}")
         if input_data.menu_url:
             lines.append(f"menu_url: {input_data.menu_url}")
+        if query_2:
+            lines.append(f"search_query_2: {query_2}")
         return "\n".join(lines)
+
+    def _build_primary_macro_query(
+        self,
+        *,
+        item_name: str,
+        item_description: str,
+    ) -> str:
+        keywords = self._description_keywords(item_description)
+        return " ".join(
+            ["calories protein carbs fat", item_name.strip(), keywords]
+        ).strip()
+
+    def _build_venue_query(
+        self,
+        *,
+        item_name: str,
+        venue_name: str | None,
+        venue_address: str | None,
+    ) -> str | None:
+        if not venue_name or not venue_address:
+            return None
+        return " ".join(
+            [venue_name.strip(), venue_address.strip(), item_name.strip(), "nutrition"]
+        ).strip()
+
+    def _description_keywords(self, text: str, *, limit: int = 10) -> str:
+        words = re.findall(r"[A-Za-z0-9]+", text.lower())
+        filtered = [word for word in words if len(word) > 2]
+        return " ".join(filtered[:limit])
 
     async def resolve(self, input_data: MacroResolverInput) -> MenuItemMacros:
         """Resolve menu-item macros with retries."""

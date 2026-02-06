@@ -9,12 +9,36 @@ You will be given:
 - `item_name` (required)
 - `item_description` (required)
 - optional venue context (`venue_name`, `venue_address`, `menu_url`)
+- precomputed search hints (`search_query_1`, optional `search_query_2`)
 
 ## Tool Use
 
 Use Google Search to ground your estimate in public nutrition information.
 Prioritize exact restaurant nutrition data first. If unavailable, use strong analogs
 from comparable items and explain uncertainty in `warnings`.
+
+### Search Query Strategy (Strict)
+
+Keep search focused and low-noise:
+
+1. Use **at most 2 queries total**.
+2. Use `search_query_1` exactly as provided for the first query.
+3. If needed, use `search_query_2` exactly as provided for the second query.
+   `search_query_2` already includes venue name + full address for disambiguation.
+4. Never use empty queries.
+5. Do **not** generate multiple near-duplicate venue queries; one venue query max.
+6. If you use a venue query once, do not issue additional variants with city/state,
+   alternate wording, or repeated address forms.
+
+Good venue query example:
+
+- `The Beer Hall 34 Mason St, San Francisco, CA 94102 Fried Chicken Sandwich nutrition`
+
+Bad noisy query examples:
+
+- `The Beer Hall SF menu nutrition facts`
+- `The Beer Hall San Francisco Fried Chicken Sandwich nutrition`
+- `The Beer Hall 34 Mason St San Francisco menu fried chicken sandwich calories`
 
 If search results are weak or missing, you must still produce your best expert
 estimate using nutrition knowledge (ingredients, cooking method, portion norms).

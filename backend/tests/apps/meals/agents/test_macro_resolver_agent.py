@@ -46,7 +46,6 @@ def _input() -> MacroResolverInput:
         item_name="Chicken Burrito",
         item_description="Flour tortilla, chicken, rice, beans, cheese",
         venue_name="Test Venue",
-        venue_address="123 Test St",
     )
 
 
