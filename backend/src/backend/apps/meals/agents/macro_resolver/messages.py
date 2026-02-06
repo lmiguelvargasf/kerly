@@ -10,7 +10,8 @@ NO_TEXT_OUTPUT_MESSAGE = (
 
 RETRY_MESSAGE = (
     "Retry now with your best grounded per-item macro estimate. "
-    "Use null for unknown numeric fields and keep confidence between 0 and 1."
+    "Do not return null for calories/protein_g/carbs_g/fat_g; estimate all four "
+    "macro fields and keep confidence between 0 and 1."
 )
 
 EMPTY_PAYLOAD_WARNING = "no_macro_data_extracted"

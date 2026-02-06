@@ -2,11 +2,12 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class MenuItemMacros(BaseModel):
-    calories: float | None = Field(default=None, ge=0)
-    protein_g: float | None = Field(default=None, ge=0)
-    carbs_g: float | None = Field(default=None, ge=0)
-    fat_g: float | None = Field(default=None, ge=0)
+    calories: float = Field(ge=0)
+    protein_g: float = Field(ge=0)
+    carbs_g: float = Field(ge=0)
+    fat_g: float = Field(ge=0)
     confidence: float = Field(ge=0, le=1)
+    thought_process: str = Field(min_length=1)
     warnings: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list)
@@ -34,6 +35,14 @@ class MenuItemMacros(BaseModel):
     def _normalize_serving_basis(cls, value: str) -> str:
         cleaned = value.strip().lower()
         return cleaned or "per_item"
+
+    @field_validator("thought_process")
+    @classmethod
+    def _normalize_thought_process(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError
+        return cleaned
 
 
 def normalize_macro_payload(payload: MenuItemMacros) -> dict[str, object]:

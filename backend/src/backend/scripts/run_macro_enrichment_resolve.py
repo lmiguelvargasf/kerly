@@ -77,7 +77,6 @@ def _to_agent_input(menu_item: MenuItemModel) -> MacroResolverInput:
         venue_name=(venue.name or "").strip() or None,
         venue_address=(venue.full_address or "").strip() or None,
         menu_url=(venue.menu_url or "").strip() or None,
-        price=str(menu_item.price) if menu_item.price is not None else None,
     )
 
 

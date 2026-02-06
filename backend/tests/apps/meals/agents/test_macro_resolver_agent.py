@@ -58,6 +58,7 @@ def _valid_json(*, confidence: float = 0.78) -> str:
         '"carbs_g":58.0,'
         '"fat_g":24.0,'
         f'"confidence":{confidence},'
+        '"thought_process":"Estimated from comparable menu items and ingredients.",'
         '"warnings":[],'
         '"errors":[],'
         '"sources":["https://example.com"],'
@@ -77,6 +78,7 @@ async def test_macro_resolver_agent_returns_schema_object() -> None:
     assert isinstance(result, MenuItemMacros)
     assert not isinstance(result, tuple)
     assert result.calories == 640.0
+    assert result.thought_process.startswith("Estimated")
     assert client.interactions.calls[0]["tools"] == [{"type": "google_search"}]
 
 
@@ -133,5 +135,9 @@ async def test_macro_resolver_agent_returns_empty_payload_on_exhaustion() -> Non
     result = await agent.resolve(_input())
 
     assert result.confidence == 0.0
+    assert result.calories == 0.0
+    assert result.protein_g == 0.0
+    assert result.carbs_g == 0.0
+    assert result.fat_g == 0.0
     assert result.warnings == ["no_macro_data_extracted"]
     assert result.errors == ["resolve_error:max_attempts_exhausted"]

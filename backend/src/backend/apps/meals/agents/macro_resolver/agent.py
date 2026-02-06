@@ -30,7 +30,6 @@ class MacroResolverInput:
     venue_name: str | None = None
     venue_address: str | None = None
     menu_url: str | None = None
-    price: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,8 +77,6 @@ class MacroResolverAgent(
             lines.append(f"venue_address: {input_data.venue_address}")
         if input_data.menu_url:
             lines.append(f"menu_url: {input_data.menu_url}")
-        if input_data.price:
-            lines.append(f"price: {input_data.price}")
         return "\n".join(lines)
 
     async def resolve(self, input_data: MacroResolverInput) -> MenuItemMacros:
@@ -198,7 +195,14 @@ class MacroResolverAgent(
 
     def _empty_macros(self) -> MenuItemMacros:
         return MenuItemMacros(
+            calories=0.0,
+            protein_g=0.0,
+            carbs_g=0.0,
+            fat_g=0.0,
             confidence=0.0,
+            thought_process=(
+                "No reliable macro estimate was produced after max attempts."
+            ),
             warnings=[EMPTY_PAYLOAD_WARNING],
             errors=[EMPTY_PAYLOAD_ERROR],
             sources=[],
