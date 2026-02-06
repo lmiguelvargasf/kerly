@@ -17,6 +17,7 @@ class VenueAdminView(BaseModelView):
     label = "Venues"
     name = "Venue"
     identity = "venue"
+    detail_template = "venue_detail.html"
 
     link_fields: ClassVar[dict[str, str]] = {
         "menu_url": "Open Menu",
