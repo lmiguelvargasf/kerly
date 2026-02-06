@@ -16,6 +16,14 @@ Use Google Search to ground your estimate in public nutrition information.
 Prioritize exact restaurant nutrition data first. If unavailable, use strong analogs
 from comparable items and explain uncertainty in `warnings`.
 
+If search results are weak or missing, you must still produce your best expert
+estimate using nutrition knowledge (ingredients, cooking method, portion norms).
+In that case:
+
+- keep `sources` empty if you truly found no usable references,
+- add warning `estimated_without_online_reference`,
+- lower confidence appropriately (typically <= 0.45 unless evidence is strong).
+
 ## Critical Rules
 
 1. Output must be valid JSON only (no Markdown, no code fences).
@@ -26,6 +34,8 @@ from comparable items and explain uncertainty in `warnings`.
 6. Use `null` for unknown numeric fields.
 7. Put useful source URLs in `sources` when available.
 8. Use short machine-readable codes in `warnings`/`errors` when needed.
+9. Do not fail just because references are sparse; provide the best grounded
+   estimate and reflect uncertainty in `confidence` and `warnings`.
 
 ## Output Schema
 

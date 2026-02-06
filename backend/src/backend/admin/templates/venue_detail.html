@@ -77,6 +77,8 @@
                     {% set has_carbs = carbs_g is not none and (carbs_g | string | trim) != "" %}
                     {% set fat_g = item.get("fat_g") %}
                     {% set has_fat = fat_g is not none and (fat_g | string | trim) != "" %}
+                    {% set menu_item_id = item.get("id") %}
+                    {% set has_menu_item_id = menu_item_id is not none and (menu_item_id | string | trim) != "" %}
                     {% set created_at = item.get("created_at") %}
                     {% set has_created_at = created_at is not none and (created_at | string | trim) != "" %}
                     {% set updated_at = item.get("updated_at") %}
@@ -86,9 +88,16 @@
 
                     <article class="venue-menu-card" data-testid="menu-item-card">
                         <header class="venue-menu-card-header">
-                            <h4 class="venue-menu-card-title">
-                                {{ item_name if has_name else "Untitled menu item" }}
-                            </h4>
+                            <div>
+                                <h4 class="venue-menu-card-title">
+                                    {{ item_name if has_name else "Untitled menu item" }}
+                                </h4>
+                                {% if has_menu_item_id %}
+                                    <div class="venue-menu-debug-id">
+                                        ID: {{ menu_item_id }}
+                                    </div>
+                                {% endif %}
+                            </div>
                             <div class="venue-menu-price">
                                 {% if has_price %}
                                     ${{ item_price }}
@@ -220,6 +229,6 @@
     {{ super() }}
     <link
         rel="stylesheet"
-        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=1) }}"
+        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=2) }}"
     >
 {% endblock %}

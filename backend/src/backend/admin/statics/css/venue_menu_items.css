@@ -88,6 +88,15 @@
   margin: 0;
 }
 
+.venue-menu-debug-id {
+  color: #7b8ca3;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.02em;
+  margin-top: 0.2rem;
+}
+
 .venue-menu-price {
   background: #0f9d58;
   border-radius: 999px;

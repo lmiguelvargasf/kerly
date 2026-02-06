@@ -5,16 +5,12 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from google import genai
-from google.genai import errors as genai_errors
 from google.genai.interactions import GenerationConfigParam, ThinkingLevel
 from loguru import logger
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.ai import GEMINI_MODELS, is_rate_limit_error
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
-from backend.apps.llmops.decorators import trace_run
 from backend.config.base import settings
 
 from .messages import (
@@ -25,11 +21,6 @@ from .messages import (
     RETRY_MESSAGE,
 )
 from .schemas import MenuItemMacros
-
-AGENT_NAME = "nutrition-macro-estimator"
-AGENT_VERSION = 2
-_MISSING_ITEM_NAME = "Unknown menu item"
-_MISSING_ITEM_DESCRIPTION = "No description provided."
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,73 +204,3 @@ class MacroResolverAgent(
             sources=[],
             serving_basis="per_item",
         )
-
-
-def _snapshot_string(value: object | None) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text or None
-
-
-def _snapshot_to_input(
-    *,
-    venue_snapshot: dict[str, object | None],
-    item_snapshot: dict[str, object | None],
-) -> MacroResolverInput:
-    return MacroResolverInput(
-        item_name=_snapshot_string(item_snapshot.get("name")) or _MISSING_ITEM_NAME,
-        item_description=(
-            _snapshot_string(item_snapshot.get("description"))
-            or _MISSING_ITEM_DESCRIPTION
-        ),
-        venue_name=_snapshot_string(venue_snapshot.get("name")),
-        venue_address=_snapshot_string(venue_snapshot.get("address")),
-        menu_url=_snapshot_string(venue_snapshot.get("menu_url")),
-        price=_snapshot_string(item_snapshot.get("price")),
-    )
-
-
-@trace_run(
-    agent_name=AGENT_NAME,
-    agent_version=AGENT_VERSION,
-    stage="resolve",
-    job_type="macro_enrichment_job",
-)
-async def resolve_macro_payload(
-    *,
-    venue_snapshot: dict[str, object | None],
-    item_snapshot: dict[str, object | None],
-    client: genai.Client | None = None,
-    session: AsyncSession | None = None,
-    job_id: int | None = None,
-    attempt: int = 1,
-) -> tuple[MenuItemMacros, str]:
-    del session, job_id, attempt
-
-    active_client = client or genai.Client(api_key=settings.gemini_api_key)
-    agent_input = _snapshot_to_input(
-        venue_snapshot=venue_snapshot,
-        item_snapshot=item_snapshot,
-    )
-
-    for index, model in enumerate(GEMINI_MODELS):
-        logger.info("Resolving macros with model {}", model)
-        try:
-            agent = MacroResolverAgent(
-                config=MacroResolverConfig(model=model),
-                client=active_client,
-            )
-            return await agent.resolve(agent_input), model
-        except genai_errors.ClientError as exc:
-            if is_rate_limit_error(exc):
-                if index < len(GEMINI_MODELS) - 1:
-                    logger.warning(
-                        "Macro resolve rate limited on {}; trying next model",
-                        model,
-                    )
-                    continue
-                raise
-            raise
-
-    raise RuntimeError("resolve_error:all_models_exhausted")
