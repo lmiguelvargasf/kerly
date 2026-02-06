@@ -58,6 +58,7 @@ In that case:
 6. You MUST return numeric values for all macro fields:
    `calories`, `protein_g`, `carbs_g`, `fat_g`.
    Do not return null for any macro field.
+   `calories` must be a whole-number integer (no decimal point).
 7. Include `thought_process` as a short summary of the estimation strategy,
    assumptions, and confidence rationale.
 8. Put useful source URLs in `sources` when available.
@@ -69,7 +70,7 @@ In that case:
 
 ```json
 {
-  "calories": 640.0,
+  "calories": 640,
   "protein_g": 32.0,
   "carbs_g": 58.0,
   "fat_g": 24.0,

@@ -234,7 +234,7 @@ class MacroResolverAgent(
 
     def _empty_macros(self) -> MenuItemMacros:
         return MenuItemMacros(
-            calories=0.0,
+            calories=0,
             protein_g=0.0,
             carbs_g=0.0,
             fat_g=0.0,

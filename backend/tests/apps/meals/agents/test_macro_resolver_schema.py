@@ -6,7 +6,7 @@ from backend.apps.meals.agents.macro_resolver.schemas import MenuItemMacros
 
 def test_menu_item_macros_defaults() -> None:
     macros = MenuItemMacros(
-        calories=640.0,
+        calories=640,
         protein_g=32.0,
         carbs_g=58.0,
         fat_g=24.0,
@@ -24,7 +24,7 @@ def test_menu_item_macros_defaults() -> None:
 def test_menu_item_macros_rejects_negative_values() -> None:
     with pytest.raises(ValidationError):
         MenuItemMacros(
-            calories=-1.0,
+            calories=-1,
             protein_g=10.0,
             carbs_g=10.0,
             fat_g=10.0,
@@ -36,7 +36,7 @@ def test_menu_item_macros_rejects_negative_values() -> None:
 def test_menu_item_macros_rejects_invalid_confidence() -> None:
     with pytest.raises(ValidationError):
         MenuItemMacros(
-            calories=500.0,
+            calories=500,
             protein_g=20.0,
             carbs_g=40.0,
             fat_g=10.0,
@@ -49,7 +49,7 @@ def test_menu_item_macros_requires_all_macro_values() -> None:
     with pytest.raises(ValidationError):
         MenuItemMacros.model_validate(
             {
-                "calories": 500.0,
+                "calories": 500,
                 "protein_g": 20.0,
                 "carbs_g": 40.0,
                 "confidence": 0.8,
@@ -60,7 +60,7 @@ def test_menu_item_macros_requires_all_macro_values() -> None:
 
 def test_menu_item_macros_model_dump_json() -> None:
     macros = MenuItemMacros(
-        calories=500.0,
+        calories=500,
         protein_g=20.0,
         carbs_g=40.0,
         fat_g=10.0,
@@ -72,7 +72,7 @@ def test_menu_item_macros_model_dump_json() -> None:
 
     normalized = macros.model_dump(mode="json")
 
-    assert normalized["calories"] == 500.0
+    assert normalized["calories"] == 500
     assert normalized["protein_g"] == 20.0
     assert normalized["carbs_g"] == 40.0
     assert normalized["fat_g"] == 10.0

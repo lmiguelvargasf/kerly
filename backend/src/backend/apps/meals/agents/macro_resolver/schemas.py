@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class MenuItemMacros(BaseModel):
-    calories: float = Field(ge=0)
+    calories: int = Field(ge=0)
     protein_g: float = Field(ge=0)
     carbs_g: float = Field(ge=0)
     fat_g: float = Field(ge=0)
