@@ -7,7 +7,7 @@ from backend.apps.llmops.models import RunModel, RunStatus
 async def test_run_model_create_and_get(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         run = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=123,
             stage="resolve",
             attempt=1,
@@ -29,7 +29,7 @@ async def test_run_model_create_and_get(db_sessionmaker) -> None:
 
     assert fetched is not None
     assert fetched.id == run_id
-    assert fetched.job_type == "macro_enrichment_job"
+    assert fetched.job_type == "macro_sync_job"
     assert fetched.job_id == 123
     assert fetched.stage == "resolve"
     assert fetched.attempt == 1
@@ -76,7 +76,7 @@ async def test_run_model_unique_job_stage_attempt(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         session.add(
             RunModel(
-                job_type="macro_enrichment_job",
+                job_type="macro_sync_job",
                 job_id=123,
                 stage="resolve",
                 attempt=1,
@@ -89,7 +89,7 @@ async def test_run_model_unique_job_stage_attempt(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         session.add(
             RunModel(
-                job_type="macro_enrichment_job",
+                job_type="macro_sync_job",
                 job_id=123,
                 stage="resolve",
                 attempt=1,
@@ -105,7 +105,7 @@ async def test_run_model_unique_job_stage_attempt(db_sessionmaker) -> None:
 async def test_run_model_allows_nullables(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         run = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=42,
             stage="resolve",
             attempt=1,
@@ -136,7 +136,7 @@ async def test_run_model_allows_nullables(db_sessionmaker) -> None:
 async def test_run_model_enforces_attempt_positive(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         run = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=1001,
             stage="resolve",
             attempt=0,
@@ -152,7 +152,7 @@ async def test_run_model_enforces_attempt_positive(db_sessionmaker) -> None:
 async def test_run_model_enforces_latency_non_negative(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         run = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=1002,
             stage="resolve",
             attempt=1,
@@ -169,7 +169,7 @@ async def test_run_model_enforces_latency_non_negative(db_sessionmaker) -> None:
 async def test_run_model_enforces_confidence_range(db_sessionmaker) -> None:
     async with db_sessionmaker() as session:
         run_low = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=1003,
             stage="resolve",
             attempt=1,
@@ -183,7 +183,7 @@ async def test_run_model_enforces_confidence_range(db_sessionmaker) -> None:
         await session.rollback()
 
         run_high = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=1004,
             stage="resolve",
             attempt=1,
@@ -203,7 +203,7 @@ async def test_run_model_allows_pending_status_and_long_error_message(
     long_error = "x" * 2048
     async with db_sessionmaker() as session:
         run = RunModel(
-            job_type="macro_enrichment_job",
+            job_type="macro_sync_job",
             job_id=3_000_000_000,
             stage="resolve",
             attempt=1,
@@ -229,7 +229,7 @@ async def test_run_model_allows_pending_status_and_long_error_message(
     ("job_type", "job_id", "expected"),
     [
         ("MenuSyncJobModel", 1, "/admin/menu-sync-job/detail/1"),
-        ("MacroEnrichmentJobModel", 3, "/admin/macro-enrichment-job/detail/3"),
+        ("MacroSyncJobModel", 3, "/admin/macro-sync-job/detail/3"),
         ("menu_sync_job", 4, "/admin/menu-sync-job/detail/4"),
     ],
 )

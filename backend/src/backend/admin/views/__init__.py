@@ -1,7 +1,6 @@
 from starlette_admin.views import CustomView, DropDown
 
 from .base import BaseModelView
-from .macro_enrichment_job import view as macro_enrichment_job_view
 from .macro_sync_job import view as macro_sync_job_view
 from .menu_item import view as menu_item_view
 from .menu_sync_job import view as menu_sync_job_view
@@ -35,7 +34,6 @@ ADMIN_VIEWS: list[BaseModelView | CustomView | DropDown] = [
         views=[
             menu_sync_job_view,
             macro_sync_job_view,
-            macro_enrichment_job_view,
         ],
     ),
     DropDown(
