@@ -19,6 +19,7 @@ class MacroSyncJobAdminView(BaseModelView):
 
     list_fields = (
         "status",
+        "confidence",
         "menu_item",
         "synced_attempts",
         "synced_at",
@@ -33,11 +34,13 @@ class MacroSyncJobAdminView(BaseModelView):
     )
 
     exclude_fields_from_create = (
+        "confidence",
         "created_at",
         "updated_at",
         "synced_at",
     )
     exclude_fields_from_edit = (
+        "confidence",
         "created_at",
         "updated_at",
         "synced_at",
@@ -45,6 +48,7 @@ class MacroSyncJobAdminView(BaseModelView):
 
     searchable_fields = (
         "status",
+        "confidence",
         "error_message",
         "last_error",
     )
@@ -52,6 +56,7 @@ class MacroSyncJobAdminView(BaseModelView):
         "id",
         "menu_item_id",
         "status",
+        "confidence",
         "synced_attempts",
         "synced_at",
         "created_at",
@@ -106,6 +111,12 @@ class MacroSyncJobAdminView(BaseModelView):
             return HasMany("runs", identity="run")
         if field.name == "menu_item":
             return HasOne("menu_item", identity="menu-item")
+        if field.name == "confidence":
+            field.read_only = True
+            field.exclude_from_create = True
+            field.exclude_from_edit = True
+            field.search_builder_type = "num"
+            return field
         return wrap_pretty_json_field(field, cls.pretty_json_fields)
 
     async def validate(self, request: Request, data: dict[str, Any]) -> None:

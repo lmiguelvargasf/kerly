@@ -1,3 +1,4 @@
+import json
 from collections.abc import AsyncIterator
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.application import create_app
+from backend.apps.meals.models import MacroSyncJobModel, MacroSyncJobStatus
 from backend.apps.users.models import UserModel
 from backend.apps.venues.models import (
     MenuItemMacroStatus,
@@ -197,3 +199,64 @@ async def test_admin_venue_detail_renders_empty_menu_state(
     assert "Menu Items" in body
     assert "No menu items available yet." in body
     assert body.count('data-testid="menu-item-card"') == 0
+
+
+async def test_admin_macro_sync_job_list_includes_confidence_and_filters(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="macro-sync-confidence-venue",
+            name="Confidence Venue",
+            category=VenueCategory.RESTAURANT,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.flush()
+
+        low_item = MenuItemModel(
+            venue_id=venue.id,
+            position=0,
+            name="Low Confidence Item",
+            macro_status=MenuItemMacroStatus.FAILED,
+        )
+        high_item = MenuItemModel(
+            venue_id=venue.id,
+            position=1,
+            name="High Confidence Item",
+            macro_status=MenuItemMacroStatus.FAILED,
+        )
+        session.add_all([low_item, high_item])
+        await session.flush()
+
+        low_job = MacroSyncJobModel(
+            menu_item_id=low_item.id,
+            status=MacroSyncJobStatus.RESOLVED,
+            payload={"confidence": 0.35},
+        )
+        high_job = MacroSyncJobModel(
+            menu_item_id=high_item.id,
+            status=MacroSyncJobStatus.RESOLVED,
+            payload={"confidence": 0.91},
+        )
+        session.add_all([low_job, high_job])
+        await session.commit()
+        high_job_id = high_job.id
+
+    list_response = await admin_test_client.get("/admin/macro-sync-job/list")
+    assert list_response.status_code == 200
+    assert "Confidence" in list_response.text
+
+    api_response = await admin_test_client.get(
+        "/admin/api/macro-sync-job",
+        params={"where": json.dumps({"confidence": {"ge": 0.8}})},
+    )
+    assert api_response.status_code == 200
+    data = api_response.json()
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert int(data["items"][0]["id"]) == high_job_id

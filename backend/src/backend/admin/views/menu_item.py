@@ -33,6 +33,7 @@ class MenuItemAdminView(BaseModelView):
     searchable_fields = (
         "name",
         "description",
+        "macro_status",
     )
     sortable_fields = (
         "id",
