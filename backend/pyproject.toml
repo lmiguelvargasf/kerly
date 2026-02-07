@@ -20,7 +20,7 @@ dependencies = [
   "celery[redis]>=5.3.6",
   "flower>=2.0.1",
   "httpx>=0.28.1",
-  "google-genai==1.61.0",
+  "google-genai==1.62.0",
   "mistune>=3.2.0",
 ]
 
