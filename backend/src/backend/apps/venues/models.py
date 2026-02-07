@@ -123,6 +123,7 @@ class MenuItemMacroStatus(StrEnum):
     PENDING = auto()
     COMPUTED = auto()
     FAILED = auto()
+    VALIDATED = auto()
 
 
 class MenuItemModel(IdentityAuditBase):
