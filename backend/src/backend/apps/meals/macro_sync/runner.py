@@ -12,7 +12,7 @@ from backend.apps.venues.models import MenuItemModel
 
 from .persist import DEFAULT_MIN_CONFIDENCE, sync_macros_for_job
 from .resolver import resolve_macros_for_job
-from .selector import list_eligible_menu_item_ids, list_eligible_venue_ids
+from .selector import list_eligible_menu_item_ids
 from .utils import commit_and_refresh
 
 MAX_SYNC_ATTEMPTS: Final[int] = 3
@@ -172,20 +172,3 @@ async def run_macro_sync_for_venue(
         if result is not None:
             results.append(result)
     return results
-
-
-async def list_macro_sync_eligible_venue_ids(
-    *,
-    session: AsyncSession,
-    search_region_id: int,
-    limit: int | None = None,
-    offset: int | None = None,
-    ignore_ready_flag: bool = False,
-) -> list[int]:
-    return await list_eligible_venue_ids(
-        session=session,
-        search_region_id=search_region_id,
-        limit=limit,
-        offset=offset,
-        ignore_ready_flag=ignore_ready_flag,
-    )

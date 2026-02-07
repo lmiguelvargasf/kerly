@@ -174,7 +174,7 @@ tasks:
       - "{{.BACKEND_TASK}} menu-sync -- {{.CLI_ARGS}}"
 
   backend:macro-sync:
-    desc: Run macro sync pipeline (menu item/job/venue/region; defaults to ready venues)
+    desc: Run macro sync pipeline (menu item/job/venue; defaults to ready venues)
     deps: ["db:up"]
     cmds:
       - "{{.BACKEND_TASK}} macro-sync -- {{.CLI_ARGS}}"

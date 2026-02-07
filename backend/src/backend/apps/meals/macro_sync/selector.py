@@ -3,7 +3,6 @@ from typing import Final
 from sqlalchemy import Select, distinct, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.apps.geo.models import SearchRegionModel
 from backend.apps.venues.models import (
     MenuItemMacroStatus,
     MenuItemModel,
@@ -51,7 +50,6 @@ async def list_eligible_menu_item_ids(
     session: AsyncSession,
     menu_item_id: int | None = None,
     venue_id: int | None = None,
-    search_region_id: int | None = None,
     limit: int | None = None,
     offset: int | None = None,
     ignore_ready_flag: bool = False,
@@ -63,21 +61,6 @@ async def list_eligible_menu_item_ids(
 
     if venue_id is not None:
         stmt = stmt.where(MenuItemModel.venue_id == venue_id)
-
-    if search_region_id is not None:
-        region = await session.get(SearchRegionModel, search_region_id)
-        if region is None:
-            return []
-        min_lat = float(region.min_lat)
-        max_lat = float(region.max_lat)
-        min_lng = float(region.min_lng)
-        max_lng = float(region.max_lng)
-        stmt = stmt.where(
-            VenueModel.latitude.isnot(None),
-            VenueModel.longitude.isnot(None),
-            VenueModel.latitude.between(min_lat, max_lat),
-            VenueModel.longitude.between(min_lng, max_lng),
-        )
 
     stmt = stmt.order_by(MenuItemModel.id)
     if offset is not None:
@@ -93,7 +76,6 @@ async def list_eligible_venue_ids(
     *,
     session: AsyncSession,
     venue_id: int | None = None,
-    search_region_id: int | None = None,
     limit: int | None = None,
     offset: int | None = None,
     ignore_ready_flag: bool = False,
@@ -102,21 +84,6 @@ async def list_eligible_venue_ids(
 
     if venue_id is not None:
         stmt = stmt.where(VenueModel.id == venue_id)
-
-    if search_region_id is not None:
-        region = await session.get(SearchRegionModel, search_region_id)
-        if region is None:
-            return []
-        min_lat = float(region.min_lat)
-        max_lat = float(region.max_lat)
-        min_lng = float(region.min_lng)
-        max_lng = float(region.max_lng)
-        stmt = stmt.where(
-            VenueModel.latitude.isnot(None),
-            VenueModel.longitude.isnot(None),
-            VenueModel.latitude.between(min_lat, max_lat),
-            VenueModel.longitude.between(min_lng, max_lng),
-        )
 
     stmt = stmt.order_by(VenueModel.id)
     if offset is not None:

@@ -111,7 +111,7 @@ tasks:
       - uv run python -m backend.scripts.venues.run_menu_sync_job {{.CLI_ARGS}}
 
   macro-sync:
-    desc: Run macro sync pipeline (menu item/job/venue/region; defaults to ready venues)
+    desc: Run macro sync pipeline (menu item/job/venue; defaults to ready venues)
     cmds:
       - uv run python -m backend.scripts.meals.run_macro_sync_job {{.CLI_ARGS}}
 
