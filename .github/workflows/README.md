@@ -21,20 +21,6 @@ This workflow runs automatically on:
 
 ### CI Jobs
 
-#### Frontend Lint and Test
-
-- Run in a Playwright container
-- Use `pnpm` for dependency management with caching
-- Install dependencies
-- Run linting, format checking, type checking, and unit tests
-
-#### Storybook Tests
-
-- Run in a Playwright container (Vitest browser mode)
-- Use `pnpm` for dependency management with caching
-- Install dependencies
-- Run Storybook story tests
-
 #### Backend Lint and Test
 
 - Use a PostgreSQL service container

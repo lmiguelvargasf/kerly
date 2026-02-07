@@ -4,7 +4,6 @@ This template has been verified running in production with:
 
 - **Database**: [Render][] Postgres
 - **Backend**: [Render][]
-- **Frontend**: [Vercel][]
 
 ## Database (Render)
 
@@ -43,13 +42,4 @@ Deploy the backend as a **Render Web Service**.
   uv run uvicorn backend.application:create_app --factory --host 0.0.0.0 --port $PORT
   ```
 
-## Frontend (Vercel)
-
-Deploy the frontend as a **Vercel Project**.
-
-- **Root Directory**: `frontend`
-- **Environment Variables**: add all variables defined in
-  `frontend/.env.local.example` to your Vercel project settings.
-
 [render]: https://render.com/
-[vercel]: https://vercel.com/

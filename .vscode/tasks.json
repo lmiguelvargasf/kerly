@@ -39,26 +39,6 @@
       }
     },
     {
-      "label": "frontend:dev",
-      "type": "shell",
-      "command": "mise x -- task frontend:dev",
-      "isBackground": true,
-      "options": {
-        "shell": {
-          "executable": "/bin/bash",
-          "args": [
-            "-lc"
-          ]
-        },
-        "env": {
-          "PATH": "${env:HOME}/.local/bin:${env:PATH}"
-        }
-      },
-      "presentation": {
-        "panel": "new"
-      }
-    },
-    {
       "label": "worker:dev",
       "type": "shell",
       "command": "mise x -- task worker:dev",
@@ -103,8 +83,7 @@
       "dependsOn": [
         "backend:dev",
         "worker:dev",
-        "beat:dev",
-        "frontend:dev"
+        "beat:dev"
       ],
       "dependsOrder": "parallel",
       "problemMatcher": []

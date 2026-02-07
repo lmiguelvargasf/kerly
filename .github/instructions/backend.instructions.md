@@ -6,7 +6,7 @@ applyTo: "backend/**/*, Taskfile.yml, compose.yaml"
 
 ## Scope boundary
 
-- Keep all backend logic within `backend/`. Do not import from `frontend/`.
+- Keep all backend logic within `backend/`.
 - Cross-repo changes are allowed only when required by the task.
 - `.env.example` / README updates when backend env vars or workflows change.
 
