@@ -8,10 +8,8 @@ Usage:
 
 import argparse
 import asyncio
-import json
 import time
-from dataclasses import asdict, dataclass
-from pathlib import Path
+from dataclasses import dataclass
 
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -216,53 +214,6 @@ async def _run_single(
     raise MissingArgumentsError
 
 
-def _summarize_outcomes(
-    outcomes: list[MacroSyncRunOutcome],
-) -> dict[str, object]:
-    status_counts: dict[str, int] = {}
-    error_types: dict[str, int] = {}
-
-    for outcome in outcomes:
-        status_counts[outcome.status] = status_counts.get(outcome.status, 0) + 1
-        if outcome.status in {"error", "FAILED"}:
-            if outcome.status == "error":
-                error_type = (
-                    outcome.error_message.split(":", 1)[0]
-                    if outcome.error_message
-                    else "UnknownError"
-                )
-            elif outcome.failed_stage:
-                error_type = f"failed_stage:{outcome.failed_stage}"
-            else:
-                error_type = "FAILED"
-            error_types[error_type] = error_types.get(error_type, 0) + 1
-
-    return {
-        "total": len(outcomes),
-        "status_counts": status_counts,
-        "error_types": error_types,
-    }
-
-
-def _write_output(
-    *,
-    output_dir: Path,
-    outcomes: list[MacroSyncRunOutcome],
-    summary: dict[str, object],
-) -> None:
-    output_dir.mkdir(parents=True, exist_ok=True)
-    results_payload = [asdict(outcome) for outcome in outcomes]
-    (output_dir / "results.json").write_text(
-        json.dumps(results_payload, indent=2),
-        encoding="utf-8",
-    )
-    (output_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2),
-        encoding="utf-8",
-    )
-    logger.info("Wrote macro sync results to {}", output_dir)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=("Run macro sync for a menu item, existing job, or venue."),
@@ -284,12 +235,6 @@ def main() -> None:
         type=int,
         default=None,
         help="Venue identifier to run macro sync for eligible menu items.",
-    )
-    parser.add_argument(
-        "--output-dir",
-        type=str,
-        default=None,
-        help="Directory to write results.json and summary.json.",
     )
     parser.add_argument(
         "--min-confidence",
@@ -318,8 +263,7 @@ def main() -> None:
         raise ConflictingArgumentsError
 
     try:
-        output_dir = Path(args.output_dir) if args.output_dir else None
-        outcomes = asyncio.run(
+        asyncio.run(
             _run_single(
                 menu_item_id=args.menu_item_id,
                 job_id=args.job_id,
@@ -328,20 +272,6 @@ def main() -> None:
                 ignore_ready_flag=args.ignore_ready_flag,
             )
         )
-        if output_dir is not None:
-            summary = _summarize_outcomes(outcomes)
-            summary.update(
-                {
-                    "duration_ms": sum(o.duration_ms for o in outcomes),
-                    "min_confidence": args.min_confidence,
-                    "ignore_ready_flag": args.ignore_ready_flag,
-                }
-            )
-            _write_output(
-                output_dir=output_dir,
-                outcomes=outcomes,
-                summary=summary,
-            )
     except (
         MissingArgumentsError,
         ConflictingArgumentsError,
