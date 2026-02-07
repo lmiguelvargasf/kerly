@@ -22,14 +22,11 @@ description: >
 5. Use Taskfile targets for validation:
    - Backend: `task backend:format`, `task backend:lint`,
      `task backend:typecheck`, `task backend:test`.
-   - Frontend: `task frontend:format`, `task frontend:lint`,
-     `task frontend:check`, `task frontend:test:run`.
 6. If a check can’t run, state what ran and what was blocked.
 
 ## Constraints and guardrails
 
 - Never commit secrets or real credentials (use `.env.example`).
-- Avoid cross-cutting backend + frontend changes unless explicitly required.
 - Ask/confirm before changes to:
   - API, auth/session/security logic, or data model/migrations
   - Dependencies or lockfile changes not required by the task
@@ -39,4 +36,3 @@ description: >
 - `.env.example`
 - `Taskfile.yml`
 - `backend/Taskfile.yml`
-- `frontend/Taskfile.yml`

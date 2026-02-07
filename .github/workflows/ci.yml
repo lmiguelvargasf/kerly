@@ -16,7 +16,7 @@ env:
   POSTGRES_PASSWORD: postgres
   POSTGRES_HOST: localhost
   POSTGRES_PORT: 5432
-  CORS_ALLOW_ORIGINS: '["http://localhost:3000"]'
+  CORS_ALLOW_ORIGINS: "[]"
   ADMIN_SESSION_SECRET: just-for-ci
   JWT_SECRET: just-for-ci
   CELERY_BROKER_URL: redis://localhost:6379/0
@@ -26,52 +26,6 @@ env:
   YELP_API_KEY: dummy-yelp-key
 
 jobs:
-  frontend-lint-and-test:
-    name: Frontend Lint and Test
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: ./frontend
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Frontend Dependencies
-        uses: ./.github/actions/frontend-setup
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Format Check
-        run: pnpm check
-
-      - name: Type Check
-        run: pnpm check:types
-
-      - name: Run Tests
-        run: pnpm test:unit:run
-
-  storybook-tests:
-    if: false
-    name: Storybook Tests
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.57.0-noble
-
-    defaults:
-      run:
-        working-directory: ./frontend
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Frontend Dependencies
-        uses: ./.github/actions/frontend-setup
-
-      - name: Run Storybook Tests
-        run: pnpm test:story:run
-
   backend-lint-and-test:
     name: Backend Lint and Test
     runs-on: ubuntu-latest

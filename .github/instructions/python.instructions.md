@@ -45,8 +45,7 @@ applyTo: "**/*.py"
 - Do not use `from __future__ import annotations` since we target 3.14+.
 - Dependencies managed with `uv`; do not add packages without explicit
   permission.
-- Backend logic stays in `backend/`; do not import from `frontend/` into backend
-  code.
+- Backend logic stays in `backend/`.
 - Backend stack: Litestar, Advanced Alchemy/SQLAlchemy async,
   `pydantic-settings`.
 

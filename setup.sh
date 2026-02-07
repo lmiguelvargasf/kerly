@@ -184,19 +184,12 @@ main() {
   info "Bootstrapping env files..."
   copy_env_if_missing "${ROOT_DIR}/.env" "${ROOT_DIR}/.env.example"
   copy_env_if_missing "${ROOT_DIR}/backend/.env" "${ROOT_DIR}/backend/.env.example"
-  copy_env_if_missing "${ROOT_DIR}/frontend/.env.local" "${ROOT_DIR}/frontend/.env.local.example"
 
   info "Generating python environment..."
   generate_python_env
 
   info "Installing backend deps..."
   "${MISE_BIN}" exec -- task backend:install
-
-  info "Installing frontend deps..."
-  "${MISE_BIN}" exec -- task frontend:install
-
-  info "Installing Playwright browsers..."
-  "${MISE_BIN}" exec -- task frontend:playwright:install
 
   info "Running migrations..."
   trap cleanup EXIT
@@ -214,13 +207,11 @@ Start services in separate terminals:
   task backend:dev
   task worker:dev
   task beat:dev
-  task frontend:dev
 
 Optionally, monitoring:
   task flower:dev
 
 URLs:
-  Frontend:  http://localhost:3000
   Backend:   http://localhost:8000/health
   Admin:     http://localhost:8000/admin (admin@local.dev / admin)
 EOF

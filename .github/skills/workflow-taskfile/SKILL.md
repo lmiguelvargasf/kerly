@@ -36,4 +36,3 @@ description: >
 
 - `Taskfile.yml`
 - `backend/Taskfile.yml`
-- `frontend/Taskfile.yml`
