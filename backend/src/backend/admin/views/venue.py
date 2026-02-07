@@ -1,16 +1,20 @@
 from collections.abc import Sequence
 from typing import Any, ClassVar
 
+from sqlalchemy import update
 from starlette.requests import Request
-from starlette_admin import BaseField
+from starlette_admin import BaseField, row_action
 from starlette_admin._types import RequestAction
 from starlette_admin.contrib.sqla.converters import BaseSQLAModelConverter
+from starlette_admin.exceptions import ActionFailed
 from starlette_admin.fields import HasMany, StringField
 
 from backend.admin.fields import AdminLinkField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
-from backend.apps.venues.models import VenueModel
+from backend.apps.venues.models import MenuItemMacroStatus, MenuItemModel, VenueModel
+
+VENUE_NOT_FOUND_ERROR = "Venue not found."
 
 
 class VenueAdminView(BaseModelView):
@@ -146,6 +150,48 @@ class VenueAdminView(BaseModelView):
         return [
             fields_by_name[name] for name in self.list_fields if name in fields_by_name
         ]
+
+    @row_action(
+        name="clear_all_menu_item_macros",
+        text="Reset All Item Macros",
+        confirmation=(
+            "This will clear calories, protein, carbs, and fat for all menu items "
+            "in this venue and set macro status to pending."
+        ),
+        icon_class="fa-solid fa-broom",
+        submit_btn_text="Yes, reset all",
+        submit_btn_class="btn-danger",
+        action_btn_class="btn-outline-danger",
+        exclude_from_list=True,
+    )
+    async def clear_all_menu_item_macros_row_action(
+        self,
+        request: Request,
+        pk: object,
+    ) -> str:
+        session = request.state.session
+        venue = await self.find_by_pk(request, pk)
+        if venue is None:
+            raise ActionFailed(VENUE_NOT_FOUND_ERROR)
+
+        venue_id = int(str(pk))
+        result = await session.execute(
+            update(MenuItemModel)
+            .where(MenuItemModel.venue_id == venue_id)
+            .values(
+                calories=None,
+                protein_g=None,
+                carbs_g=None,
+                fat_g=None,
+                macro_status=MenuItemMacroStatus.PENDING,
+            )
+        )
+        await session.commit()
+
+        affected_rows = result.rowcount or 0
+        if affected_rows == 1:
+            return "Reset macros for 1 menu item."
+        return f"Reset macros for {affected_rows} menu items."
 
 
 view = VenueAdminView(VenueModel, icon="fa fa-map-marker")
