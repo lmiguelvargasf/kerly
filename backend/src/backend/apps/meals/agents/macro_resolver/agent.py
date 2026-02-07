@@ -3,7 +3,7 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, TypedDict
 
 from google import genai
 from google.genai.interactions import GenerationConfigParam, ThinkingLevel
@@ -43,9 +43,8 @@ class MacroResolverConfig(AgentConfig):
     max_attempts: int = 4
 
 
-class _ResponseOutput(Protocol):
-    type: str
-    text: str
+class _GoogleSearchTool(TypedDict):
+    type: Literal["google_search"]
 
 
 class MacroResolverAgent(
@@ -58,12 +57,15 @@ class MacroResolverAgent(
         config: MacroResolverConfig | None = None,
         client: genai.Client | None = None,
         system_prompt: str | None = None,
-        tools: list[dict[str, str]] | None = None,
+        tools: list[_GoogleSearchTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MacroResolverConfig()
         self.client = client or genai.Client(api_key=settings.gemini_api_key)
-        self.tools = tools or [{"type": "google_search"}]
+        if tools is None:
+            self.tools: list[_GoogleSearchTool] = [{"type": "google_search"}]
+        else:
+            self.tools = tools
 
     def _build_initial_input(self, input_data: MacroResolverInput) -> str:
         """Format user-visible input for the system prompt."""
@@ -128,21 +130,37 @@ class MacroResolverAgent(
         for attempt in range(1, self.config.max_attempts + 1):
             llm_start_ns = time.perf_counter_ns()
             logger.info("Current input: {}", current_input)
-            response = self.client.interactions.create(
-                model=self.config.model,
-                input=current_input,
-                previous_interaction_id=previous_interaction_id,
-                tools=self.tools,
-                system_instruction=self.system_prompt,
-                response_format=MenuItemMacros.model_json_schema(),
-                generation_config=GenerationConfigParam(
-                    temperature=self.config.temperature,
-                    top_p=self.config.top_p,
-                    max_output_tokens=self.config.max_output_tokens,
-                    thinking_summaries=self.config.thinking_summaries,
-                    thinking_level=self.config.thinking_level,
-                ),
-            )
+            if previous_interaction_id is None:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=MenuItemMacros.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        max_output_tokens=self.config.max_output_tokens,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
+            else:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    previous_interaction_id=previous_interaction_id,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=MenuItemMacros.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        max_output_tokens=self.config.max_output_tokens,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
             timing = self._record_interaction(response, llm_start_ns)
             logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
             if response.id:
@@ -176,16 +194,17 @@ class MacroResolverAgent(
 
     def _extract_text_output(
         self,
-        outputs: Sequence[_ResponseOutput] | None,
+        outputs: Sequence[object] | None,
     ) -> str | None:
         if outputs is None:
             return None
-        text_output = next(
-            (output for output in outputs if output.type == "text"), None
-        )
-        if text_output is None:
-            return None
-        return text_output.text
+        for output in outputs:
+            if getattr(output, "type", None) != "text":
+                continue
+            text = getattr(output, "text", None)
+            if isinstance(text, str):
+                return text
+        return None
 
     def _parse_macros(self, raw_text: str) -> MenuItemMacros | None:
         try:

@@ -2,7 +2,7 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, TypedDict
 
 from google import genai
 from google.genai.interactions import GenerationConfigParam, ThinkingLevel
@@ -35,9 +35,8 @@ class MenuExtractorConfig(AgentConfig):
     max_attempts: int = 5
 
 
-class _ResponseOutput(Protocol):
-    type: str
-    text: str
+class _UrlContextTool(TypedDict):
+    type: Literal["url_context"]
 
 
 class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorConfig]):
@@ -48,12 +47,15 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         config: MenuExtractorConfig | None = None,
         client: genai.Client | None = None,
         system_prompt: str | None = None,
-        tools: list[dict[str, str]] | None = None,
+        tools: list[_UrlContextTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MenuExtractorConfig()
         self.client = client or genai.Client()
-        self.tools = tools or [{"type": "url_context"}]
+        if tools is None:
+            self.tools: list[_UrlContextTool] = [{"type": "url_context"}]
+        else:
+            self.tools = tools
 
     def _build_initial_input(self, menu_url: str) -> str:
         """Format the URL input expected by the prompt."""
@@ -69,20 +71,35 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         for attempt in range(1, self.config.max_attempts + 1):
             llm_start_ns = time.perf_counter_ns()
             logger.info("Current input: {}", current_input)
-            response = self.client.interactions.create(
-                model=self.config.model,
-                input=current_input,
-                previous_interaction_id=previous_interaction_id,
-                tools=self.tools,
-                system_instruction=self.system_prompt,
-                response_format=Menu.model_json_schema(),
-                generation_config=GenerationConfigParam(
-                    temperature=self.config.temperature,
-                    top_p=self.config.top_p,
-                    thinking_summaries=self.config.thinking_summaries,
-                    thinking_level=self.config.thinking_level,
-                ),
-            )
+            if previous_interaction_id is None:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=Menu.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
+            else:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    previous_interaction_id=previous_interaction_id,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=Menu.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
             timing = self._record_interaction(response, llm_start_ns)
             logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
             if response.id:
@@ -117,15 +134,18 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
 
     def _extract_text_output(
         self,
-        outputs: Sequence[_ResponseOutput] | None,
+        outputs: Sequence[object] | None,
     ) -> str | None:
         """Pick the first text output from the LLM response payload."""
         if outputs is None:
             return None
-        text_output = next((o for o in outputs if o.type == "text"), None)
-        if text_output is None:
-            return None
-        return text_output.text
+        for output in outputs:
+            if getattr(output, "type", None) != "text":
+                continue
+            text = getattr(output, "text", None)
+            if isinstance(text, str):
+                return text
+        return None
 
     def _parse_menu(self, raw_text: str) -> Menu | None:
         """Parse and validate the menu JSON, falling back to manual parsing."""

@@ -2,7 +2,7 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Literal, TypedDict
 
 import httpx
 from google import genai
@@ -48,9 +48,12 @@ class MenuUrlResolverConfig(AgentConfig):
     )
 
 
-class _ResponseOutput(Protocol):
-    type: str
-    text: str
+class _GoogleSearchTool(TypedDict):
+    type: Literal["google_search"]
+
+
+class _UrlContextTool(TypedDict):
+    type: Literal["url_context"]
 
 
 class MenuUrlResolverAgent(
@@ -64,16 +67,19 @@ class MenuUrlResolverAgent(
         client: genai.Client | None = None,
         http_client: httpx.AsyncClient | None = None,
         system_prompt: str | None = None,
-        tools: list[dict[str, str]] | None = None,
+        tools: list[_UrlContextTool | _GoogleSearchTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
-        self.tools = tools or [
-            {"type": "url_context"},
-            {"type": "google_search"},
-        ]
+        if tools is None:
+            self.tools: list[_UrlContextTool | _GoogleSearchTool] = [
+                {"type": "url_context"},
+                {"type": "google_search"},
+            ]
+        else:
+            self.tools = tools
 
     def _build_initial_input(self, venue: VenueModel) -> str:
         """Build the initial prompt input for the agent."""
@@ -133,21 +139,37 @@ Address: {venue.full_address}
     ) -> tuple[str | None, str]:
         for attempt in range(1, self.config.max_attempts + 1):
             llm_start_ns = time.perf_counter_ns()
-            response = self.client.interactions.create(
-                model=self.config.model,
-                input=current_input,
-                previous_interaction_id=previous_interaction_id,
-                tools=self.tools,
-                system_instruction=self.system_prompt,
-                response_format=MenuUrlResolution.model_json_schema(),
-                generation_config=GenerationConfigParam(
-                    temperature=self.config.temperature,
-                    top_p=self.config.top_p,
-                    max_output_tokens=self.config.max_output_tokens,
-                    thinking_summaries=self.config.thinking_summaries,
-                    thinking_level=self.config.thinking_level,
-                ),
-            )
+            if previous_interaction_id is None:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=MenuUrlResolution.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        max_output_tokens=self.config.max_output_tokens,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
+            else:
+                response = self.client.interactions.create(
+                    model=self.config.model,
+                    input=current_input,
+                    previous_interaction_id=previous_interaction_id,
+                    tools=self.tools,
+                    system_instruction=self.system_prompt,
+                    response_format=MenuUrlResolution.model_json_schema(),
+                    generation_config=GenerationConfigParam(
+                        temperature=self.config.temperature,
+                        top_p=self.config.top_p,
+                        max_output_tokens=self.config.max_output_tokens,
+                        thinking_summaries=self.config.thinking_summaries,
+                        thinking_level=self.config.thinking_level,
+                    ),
+                )
             timing = self._record_interaction(response, llm_start_ns)
             logger.info("LLM call time: {:.2f}s", timing.duration_seconds)
 
@@ -202,14 +224,17 @@ Address: {venue.full_address}
 
     def _extract_text_output(
         self,
-        outputs: Sequence[_ResponseOutput] | None,
+        outputs: Sequence[object] | None,
     ) -> str | None:
         if outputs is None:
             return None
-        text_output = next((o for o in outputs if o.type == "text"), None)
-        if text_output is None:
-            return None
-        return text_output.text
+        for output in outputs:
+            if getattr(output, "type", None) != "text":
+                continue
+            text = getattr(output, "text", None)
+            if isinstance(text, str):
+                return text
+        return None
 
     def _parse_resolution(self, raw_text: str) -> MenuUrlResolution | None:
         try:
