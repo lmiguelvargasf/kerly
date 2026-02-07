@@ -1,6 +1,5 @@
 import datetime
 from enum import StrEnum, auto
-from typing import TYPE_CHECKING
 
 from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
@@ -19,10 +18,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from backend.apps.llmops.models import RunModel
+from backend.apps.venues.models import MenuItemModel
 from backend.db.helpers import sa_enum_from_values
-
-if TYPE_CHECKING:
-    from backend.apps.venues.models import MenuItemModel
 
 
 class MacroSyncJobStatus(StrEnum):
@@ -80,7 +77,7 @@ class MacroSyncJobModel(IdentityAuditBase):
     )
     last_error: Mapped[str | None] = mapped_column(String(512), default=None)
 
-    menu_item: Mapped[MenuItemModel] = relationship(lazy="raise")
+    menu_item: Mapped[MenuItemModel] = relationship("MenuItemModel", lazy="raise")
 
     runs: Mapped[list[RunModel]] = relationship(
         RunModel,
