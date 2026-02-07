@@ -2,7 +2,6 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, TypedDict
 
 from google import genai
 from google.genai.interactions import GenerationConfigParam, ThinkingLevel
@@ -11,6 +10,7 @@ from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
+from backend.ai.tool_types import UrlContextTool
 
 from .messages import (
     INVALID_JSON_MESSAGE,
@@ -35,10 +35,6 @@ class MenuExtractorConfig(AgentConfig):
     max_attempts: int = 5
 
 
-class _UrlContextTool(TypedDict):
-    type: Literal["url_context"]
-
-
 class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorConfig]):
     """Agent for extracting menu items from a menu URL."""
 
@@ -47,13 +43,13 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
         config: MenuExtractorConfig | None = None,
         client: genai.Client | None = None,
         system_prompt: str | None = None,
-        tools: list[_UrlContextTool] | None = None,
+        tools: list[UrlContextTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MenuExtractorConfig()
         self.client = client or genai.Client()
         if tools is None:
-            self.tools: list[_UrlContextTool] = [{"type": "url_context"}]
+            self.tools: list[UrlContextTool] = [{"type": "url_context"}]
         else:
             self.tools = tools
 

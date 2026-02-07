@@ -2,7 +2,6 @@ import json
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Literal, TypedDict
 
 import httpx
 from google import genai
@@ -12,6 +11,7 @@ from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
+from backend.ai.tool_types import GoogleSearchTool, UrlContextTool
 from backend.apps.venues.models import VenueModel
 
 from .messages import (
@@ -48,14 +48,6 @@ class MenuUrlResolverConfig(AgentConfig):
     )
 
 
-class _GoogleSearchTool(TypedDict):
-    type: Literal["google_search"]
-
-
-class _UrlContextTool(TypedDict):
-    type: Literal["url_context"]
-
-
 class MenuUrlResolverAgent(
     AbstractAgent[VenueModel, MenuUrlResolution, MenuUrlResolverConfig]
 ):
@@ -67,14 +59,14 @@ class MenuUrlResolverAgent(
         client: genai.Client | None = None,
         http_client: httpx.AsyncClient | None = None,
         system_prompt: str | None = None,
-        tools: list[_UrlContextTool | _GoogleSearchTool] | None = None,
+        tools: list[UrlContextTool | GoogleSearchTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MenuUrlResolverConfig()
         self.client = client or genai.Client()
         self.http_client = http_client
         if tools is None:
-            self.tools: list[_UrlContextTool | _GoogleSearchTool] = [
+            self.tools: list[UrlContextTool | GoogleSearchTool] = [
                 {"type": "url_context"},
                 {"type": "google_search"},
             ]

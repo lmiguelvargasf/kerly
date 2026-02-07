@@ -3,7 +3,6 @@ import re
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, TypedDict
 
 from google import genai
 from google.genai.interactions import GenerationConfigParam, ThinkingLevel
@@ -12,6 +11,7 @@ from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
+from backend.ai.tool_types import GoogleSearchTool
 from backend.config.base import settings
 
 from .messages import (
@@ -43,10 +43,6 @@ class MacroResolverConfig(AgentConfig):
     max_attempts: int = 4
 
 
-class _GoogleSearchTool(TypedDict):
-    type: Literal["google_search"]
-
-
 class MacroResolverAgent(
     AbstractAgent[MacroResolverInput, MenuItemMacros, MacroResolverConfig]
 ):
@@ -57,13 +53,13 @@ class MacroResolverAgent(
         config: MacroResolverConfig | None = None,
         client: genai.Client | None = None,
         system_prompt: str | None = None,
-        tools: list[_GoogleSearchTool] | None = None,
+        tools: list[GoogleSearchTool] | None = None,
     ) -> None:
         super().__init__(system_prompt=system_prompt)
         self.config = config or MacroResolverConfig()
         self.client = client or genai.Client(api_key=settings.gemini_api_key)
         if tools is None:
-            self.tools: list[_GoogleSearchTool] = [{"type": "google_search"}]
+            self.tools: list[GoogleSearchTool] = [{"type": "google_search"}]
         else:
             self.tools = tools
 
