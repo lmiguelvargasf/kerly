@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     rate_limit_per_minute_anonymous: int = 10
     rate_limit_per_minute_authenticated: int = 100
 
-    celery_broker_url: str
-    celery_result_backend: str
+    celery_broker_url: str | None = None
+    celery_result_backend: str | None = None
     celery_timezone: str = "UTC"
     celery_result_expires_seconds: int = 60 * 60  # 1 hour
 
