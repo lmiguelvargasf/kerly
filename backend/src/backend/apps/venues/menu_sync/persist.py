@@ -16,6 +16,7 @@ from backend.apps.venues.models import (
     MenuSyncJobModel,
     MenuSyncStatus,
     MenuSyncSummary,
+    VenueModel,
 )
 
 from .utils import commit_and_refresh
@@ -214,6 +215,10 @@ async def sync_menu_items_for_job(
             "updated": items_updated,
             "skipped": items_skipped,
         }
+        if items_created > 0 or items_updated > 0:
+            venue = await session.get(VenueModel, venue_id)
+            if venue is not None:
+                venue.menu_items_ready_for_macro_sync = False
         job.mark_synced(summary)
 
         await commit_and_refresh(session, job)

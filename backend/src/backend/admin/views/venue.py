@@ -31,6 +31,7 @@ class VenueAdminView(BaseModelView):
         "name",
         "category",
         "full_address",
+        "menu_items_ready_for_macro_sync",
         "review_count",
         "rating",
         "price",
@@ -75,10 +76,12 @@ class VenueAdminView(BaseModelView):
         "yelp_id",
         "menu_url",
         "resolved_menu_url",
+        "menu_items_ready_for_macro_sync",
     )
     sortable_fields = (
         "id",
         "name",
+        "menu_items_ready_for_macro_sync",
         "rating",
         "review_count",
         "price",
