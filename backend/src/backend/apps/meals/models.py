@@ -5,17 +5,21 @@ from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
 from sqlalchemy import (
     CheckConstraint,
+    Float,
     ForeignKey,
     Index,
     Integer,
     String,
     Text,
     and_,
+    case,
+    cast,
+    func,
     or_,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, foreign, mapped_column, relationship
 
 from backend.apps.llmops.models import RunModel
 from backend.apps.venues.models import MenuItemModel
@@ -65,6 +69,15 @@ class MacroSyncJobModel(IdentityAuditBase):
     payload: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True),
         default=None,
+    )
+    confidence: Mapped[float | None] = column_property(
+        case(
+            (
+                func.jsonb_typeof(payload["confidence"]) == "number",
+                cast(payload["confidence"].astext, Float),
+            ),
+            else_=None,
+        )
     )
     error_message: Mapped[str | None] = mapped_column(Text, default=None)
     failed_stage: Mapped[MacroSyncFailedStage | None] = mapped_column(
@@ -139,6 +152,11 @@ class MacroSyncJobModel(IdentityAuditBase):
         )
 
     def start_sync_attempt(self) -> int:
+        if self.is_failed_for_resolve_stage:
+            self.status = MacroSyncJobStatus.PENDING
+        elif self.is_failed_for_sync_stage:
+            self.status = MacroSyncJobStatus.RESOLVED
+
         self.synced_attempts = (self.synced_attempts or 0) + 1
         self.error_message = None
         self.last_error = None

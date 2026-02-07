@@ -183,3 +183,79 @@ async def test_macro_sync_job_failed_stage_consistency(
         with pytest.raises(IntegrityError):
             await session.commit()
         await session.rollback()
+
+
+async def test_start_sync_attempt_transitions_failed_resolve_to_pending(
+    db_sessionmaker,
+    menu_item_id,
+) -> None:
+    async with db_sessionmaker() as session:
+        job = MacroSyncJobModel(
+            menu_item_id=menu_item_id,
+            status=MacroSyncJobStatus.FAILED,
+            failed_stage=MacroSyncFailedStage.RESOLVE,
+            synced_attempts=1,
+            error_message="resolve_error:timeout",
+            last_error="resolve_error:timeout",
+        )
+        session.add(job)
+        await session.commit()
+        job_id = job.id
+
+    async with db_sessionmaker() as session:
+        fetched = await session.get(MacroSyncJobModel, job_id)
+        assert fetched is not None
+
+        attempt = fetched.start_sync_attempt()
+        await session.commit()
+        await session.refresh(fetched)
+
+    assert attempt == 2
+    assert fetched.status == MacroSyncJobStatus.PENDING
+    assert fetched.failed_stage is None
+    assert fetched.error_message is None
+    assert fetched.last_error is None
+    assert fetched.synced_attempts == 2
+
+
+async def test_start_sync_attempt_transitions_failed_sync_to_resolved(
+    db_sessionmaker,
+    menu_item_id,
+) -> None:
+    payload = {
+        "calories": 420,
+        "protein_g": 24.0,
+        "carbs_g": 41.0,
+        "fat_g": 11.0,
+        "confidence": 0.72,
+    }
+
+    async with db_sessionmaker() as session:
+        job = MacroSyncJobModel(
+            menu_item_id=menu_item_id,
+            status=MacroSyncJobStatus.FAILED,
+            failed_stage=MacroSyncFailedStage.SYNC,
+            synced_attempts=1,
+            payload=payload,
+            error_message="low_confidence",
+            last_error="low_confidence",
+        )
+        session.add(job)
+        await session.commit()
+        job_id = job.id
+
+    async with db_sessionmaker() as session:
+        fetched = await session.get(MacroSyncJobModel, job_id)
+        assert fetched is not None
+
+        attempt = fetched.start_sync_attempt()
+        await session.commit()
+        await session.refresh(fetched)
+
+    assert attempt == 2
+    assert fetched.status == MacroSyncJobStatus.RESOLVED
+    assert fetched.failed_stage is None
+    assert fetched.error_message is None
+    assert fetched.last_error is None
+    assert fetched.synced_attempts == 2
+    assert fetched.payload == payload

@@ -60,8 +60,9 @@ In that case:
    Do not return null for any macro field.
    `calories` must be a whole-number integer (no decimal point).
 7. Include `thought_process` as a short summary of the estimation strategy,
-   assumptions, and confidence rationale.
+   assumptions, and confidence rationale (max 200 characters).
 8. Put useful source URLs in `sources` when available.
+   Include at most 3 sources.
 9. Use short machine-readable codes in `warnings`/`errors` when needed.
 10. Do not fail just because references are sparse; provide the best grounded
    estimate and reflect uncertainty in `confidence` and `warnings`.
