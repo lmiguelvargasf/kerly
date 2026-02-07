@@ -20,9 +20,50 @@
   letter-spacing: 0.01em;
 }
 
+.venue-menu-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
 .venue-menu-subtitle {
   color: #51627b;
   font-size: 0.92rem;
+}
+
+.venue-menu-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.venue-menu-filter-btn {
+  background: #fff;
+  border: 1px solid #c9d6e9;
+  border-radius: 999px;
+  color: #365173;
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 0.38rem 0.65rem;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.venue-menu-filter-btn:hover,
+.venue-menu-filter-btn:focus {
+  border-color: #8ca8cd;
+  color: #223b59;
+  text-decoration: none;
+}
+
+.venue-menu-filter-btn.is-active {
+  background: #0c6dff;
+  border-color: #0c6dff;
+  color: #fff;
 }
 
 .venue-menu-count {

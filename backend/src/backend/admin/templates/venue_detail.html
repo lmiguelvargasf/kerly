@@ -37,14 +37,39 @@
     </div>
 
     {% set placeholder_image = url_for(__name__ ~ ':statics', path='img/menu_item_placeholder.svg') %}
-    {% set menu_items = (obj.get("menu_items") or []) | sort(attribute="position") %}
+    {% set all_menu_items = (obj.get("menu_items") or []) | sort(attribute="position") %}
+    {% set computed_menu_items = all_menu_items | selectattr("macro_status", "equalto", "computed") | list %}
+    {% set macro_filter = request.query_params.get("macro_status", "all") %}
+    {% if macro_filter not in ("all", "computed") %}
+        {% set macro_filter = "all" %}
+    {% endif %}
+    {% set is_computed_filter = macro_filter == "computed" %}
+    {% set menu_items = computed_menu_items if is_computed_filter else all_menu_items %}
     <section class="venue-menu-section mt-4">
         <div class="venue-menu-section-header">
-            <div>
+            <div class="venue-menu-heading">
                 <h3 class="venue-menu-title mb-1">Menu Items</h3>
                 <p class="venue-menu-subtitle mb-0">
-                    Automatically ordered by extracted menu position.
+                    {% if is_computed_filter %}
+                        Showing only items with computed macros.
+                    {% else %}
+                        Automatically ordered by extracted menu position.
+                    {% endif %}
                 </p>
+                <div class="venue-menu-filter-group" role="group" aria-label="Menu item filters">
+                    <a
+                        class="venue-menu-filter-btn{% if not is_computed_filter %} is-active{% endif %}"
+                        href="{{ request.url.include_query_params(macro_status='all') }}"
+                    >
+                        All Items
+                    </a>
+                    <a
+                        class="venue-menu-filter-btn{% if is_computed_filter %} is-active{% endif %}"
+                        href="{{ request.url.include_query_params(macro_status='computed') }}"
+                    >
+                        Computed Macros
+                    </a>
+                </div>
             </div>
             <span class="badge text-bg-light venue-menu-count">
                 {{ menu_items | length }} {{ "item" if (menu_items | length) == 1 else "items" }}
@@ -53,10 +78,17 @@
 
         {% if (menu_items | length) == 0 %}
             <div class="venue-menu-empty">
-                <div class="venue-menu-empty-title">No menu items available yet.</div>
-                <div class="venue-menu-empty-subtitle">
-                    Run menu sync for this venue to populate the gallery.
-                </div>
+                {% if is_computed_filter and (all_menu_items | length) > 0 %}
+                    <div class="venue-menu-empty-title">No computed macro items yet.</div>
+                    <div class="venue-menu-empty-subtitle">
+                        Switch to All Items to see the full menu list.
+                    </div>
+                {% else %}
+                    <div class="venue-menu-empty-title">No menu items available yet.</div>
+                    <div class="venue-menu-empty-subtitle">
+                        Run menu sync for this venue to populate the gallery.
+                    </div>
+                {% endif %}
             </div>
         {% else %}
             <div class="venue-menu-grid">
@@ -229,6 +261,6 @@
     {{ super() }}
     <link
         rel="stylesheet"
-        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=2) }}"
+        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=3) }}"
     >
 {% endblock %}

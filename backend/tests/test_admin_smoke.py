@@ -201,6 +201,65 @@ async def test_admin_venue_detail_renders_empty_menu_state(
     assert body.count('data-testid="menu-item-card"') == 0
 
 
+async def test_admin_venue_detail_filters_to_computed_macros(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="venue-computed-filter-test",
+            name="Computed Filter Venue",
+            category=VenueCategory.RESTAURANT,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.flush()
+
+        session.add_all(
+            [
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=0,
+                    name="Pending Dish",
+                    macro_status=MenuItemMacroStatus.PENDING,
+                ),
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=1,
+                    name="Computed Dish",
+                    calories=420,
+                    protein_g=Decimal("26.00"),
+                    carbs_g=Decimal("38.00"),
+                    fat_g=Decimal("18.00"),
+                    macro_status=MenuItemMacroStatus.COMPUTED,
+                ),
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=2,
+                    name="Failed Dish",
+                    macro_status=MenuItemMacroStatus.FAILED,
+                ),
+            ]
+        )
+        await session.commit()
+        venue_id = venue.id
+
+    response = await admin_test_client.get(
+        f"/admin/venue/detail/{venue_id}?macro_status=computed"
+    )
+    assert response.status_code == 200
+    body = response.text
+
+    assert "Computed Macros" in body
+    assert body.count('data-testid="menu-item-card"') == 1
+    assert "Computed Dish" in body
+    assert "Pending Dish" not in body
+    assert "Failed Dish" not in body
+
+
 async def test_admin_macro_sync_job_list_includes_confidence_and_filters(
     admin_test_client: AsyncTestClient[Litestar],
     db_sessionmaker,
