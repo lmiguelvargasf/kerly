@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from backend.ai.abstract_agent import AbstractAgent
 from backend.ai.agent_config import AgentConfig
+from backend.ai.constants import GeminiModel
 from backend.ai.tool_types import GoogleSearchTool
 from backend.config.base import settings
 
@@ -35,8 +36,9 @@ class MacroResolverInput:
 class MacroResolverConfig(AgentConfig):
     """Configuration for macro estimation."""
 
+    model: str = GeminiModel.GEMINI_3_FLASH_PREVIEW
     temperature: float = 0.1
-    top_p: float = 0.9
+    top_p: float = 0.8
     thinking_level: ThinkingLevel = "low"
     max_output_tokens: int = 512
     max_attempts: int = 4
