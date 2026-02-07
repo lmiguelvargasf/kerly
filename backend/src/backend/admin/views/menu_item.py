@@ -10,6 +10,9 @@ from backend.admin.views.base import BaseModelView
 from backend.apps.venues.models import MenuItemMacroStatus, MenuItemModel
 
 MENU_ITEM_NOT_FOUND_ERROR = "Menu item not found."
+MENU_ITEM_MACRO_STATUS_TOGGLE_ERROR = (
+    "Only computed/validated items can toggle validation state."
+)
 
 
 class MenuItemAdminView(BaseModelView):
@@ -100,6 +103,41 @@ class MenuItemAdminView(BaseModelView):
 
         await session.commit()
         return "Macros cleared and macro status set to pending."
+
+    @row_action(
+        name="toggle_macro_validation",
+        text="Toggle Macro Validation",
+        confirmation=(
+            "This will toggle macro status between computed and validated "
+            "for this menu item."
+        ),
+        icon_class="fa-solid fa-check-double",
+        submit_btn_text="Yes, toggle",
+        submit_btn_class="btn-primary",
+        action_btn_class="btn-outline-primary",
+        exclude_from_list=True,
+    )
+    async def toggle_macro_validation_row_action(
+        self,
+        request: Request,
+        pk: object,
+    ) -> str:
+        session = request.state.session
+        menu_item = await session.get(MenuItemModel, int(str(pk)))
+        if menu_item is None:
+            raise ActionFailed(MENU_ITEM_NOT_FOUND_ERROR)
+
+        if menu_item.macro_status == MenuItemMacroStatus.COMPUTED:
+            menu_item.macro_status = MenuItemMacroStatus.VALIDATED
+            result_message = "Menu item marked as validated."
+        elif menu_item.macro_status == MenuItemMacroStatus.VALIDATED:
+            menu_item.macro_status = MenuItemMacroStatus.COMPUTED
+            result_message = "Menu item marked as computed."
+        else:
+            raise ActionFailed(MENU_ITEM_MACRO_STATUS_TOGGLE_ERROR)
+
+        await session.commit()
+        return result_message
 
 
 view = MenuItemAdminView(MenuItemModel, icon="fa fa-utensils")

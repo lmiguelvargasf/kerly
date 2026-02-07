@@ -171,7 +171,7 @@ async def test_admin_venue_detail_renders_menu_gallery(
     assert "Macro Status" not in body
     assert 'data-label="Position"' not in body
     assert "Venue Id" not in body
-    assert ">failed<" not in body.lower()
+    assert "Confidence:" in body
 
 
 async def test_admin_venue_detail_renders_empty_menu_state(
@@ -239,6 +239,16 @@ async def test_admin_venue_detail_filters_to_computed_macros(
                 MenuItemModel(
                     venue_id=venue.id,
                     position=2,
+                    name="Validated Dish",
+                    calories=400,
+                    protein_g=Decimal("22.00"),
+                    carbs_g=Decimal("35.00"),
+                    fat_g=Decimal("16.00"),
+                    macro_status=MenuItemMacroStatus.VALIDATED,
+                ),
+                MenuItemModel(
+                    venue_id=venue.id,
+                    position=3,
                     name="Failed Dish",
                     macro_status=MenuItemMacroStatus.FAILED,
                 ),
@@ -254,10 +264,86 @@ async def test_admin_venue_detail_filters_to_computed_macros(
     body = response.text
 
     assert "Computed Macros" in body
-    assert body.count('data-testid="menu-item-card"') == 1
+    assert body.count('data-testid="menu-item-card"') == 2
     assert "Computed Dish" in body
+    assert "Validated Dish" in body
     assert "Pending Dish" not in body
     assert "Failed Dish" not in body
+
+
+async def test_admin_venue_detail_shows_confidence_and_validation_toggle(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="venue-confidence-toggle-test",
+            name="Confidence Toggle Venue",
+            category=VenueCategory.RESTAURANT,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.flush()
+
+        computed_item = MenuItemModel(
+            venue_id=venue.id,
+            position=0,
+            name="Computed Item",
+            calories=540,
+            protein_g=Decimal("29.00"),
+            carbs_g=Decimal("48.00"),
+            fat_g=Decimal("21.00"),
+            macro_status=MenuItemMacroStatus.COMPUTED,
+        )
+        validated_item = MenuItemModel(
+            venue_id=venue.id,
+            position=1,
+            name="Validated Item",
+            calories=510,
+            protein_g=Decimal("25.00"),
+            carbs_g=Decimal("44.00"),
+            fat_g=Decimal("20.00"),
+            macro_status=MenuItemMacroStatus.VALIDATED,
+        )
+        pending_item = MenuItemModel(
+            venue_id=venue.id,
+            position=2,
+            name="Pending Item",
+            macro_status=MenuItemMacroStatus.PENDING,
+        )
+        session.add_all([computed_item, validated_item, pending_item])
+        await session.flush()
+
+        session.add_all(
+            [
+                MacroSyncJobModel(
+                    menu_item_id=computed_item.id,
+                    status=MacroSyncJobStatus.RESOLVED,
+                    payload={"confidence": 0.91},
+                ),
+                MacroSyncJobModel(
+                    menu_item_id=validated_item.id,
+                    status=MacroSyncJobStatus.RESOLVED,
+                    payload={"confidence": 0.78},
+                ),
+            ]
+        )
+        await session.commit()
+        venue_id = venue.id
+
+    response = await admin_test_client.get(f"/admin/venue/detail/{venue_id}")
+    assert response.status_code == 200
+    body = response.text
+
+    assert "Confidence:" in body
+    assert "91%" in body
+    assert "78%" in body
+    assert "Mark as Validated" in body
+    assert "Mark as Computed" in body
+    assert body.count('data-toggle-macro-validation="true"') == 2
 
 
 async def test_admin_macro_sync_job_list_includes_confidence_and_filters(
@@ -319,3 +405,59 @@ async def test_admin_macro_sync_job_list_includes_confidence_and_filters(
     assert data["total"] == 1
     assert len(data["items"]) == 1
     assert int(data["items"][0]["id"]) == high_job_id
+
+
+async def test_admin_menu_item_row_action_toggles_macro_validation(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        venue = VenueModel(
+            yelp_id="menu-item-toggle-validation-test",
+            name="Menu Item Toggle Validation",
+            category=VenueCategory.RESTAURANT,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add(venue)
+        await session.flush()
+
+        menu_item = MenuItemModel(
+            venue_id=venue.id,
+            position=0,
+            name="Toggle Item",
+            calories=380,
+            protein_g=Decimal("21.00"),
+            carbs_g=Decimal("31.00"),
+            fat_g=Decimal("14.00"),
+            macro_status=MenuItemMacroStatus.COMPUTED,
+        )
+        session.add(menu_item)
+        await session.commit()
+        menu_item_id = menu_item.id
+
+    response_1 = await admin_test_client.post(
+        "/admin/api/menu-item/row-action",
+        params={"pk": str(menu_item_id), "name": "toggle_macro_validation"},
+    )
+    assert response_1.status_code == 200
+    assert response_1.json()["msg"] == "Menu item marked as validated."
+
+    async with db_sessionmaker() as session:
+        refreshed = await session.get(MenuItemModel, menu_item_id)
+    assert refreshed is not None
+    assert refreshed.macro_status == MenuItemMacroStatus.VALIDATED
+
+    response_2 = await admin_test_client.post(
+        "/admin/api/menu-item/row-action",
+        params={"pk": str(menu_item_id), "name": "toggle_macro_validation"},
+    )
+    assert response_2.status_code == 200
+    assert response_2.json()["msg"] == "Menu item marked as computed."
+
+    async with db_sessionmaker() as session:
+        refreshed_again = await session.get(MenuItemModel, menu_item_id)
+    assert refreshed_again is not None
+    assert refreshed_again.macro_status == MenuItemMacroStatus.COMPUTED

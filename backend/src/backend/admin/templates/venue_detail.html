@@ -38,7 +38,13 @@
 
     {% set placeholder_image = url_for(__name__ ~ ':statics', path='img/menu_item_placeholder.svg') %}
     {% set all_menu_items = (obj.get("menu_items") or []) | sort(attribute="position") %}
-    {% set computed_menu_items = all_menu_items | selectattr("macro_status", "equalto", "computed") | list %}
+    {% set ns = namespace(computed_menu_items=[]) %}
+    {% for item in all_menu_items %}
+        {% if item.get("macro_status") in ("computed", "validated") %}
+            {% set ns.computed_menu_items = ns.computed_menu_items + [item] %}
+        {% endif %}
+    {% endfor %}
+    {% set computed_menu_items = ns.computed_menu_items %}
     {% set macro_filter = request.query_params.get("macro_status", "all") %}
     {% if macro_filter not in ("all", "computed") %}
         {% set macro_filter = "all" %}
@@ -51,7 +57,7 @@
                 <h3 class="venue-menu-title mb-1">Menu Items</h3>
                 <p class="venue-menu-subtitle mb-0">
                     {% if is_computed_filter %}
-                        Showing only items with computed macros.
+                        Showing items with computed or validated macros.
                     {% else %}
                         Automatically ordered by extracted menu position.
                     {% endif %}
@@ -117,6 +123,13 @@
                     {% set has_updated_at = updated_at is not none and (updated_at | string | trim) != "" %}
                     {% set categories = item.get("categories") or [] %}
                     {% set detail_url = item.get("_meta", {}).get("detailUrl") if item.get("_meta") else none %}
+                    {% set macro_status = item.get("macro_status") %}
+                    {% set macro_status_class = (macro_status | string | lower) if macro_status is not none else "unknown" %}
+                    {% set is_computed = macro_status == "computed" %}
+                    {% set is_validated = macro_status == "validated" %}
+                    {% set can_toggle_validation = is_computed or is_validated %}
+                    {% set macro_confidence = item.get("macro_confidence") %}
+                    {% set has_macro_confidence = macro_confidence is not none and (macro_confidence | string | trim) != "" %}
 
                     <article class="venue-menu-card" data-testid="menu-item-card">
                         <header class="venue-menu-card-header">
@@ -129,6 +142,19 @@
                                         ID: {{ menu_item_id }}
                                     </div>
                                 {% endif %}
+                                <div class="venue-menu-status-row">
+                                    <span class="venue-menu-status-pill is-{{ macro_status_class }}">
+                                        {{ (macro_status | string | replace("_", " ") | title) if macro_status else "Unknown" }}
+                                    </span>
+                                    <span class="venue-menu-confidence-pill">
+                                        Confidence:
+                                        {% if has_macro_confidence %}
+                                            {{ "%.0f"|format((macro_confidence | float) * 100) }}%
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </span>
+                                </div>
                             </div>
                             <div class="venue-menu-price">
                                 {% if has_price %}
@@ -241,6 +267,20 @@
                                     {% endif %}
                                 </span>
                             </div>
+                            {% if can_toggle_validation and has_menu_item_id %}
+                                <button
+                                    type="button"
+                                    class="venue-menu-validate-btn{% if is_validated %} is-validated{% endif %}"
+                                    data-toggle-macro-validation="true"
+                                    data-menu-item-id="{{ menu_item_id }}"
+                                >
+                                    {% if is_validated %}
+                                        Mark as Computed
+                                    {% else %}
+                                        Mark as Validated
+                                    {% endif %}
+                                </button>
+                            {% endif %}
                             {% if detail_url %}
                                 <a
                                     class="venue-menu-detail-link"
@@ -261,6 +301,63 @@
     {{ super() }}
     <link
         rel="stylesheet"
-        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=3) }}"
+        href="{{ url_for(__name__ ~ ':statics', path='css/venue_menu_items.css').include_query_params(v=4) }}"
     >
+{% endblock %}
+
+{% block script %}
+    {{ super() }}
+    <script>
+      (() => {
+        const actionEndpoint = "{{ url_for(__name__ ~ ':row-action', identity='menu-item') }}";
+        const buttons = document.querySelectorAll("[data-toggle-macro-validation='true']");
+        if (!buttons.length) {
+          return;
+        }
+
+        const setLoading = (button, isLoading) => {
+          button.disabled = isLoading;
+          button.classList.toggle("is-loading", isLoading);
+        };
+
+        const showError = (message) => {
+          if (typeof dangerAlert === "function") {
+            dangerAlert(message);
+            return;
+          }
+          window.alert(message);
+        };
+
+        buttons.forEach((button) => {
+          button.addEventListener("click", async () => {
+            const menuItemId = button.dataset.menuItemId;
+            if (!menuItemId) {
+              return;
+            }
+
+            const actionUrl = new URL(actionEndpoint, window.location.origin);
+            actionUrl.searchParams.set("pk", menuItemId);
+            actionUrl.searchParams.set("name", "toggle_macro_validation");
+
+            setLoading(button, true);
+            try {
+              const response = await fetch(actionUrl.toString(), {
+                method: "POST",
+                credentials: "same-origin"
+              });
+              const payload = await response.json().catch(() => ({}));
+              if (!response.ok) {
+                throw new Error(payload.msg || "Unable to toggle validation.");
+              }
+
+              localStorage.successAlert = payload.msg || "Validation state updated.";
+              window.location.reload();
+            } catch (error) {
+              showError(error.message || "Unable to toggle validation.");
+              setLoading(button, false);
+            }
+          });
+        });
+      })();
+    </script>
 {% endblock %}
