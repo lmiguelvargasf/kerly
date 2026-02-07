@@ -6,6 +6,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import BigIntIdentity, DateTimeUTC
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     Float,
     ForeignKey,
     Index,
@@ -39,8 +40,14 @@ class MacroEnrichmentJobStatus(StrEnum):
 
 class MacroSyncJobStatus(StrEnum):
     PENDING = auto()
+    RESOLVED = auto()
     SYNCED = auto()
     FAILED = auto()
+
+
+class MacroSyncFailedStage(StrEnum):
+    RESOLVE = auto()
+    SYNC = auto()
 
 
 class MacroEnrichmentJobModel(IdentityAuditBase):
@@ -96,6 +103,11 @@ class MacroSyncJobModel(IdentityAuditBase):
     __table_args__ = (
         Index("ix_macro_sync_job_menu_item_id", "menu_item_id"),
         Index("ix_macro_sync_job_status", "status"),
+        CheckConstraint(
+            "(status = 'failed' AND failed_stage IS NOT NULL) OR "
+            "(status <> 'failed' AND failed_stage IS NULL)",
+            name="ck_macro_sync_failed_stage_consistent",
+        ),
     )
 
     menu_item_id: Mapped[int] = mapped_column(
@@ -119,6 +131,10 @@ class MacroSyncJobModel(IdentityAuditBase):
         default=None,
     )
     error_message: Mapped[str | None] = mapped_column(Text, default=None)
+    failed_stage: Mapped[MacroSyncFailedStage | None] = mapped_column(
+        sa_enum_from_values(MacroSyncFailedStage, "macro_sync_failed_stage"),
+        default=None,
+    )
     synced_at: Mapped[datetime.datetime | None] = mapped_column(
         DateTimeUTC(timezone=True),
         default=None,

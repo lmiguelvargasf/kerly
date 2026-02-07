@@ -83,6 +83,7 @@ def schema_upgrades() -> None:
         DO $$ BEGIN
             CREATE TYPE macro_sync_job_status AS ENUM (
                 'pending',
+                'resolved',
                 'synced',
                 'failed'
             );
@@ -93,9 +94,28 @@ def schema_upgrades() -> None:
     )
     macro_sync_job_status = postgresql.ENUM(
         "pending",
+        "resolved",
         "synced",
         "failed",
         name="macro_sync_job_status",
+        create_type=False,
+    )
+    op.execute(
+        """
+        DO $$ BEGIN
+            CREATE TYPE macro_sync_failed_stage AS ENUM (
+                'resolve',
+                'sync'
+            );
+        EXCEPTION
+            WHEN duplicate_object THEN null;
+        END $$;
+        """
+    )
+    macro_sync_failed_stage = postgresql.ENUM(
+        "resolve",
+        "sync",
+        name="macro_sync_failed_stage",
         create_type=False,
     )
     op.create_table(
@@ -129,10 +149,16 @@ def schema_upgrades() -> None:
             nullable=True,
         ),
         sa.Column("error_message", sa.Text(), nullable=True),
+        sa.Column("failed_stage", macro_sync_failed_stage, nullable=True),
         sa.Column("synced_at", sa.DateTimeUTC(timezone=True), nullable=True),
         sa.Column("last_error", sa.String(length=512), nullable=True),
         sa.Column("created_at", sa.DateTimeUTC(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTimeUTC(timezone=True), nullable=False),
+        sa.CheckConstraint(
+            "(status = 'failed' AND failed_stage IS NOT NULL) OR "
+            "(status <> 'failed' AND failed_stage IS NULL)",
+            name=op.f("ck_macro_sync_job_ck_macro_sync_failed_stage_consistent"),
+        ),
         sa.ForeignKeyConstraint(
             ["menu_item_id"],
             ["menu_item.id"],
@@ -158,6 +184,7 @@ def schema_downgrades() -> None:
         batch_op.drop_index("ix_macro_sync_job_menu_item_id")
 
     op.drop_table("macro_sync_job")
+    op.execute("DROP TYPE IF EXISTS macro_sync_failed_stage")
     op.execute("DROP TYPE IF EXISTS macro_sync_job_status")
     # ### end Alembic commands ###
 
