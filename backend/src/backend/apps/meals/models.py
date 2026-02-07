@@ -4,11 +4,23 @@ from typing import TYPE_CHECKING
 
 from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import BigIntIdentity, DateTimeUTC
-from sqlalchemy import JSON, Float, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import (
+    JSON,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    and_,
+    or_,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 from sqlalchemy_utils import generic_relationship
 
+from backend.apps.llmops.models import RunModel
 from backend.db.helpers import sa_enum_from_values
 
 if TYPE_CHECKING:
@@ -114,3 +126,17 @@ class MacroSyncJobModel(IdentityAuditBase):
     last_error: Mapped[str | None] = mapped_column(String(512), default=None)
 
     menu_item: Mapped[MenuItemModel] = relationship(lazy="raise")
+
+    runs: Mapped[list[RunModel]] = relationship(
+        RunModel,
+        primaryjoin=lambda: and_(
+            foreign(RunModel.job_id) == MacroSyncJobModel.id,
+            or_(
+                RunModel.job_type == "MacroSyncJobModel",
+                RunModel.job_type == "macro_sync_job",
+            ),
+        ),
+        viewonly=True,
+        order_by="RunModel.created_at.desc()",
+        lazy="raise",
+    )
