@@ -348,6 +348,41 @@ def _default_output_dir() -> Path:
     )
 
 
+def _write_outputs(
+    *,
+    output_dir: Path,
+    configs: list[ExperimentConfig],
+    venue_ids: list[int],
+    results_by_config: dict[str, list[dict[str, object]]],
+) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    config_index = {config.name: config.to_dict() for config in configs}
+
+    for config in configs:
+        filename = f"{_slugify(config.name)}.json"
+        payload = {
+            "config": config.to_dict(),
+            "results": results_by_config[config.name],
+        }
+        (output_dir / filename).write_text(
+            json.dumps(payload, indent=2), encoding="utf-8"
+        )
+
+    summary = {
+        "generated_at": datetime.now(UTC).isoformat(),
+        "venue_ids": venue_ids,
+        "model": configs[0].model if configs else None,
+        "configs": list(config_index.values()),
+        "results": {
+            name: _summarize_results(items) for name, items in results_by_config.items()
+        },
+        "files": {name: f"{_slugify(name)}.json" for name in results_by_config},
+    }
+    (output_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8"
+    )
+
+
 async def _dispatch_all(
     *,
     venue_ids: list[int],
@@ -470,31 +505,12 @@ async def _dispatch_all(
             continue
         results_by_config[config_name_raw].append(result)
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    config_index = {config.name: config.to_dict() for config in configs}
-
-    for config in configs:
-        filename = f"{_slugify(config.name)}.json"
-        payload = {
-            "config": config.to_dict(),
-            "results": results_by_config[config.name],
-        }
-        (output_dir / filename).write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
-        )
-
-    summary = {
-        "generated_at": datetime.now(UTC).isoformat(),
-        "venue_ids": venue_ids,
-        "model": configs[0].model if configs else None,
-        "configs": list(config_index.values()),
-        "results": {
-            name: _summarize_results(items) for name, items in results_by_config.items()
-        },
-        "files": {name: f"{_slugify(name)}.json" for name in results_by_config},
-    }
-    (output_dir / "summary.json").write_text(
-        json.dumps(summary, indent=2), encoding="utf-8"
+    await asyncio.to_thread(
+        _write_outputs,
+        output_dir=output_dir,
+        configs=configs,
+        venue_ids=venue_ids,
+        results_by_config=results_by_config,
     )
 
     logger.info("Experiment results written to {}", output_dir)
