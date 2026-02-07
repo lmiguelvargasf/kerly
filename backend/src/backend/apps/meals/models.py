@@ -92,3 +92,88 @@ class MacroSyncJobModel(IdentityAuditBase):
         order_by="RunModel.created_at.desc()",
         lazy="raise",
     )
+
+    @property
+    def is_resolved_or_synced(self) -> bool:
+        return self.status in {MacroSyncJobStatus.RESOLVED, MacroSyncJobStatus.SYNCED}
+
+    @property
+    def is_failed_for_resolve_stage(self) -> bool:
+        return (
+            self.status == MacroSyncJobStatus.FAILED
+            and self.failed_stage == MacroSyncFailedStage.RESOLVE
+        )
+
+    @property
+    def is_failed_for_sync_stage(self) -> bool:
+        return (
+            self.status == MacroSyncJobStatus.FAILED
+            and self.failed_stage == MacroSyncFailedStage.SYNC
+        )
+
+    @property
+    def is_failed_for_non_resolve_stage(self) -> bool:
+        return self.status == MacroSyncJobStatus.FAILED and self.failed_stage not in {
+            None,
+            MacroSyncFailedStage.RESOLVE,
+        }
+
+    @property
+    def is_failed_for_non_sync_stage(self) -> bool:
+        return self.status == MacroSyncJobStatus.FAILED and self.failed_stage not in {
+            None,
+            MacroSyncFailedStage.SYNC,
+        }
+
+    @property
+    def is_ready_for_resolve(self) -> bool:
+        return (
+            self.status == MacroSyncJobStatus.PENDING
+            or self.is_failed_for_resolve_stage
+        )
+
+    @property
+    def is_ready_for_sync(self) -> bool:
+        return self.status == MacroSyncJobStatus.RESOLVED or (
+            self.is_failed_for_sync_stage
+        )
+
+    def start_sync_attempt(self) -> int:
+        self.synced_attempts = (self.synced_attempts or 0) + 1
+        self.error_message = None
+        self.last_error = None
+        self.failed_stage = None
+        return self.synced_attempts
+
+    def mark_failed(
+        self,
+        stage: MacroSyncFailedStage,
+        message: str,
+        *,
+        last_error: str | None = None,
+    ) -> None:
+        self.status = MacroSyncJobStatus.FAILED
+        self.failed_stage = stage
+        self.error_message = message
+        self.last_error = last_error or message
+
+    def mark_resolved(
+        self,
+        payload: dict[str, object],
+    ) -> None:
+        self.status = MacroSyncJobStatus.RESOLVED
+        self.payload = payload
+        self.failed_stage = None
+        self.error_message = None
+        self.last_error = None
+
+    def mark_synced(
+        self,
+        *,
+        synced_at: datetime.datetime | None = None,
+    ) -> None:
+        self.status = MacroSyncJobStatus.SYNCED
+        self.failed_stage = None
+        self.error_message = None
+        self.last_error = None
+        self.synced_at = synced_at or datetime.datetime.now(datetime.UTC)

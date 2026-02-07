@@ -8,6 +8,7 @@ from advanced_alchemy.base import IdentityAuditBase
 from advanced_alchemy.types import DateTimeUTC
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     Float,
     ForeignKey,
@@ -50,6 +51,12 @@ class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     yelp_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
     resolved_menu_url: Mapped[str | None] = mapped_column(String(2048), default=None)
+    menu_items_ready_for_macro_sync: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+    )
     review_count: Mapped[int | None] = mapped_column(Integer, default=None)
     rating: Mapped[float | None] = mapped_column(Float, default=None)
     price: Mapped[str | None] = mapped_column(String(16), default=None)
@@ -116,6 +123,7 @@ class MenuItemMacroStatus(StrEnum):
     PENDING = auto()
     COMPUTED = auto()
     FAILED = auto()
+    VALIDATED = auto()
 
 
 class MenuItemModel(IdentityAuditBase):

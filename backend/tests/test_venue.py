@@ -31,6 +31,7 @@ async def test_venue_model_create_and_get(db_sessionmaker) -> None:
     assert fetched.id == venue_id
     assert fetched.yelp_id == "yelp-venue-123"
     assert fetched.category == VenueCategory.CAFE
+    assert fetched.menu_items_ready_for_macro_sync is False
 
 
 def test_venue_full_address_with_address2() -> None:
