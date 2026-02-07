@@ -1,7 +1,8 @@
 from collections.abc import Sequence
 from typing import Any, ClassVar
 
-from sqlalchemy import update
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette_admin import BaseField, row_action
 from starlette_admin._types import RequestAction
@@ -12,6 +13,7 @@ from starlette_admin.fields import HasMany, StringField
 from backend.admin.fields import AdminLinkField
 from backend.admin.views.base import BaseModelView
 from backend.admin.views.helpers import pretty_json_fields_set, wrap_pretty_json_field
+from backend.apps.meals.models import MacroSyncJobModel
 from backend.apps.venues.models import MenuItemMacroStatus, MenuItemModel, VenueModel
 
 VENUE_NOT_FOUND_ERROR = "Venue not found."
@@ -150,6 +152,104 @@ class VenueAdminView(BaseModelView):
         return [
             fields_by_name[name] for name in self.list_fields if name in fields_by_name
         ]
+
+    @staticmethod
+    def _menu_item_id_from_value(value: object) -> int | None:
+        if isinstance(value, int):
+            return value
+        if isinstance(value, str) and value.isdigit():
+            return int(value)
+        return None
+
+    async def _latest_macro_confidence_by_menu_item(
+        self,
+        *,
+        session: AsyncSession,
+        menu_item_ids: list[int],
+    ) -> dict[int, float]:
+        if not menu_item_ids:
+            return {}
+
+        latest_confidence_subquery = (
+            select(
+                MacroSyncJobModel.menu_item_id.label("menu_item_id"),
+                MacroSyncJobModel.confidence.label("confidence"),
+                func.row_number()
+                .over(
+                    partition_by=MacroSyncJobModel.menu_item_id,
+                    order_by=(
+                        MacroSyncJobModel.created_at.desc(),
+                        MacroSyncJobModel.id.desc(),
+                    ),
+                )
+                .label("row_number"),
+            )
+            .where(MacroSyncJobModel.menu_item_id.in_(menu_item_ids))
+            .subquery()
+        )
+
+        result = await session.execute(
+            select(
+                latest_confidence_subquery.c.menu_item_id,
+                latest_confidence_subquery.c.confidence,
+            ).where(latest_confidence_subquery.c.row_number == 1)
+        )
+        return {
+            int(menu_item_id): float(confidence)
+            for menu_item_id, confidence in result.all()
+            if confidence is not None
+        }
+
+    async def serialize(
+        self,
+        obj: object,
+        request: Request,
+        action: RequestAction,
+        include_relationships: bool = True,
+        include_select2: bool = False,
+    ) -> dict[str, Any]:
+        obj_serialized = await super().serialize(
+            obj,
+            request,
+            action,
+            include_relationships=include_relationships,
+            include_select2=include_select2,
+        )
+        if action != RequestAction.DETAIL:
+            return obj_serialized
+
+        raw_menu_items = obj_serialized.get("menu_items")
+        if not isinstance(raw_menu_items, list):
+            return obj_serialized
+
+        menu_items = [item for item in raw_menu_items if isinstance(item, dict)]
+        if not menu_items:
+            return obj_serialized
+
+        menu_item_ids = [
+            menu_item_id
+            for menu_item_id in (
+                self._menu_item_id_from_value(item.get("id")) for item in menu_items
+            )
+            if menu_item_id is not None
+        ]
+        if not menu_item_ids:
+            return obj_serialized
+
+        confidence_by_menu_item = await self._latest_macro_confidence_by_menu_item(
+            session=request.state.session,
+            menu_item_ids=menu_item_ids,
+        )
+        for item in menu_items:
+            menu_item_id = self._menu_item_id_from_value(item.get("id"))
+            if menu_item_id is None:
+                continue
+            confidence = confidence_by_menu_item.get(menu_item_id)
+            if confidence is not None:
+                item["macro_confidence"] = round(confidence, 2)
+
+        obj_serialized["menu_items"] = menu_items
+        return obj_serialized
 
     @row_action(
         name="clear_all_menu_item_macros",

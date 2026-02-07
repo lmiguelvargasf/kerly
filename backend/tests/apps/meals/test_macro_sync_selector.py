@@ -1,4 +1,5 @@
 from backend.apps.meals.macro_sync.selector import (
+    list_eligible_menu_item_counts_by_venue,
     list_eligible_menu_item_ids,
     list_eligible_venue_ids,
 )
@@ -54,6 +55,13 @@ async def test_selector_filters_by_ready_flag(db_sessionmaker) -> None:
             session=session,
             ignore_ready_flag=True,
         )
+        eligible_counts_default = await list_eligible_menu_item_counts_by_venue(
+            session=session
+        )
+        eligible_counts_ignored = await list_eligible_menu_item_counts_by_venue(
+            session=session,
+            ignore_ready_flag=True,
+        )
 
     assert eligible_default == [ready_item.id]
     assert sorted(eligible_ignored) == sorted([ready_item.id, not_ready_item.id])
@@ -61,6 +69,11 @@ async def test_selector_filters_by_ready_flag(db_sessionmaker) -> None:
     assert sorted(eligible_venues_ignored) == sorted(
         [ready_venue.id, not_ready_venue.id]
     )
+    assert eligible_counts_default == {ready_venue.id: 1}
+    assert eligible_counts_ignored == {
+        ready_venue.id: 1,
+        not_ready_venue.id: 1,
+    }
 
 
 async def test_selector_only_includes_pending_or_failed_items(db_sessionmaker) -> None:

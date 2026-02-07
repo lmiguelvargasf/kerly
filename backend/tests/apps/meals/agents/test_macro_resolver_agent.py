@@ -140,3 +140,28 @@ async def test_macro_resolver_agent_returns_empty_payload_on_exhaustion() -> Non
     assert result.fat_g == 0.0
     assert result.warnings == ["no_macro_data_extracted"]
     assert result.errors == ["resolve_error:max_attempts_exhausted"]
+
+
+async def test_macro_resolver_agent_recovers_from_truncated_json() -> None:
+    truncated_json = (
+        "{"
+        '"calories":1000,'
+        '"protein_g":42.5,'
+        '"carbs_g":96.0,'
+        '"fat_g":38.0,'
+        '"confidence":0.67,'
+        '"thought_process":"Used similar menu items and adjusted for portion size'
+    )
+    client = _FakeClient(
+        [_FakeResponse(outputs=[_FakeOutput(type="text", text=truncated_json)])]
+    )
+    agent = MacroResolverAgent(client=cast(genai.Client, client))
+
+    result = await agent.resolve(_input())
+
+    assert result.calories == 1000
+    assert result.protein_g == 42.5
+    assert result.carbs_g == 96.0
+    assert result.fat_g == 38.0
+    assert result.confidence == 0.67
+    assert result.warnings == ["partial_json_recovered"]
