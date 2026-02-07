@@ -2,7 +2,7 @@ import inspect
 import json
 import time
 from abc import ABC, abstractmethod
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -101,6 +101,17 @@ class AbstractAgent[Input, Output, ConfigT: AgentConfig](ABC):
         self._last_interaction = interaction
         self._last_interaction_timing = timing
         return timing
+
+    def _extract_text_output(self, outputs: Sequence[object] | None) -> str | None:
+        if outputs is None:
+            return None
+        for output in outputs:
+            if getattr(output, "type", None) != "text":
+                continue
+            text = getattr(output, "text", None)
+            if isinstance(text, str):
+                return text
+        return None
 
     @property
     def system_prompt(self) -> str:

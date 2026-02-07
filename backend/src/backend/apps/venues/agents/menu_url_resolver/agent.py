@@ -1,6 +1,5 @@
 import json
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import httpx
@@ -213,20 +212,6 @@ Address: {venue.full_address}
                 )
 
         return final_menu_url, last_thought_process
-
-    def _extract_text_output(
-        self,
-        outputs: Sequence[object] | None,
-    ) -> str | None:
-        if outputs is None:
-            return None
-        for output in outputs:
-            if getattr(output, "type", None) != "text":
-                continue
-            text = getattr(output, "text", None)
-            if isinstance(text, str):
-                return text
-        return None
 
     def _parse_resolution(self, raw_text: str) -> MenuUrlResolution | None:
         try:

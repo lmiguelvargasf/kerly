@@ -1,6 +1,5 @@
 import json
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 from google import genai
@@ -127,21 +126,6 @@ class MenuExtractorAgent(AbstractAgent[MenuExtractionInput, Menu, MenuExtractorC
             "No valid menu extracted after {} attempts.", self.config.max_attempts
         )
         return self._empty_menu()
-
-    def _extract_text_output(
-        self,
-        outputs: Sequence[object] | None,
-    ) -> str | None:
-        """Pick the first text output from the LLM response payload."""
-        if outputs is None:
-            return None
-        for output in outputs:
-            if getattr(output, "type", None) != "text":
-                continue
-            text = getattr(output, "text", None)
-            if isinstance(text, str):
-                return text
-        return None
 
     def _parse_menu(self, raw_text: str) -> Menu | None:
         """Parse and validate the menu JSON, falling back to manual parsing."""

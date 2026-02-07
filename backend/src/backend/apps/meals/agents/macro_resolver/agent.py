@@ -1,7 +1,6 @@
 import json
 import re
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 from google import genai
@@ -187,20 +186,6 @@ class MacroResolverAgent(
             self.config.max_attempts,
         )
         return self._empty_macros()
-
-    def _extract_text_output(
-        self,
-        outputs: Sequence[object] | None,
-    ) -> str | None:
-        if outputs is None:
-            return None
-        for output in outputs:
-            if getattr(output, "type", None) != "text":
-                continue
-            text = getattr(output, "text", None)
-            if isinstance(text, str):
-                return text
-        return None
 
     def _parse_macros(self, raw_text: str) -> MenuItemMacros | None:
         try:
