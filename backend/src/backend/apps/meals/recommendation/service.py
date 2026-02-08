@@ -1,4 +1,6 @@
 import contextlib
+import math
+import random
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -21,6 +23,11 @@ from backend.apps.meals.errors import (
 from .constants import (
     DEFAULT_MEAL_TYPE,
     DEFAULT_RADIUS_M,
+    DIVERSITY_MIN_POOL_SIZE,
+    DIVERSITY_POOL_SIZE,
+    DIVERSITY_SAMPLING_TEMPERATURE,
+    DIVERSITY_SCORE_BAND,
+    DIVERSITY_SCORE_JITTER,
     MAX_ALTERNATIVES,
     MIN_REQUIRED_CANDIDATES,
     MealType,
@@ -43,6 +50,13 @@ class CandidateExpansionResult:
     global_coverage_reached: bool
 
 
+@dataclass(slots=True)
+class AgentCandidateSelection:
+    ordered_candidates: list[Candidate]
+    adjusted_scores: dict[int, float]
+    diversified_ids: set[int]
+
+
 class _AgentConfigProtocol(Protocol):
     model: str
 
@@ -54,6 +68,10 @@ class RecommendationAgentProtocol(Protocol):
         self,
         input_data: MealRecommendationInput,
     ) -> MealRecommendationOutput: ...
+
+
+class _RandomLike(Protocol):
+    def uniform(self, a: float, b: float) -> float: ...
 
 
 def _build_default_agent() -> RecommendationAgentProtocol:
@@ -84,7 +102,11 @@ def _to_meal_type(meal_type: str | None) -> MealType:
     return DEFAULT_MEAL_TYPE
 
 
-def _to_agent_candidate(candidate: Candidate) -> MealRecommendationCandidate:
+def _to_agent_candidate(
+    candidate: Candidate,
+    *,
+    score_override: float | None = None,
+) -> MealRecommendationCandidate:
     menu_item = candidate.menu_item
     venue = candidate.venue
     venue_parts = [
@@ -116,7 +138,7 @@ def _to_agent_candidate(candidate: Candidate) -> MealRecommendationCandidate:
         carbs_g=float(menu_item.carbs_g),
         fat_g=float(menu_item.fat_g),
         distance_m=candidate.distance_m,
-        score=candidate.score,
+        score=score_override if score_override is not None else candidate.score,
         venue_name=venue.name,
         venue_address=venue_address,
     )
@@ -205,6 +227,107 @@ async def _expand_candidates(
     )
 
 
+def _weighted_sample_without_replacement(
+    *,
+    items: list[Candidate],
+    weights: list[float],
+    rng: _RandomLike,
+) -> list[Candidate]:
+    sampled: list[Candidate] = []
+    remaining_items = list(items)
+    remaining_weights = [max(weight, 0.0) for weight in weights]
+
+    while remaining_items:
+        total_weight = sum(remaining_weights)
+        if total_weight <= 0:
+            sampled.extend(remaining_items)
+            break
+
+        threshold = rng.uniform(0.0, total_weight)
+        cumulative = 0.0
+        selected_index = len(remaining_items) - 1
+        for index, weight in enumerate(remaining_weights):
+            cumulative += weight
+            if threshold <= cumulative:
+                selected_index = index
+                break
+
+        sampled.append(remaining_items.pop(selected_index))
+        remaining_weights.pop(selected_index)
+
+    return sampled
+
+
+def _build_agent_candidate_selection(
+    *,
+    ranked_candidates: list[Candidate],
+    limit_candidates: int,
+    rng: _RandomLike,
+) -> AgentCandidateSelection:
+    limited_candidates = ranked_candidates[:limit_candidates]
+    if not limited_candidates:
+        return AgentCandidateSelection(
+            ordered_candidates=[],
+            adjusted_scores={},
+            diversified_ids=set(),
+        )
+
+    top_score = limited_candidates[0].score
+    exploration_pool: list[Candidate] = []
+    for candidate in limited_candidates[:DIVERSITY_POOL_SIZE]:
+        score_gap = top_score - candidate.score
+        if (
+            len(exploration_pool) < DIVERSITY_MIN_POOL_SIZE
+            or score_gap <= DIVERSITY_SCORE_BAND
+        ):
+            exploration_pool.append(candidate)
+            continue
+        break
+
+    if len(exploration_pool) < 2:
+        return AgentCandidateSelection(
+            ordered_candidates=limited_candidates,
+            adjusted_scores={
+                candidate.menu_item.id: round(candidate.score, 4)
+                for candidate in limited_candidates
+            },
+            diversified_ids=set(),
+        )
+
+    temp = max(DIVERSITY_SAMPLING_TEMPERATURE, 0.01)
+    pool_weights = [
+        math.exp((candidate.score - top_score) / temp) for candidate in exploration_pool
+    ]
+    diversified_pool = _weighted_sample_without_replacement(
+        items=exploration_pool,
+        weights=pool_weights,
+        rng=rng,
+    )
+
+    pool_ids = {candidate.menu_item.id for candidate in exploration_pool}
+    ordered_candidates = diversified_pool + [
+        candidate
+        for candidate in limited_candidates
+        if candidate.menu_item.id not in pool_ids
+    ]
+
+    adjusted_scores: dict[int, float] = {}
+    for candidate in ordered_candidates:
+        adjusted_score = candidate.score
+        if candidate.menu_item.id in pool_ids:
+            adjusted_score += rng.uniform(
+                -DIVERSITY_SCORE_JITTER,
+                DIVERSITY_SCORE_JITTER,
+            )
+        adjusted_scores[candidate.menu_item.id] = round(adjusted_score, 4)
+
+    return AgentCandidateSelection(
+        ordered_candidates=ordered_candidates,
+        adjusted_scores=adjusted_scores,
+        diversified_ids=pool_ids,
+    )
+
+
 def _build_output_json(
     *,
     recommended_id: int,
@@ -268,13 +391,26 @@ async def recommend_meal(
         if expansion.global_coverage_reached:
             warnings.append("global_coverage_reached")
 
+        candidate_selection = _build_agent_candidate_selection(
+            ranked_candidates=ranked_candidates,
+            limit_candidates=request.limit_candidates,
+            rng=random.SystemRandom(),
+        )
+        if candidate_selection.diversified_ids:
+            warnings.append("candidate_diversified")
+
         agent_input = MealRecommendationInput(
             latitude=request.latitude,
             longitude=request.longitude,
             meal_type=meal_type,
             candidates=[
-                _to_agent_candidate(candidate)
-                for candidate in ranked_candidates[: request.limit_candidates]
+                _to_agent_candidate(
+                    candidate,
+                    score_override=candidate_selection.adjusted_scores[
+                        candidate.menu_item.id
+                    ],
+                )
+                for candidate in candidate_selection.ordered_candidates
             ],
         )
 

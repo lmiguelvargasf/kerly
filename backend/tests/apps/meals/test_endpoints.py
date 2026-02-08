@@ -4,7 +4,11 @@ from decimal import Decimal
 import pytest
 from advanced_alchemy.extensions.litestar import SQLAlchemyAsyncConfig
 from litestar import Litestar
-from litestar.status_codes import HTTP_200_OK, HTTP_404_NOT_FOUND
+from litestar.status_codes import (
+    HTTP_200_OK,
+    HTTP_404_NOT_FOUND,
+    HTTP_429_TOO_MANY_REQUESTS,
+)
 from litestar.testing import AsyncTestClient
 from sqlalchemy import select
 
@@ -250,3 +254,18 @@ async def test_meal_recommendation_returns_404_when_agent_fails(
 
     assert response.status_code == HTTP_404_NOT_FOUND
     assert response.json()["detail"] == "recommendation_generation_failed"
+
+
+async def test_meal_recommendation_public_rate_limit_above_default_anonymous(
+    meals_client: AsyncTestClient[Litestar],
+) -> None:
+    payload = {
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "meal_type": "lunch",
+        "limit_candidates": 200,
+    }
+
+    for _ in range(12):
+        response = await meals_client.post("/api/meals/recommendation", json=payload)
+        assert response.status_code != HTTP_429_TOO_MANY_REQUESTS

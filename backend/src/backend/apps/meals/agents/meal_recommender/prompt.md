@@ -23,6 +23,12 @@ Pick the best next meal from the provided candidates only.
 - `explanation`: short user-facing explanation (1-2 sentences)
 - `warnings`: optional machine-readable warning codes
 
+Balance quality and variety:
+
+- Favor nutritionally sensible, nearby options.
+- Do not always pick the exact same top-scored item when several candidates are similarly strong.
+- When multiple options are close in quality, diversify choices across runs.
+
 ## Critical Rules
 
 1. Output must be valid JSON only (no markdown, no code fences).
@@ -31,6 +37,7 @@ Pick the best next meal from the provided candidates only.
 4. Do not return duplicate IDs.
 5. Keep explanation concise and specific.
 6. Prefer nutritionally sensible options while accounting for distance and score.
+7. If the top 3-5 options are close, it is valid to choose a different strong option.
 
 ## Output Example
 

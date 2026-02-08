@@ -8,7 +8,13 @@ from litestar.security.jwt import Token
 
 from backend.config.base import settings
 
-_EXCLUDED_PATHS = {"/health", "/schema", "/admin"}
+_PUBLIC_MEAL_RECOMMENDATION_PATH = "/api/meals/recommendation"
+_EXCLUDED_PATHS = {
+    "/health",
+    "/schema",
+    "/admin",
+    _PUBLIC_MEAL_RECOMMENDATION_PATH,
+}
 
 
 def _get_cached_subject(request: Request) -> str | None:
@@ -60,6 +66,10 @@ def _is_anonymous(request: Request) -> bool:
     return _get_cached_subject(request) is None
 
 
+def _is_public_meal_recommendation(request: Request) -> bool:
+    return request.url.path.startswith(_PUBLIC_MEAL_RECOMMENDATION_PATH)
+
+
 def _identifier_for_authenticated(request: Request) -> str:
     subject = _get_cached_subject(request)
     if subject:
@@ -68,6 +78,14 @@ def _identifier_for_authenticated(request: Request) -> str:
 
 
 def get_rate_limit_middlewares() -> list[DefineMiddleware]:
+    public_meal_recommendation_config = RateLimitConfig(
+        rate_limit=(
+            "minute",
+            settings.rate_limit_per_minute_public_meal_recommendation,
+        ),
+        check_throttle_handler=_is_public_meal_recommendation,
+        identifier_for_request=_identifier_for_authenticated,
+    )
     anonymous_config = RateLimitConfig(
         rate_limit=("minute", settings.rate_limit_per_minute_anonymous),
         check_throttle_handler=_is_anonymous,
@@ -78,4 +96,8 @@ def get_rate_limit_middlewares() -> list[DefineMiddleware]:
         check_throttle_handler=_is_authenticated,
         identifier_for_request=_identifier_for_authenticated,
     )
-    return [anonymous_config.middleware, authenticated_config.middleware]
+    return [
+        public_meal_recommendation_config.middleware,
+        anonymous_config.middleware,
+        authenticated_config.middleware,
+    ]
