@@ -403,6 +403,7 @@ async def recommend_meal(
             latitude=request.latitude,
             longitude=request.longitude,
             meal_type=meal_type,
+            user_context=request.user_context,
             candidates=[
                 _to_agent_candidate(
                     candidate,
@@ -491,6 +492,7 @@ async def recommend_meal(
                 "longitude": request.longitude,
                 "meal_type": request.meal_type,
                 "limit_candidates": request.limit_candidates,
+                "user_context": request.user_context,
             },
             "candidate_count": candidate_count,
             "radius_used_m": radius_used_m,

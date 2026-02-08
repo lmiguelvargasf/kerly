@@ -51,6 +51,7 @@ def _input() -> MealRecommendationInput:
         latitude=37.7749,
         longitude=-122.4194,
         meal_type="lunch",
+        user_context="I'm craving something lean and spicy.",
         candidates=[
             MealRecommendationCandidate(
                 menu_item_id=101,
@@ -76,6 +77,14 @@ def _input() -> MealRecommendationInput:
             ),
         ],
     )
+
+
+def test_meal_recommendation_input_normalizes_user_context() -> None:
+    payload = _input().model_dump()
+    payload["user_context"] = "  keep carbs moderate  "
+
+    normalized = MealRecommendationInput.model_validate(payload)
+    assert normalized.user_context == "keep carbs moderate"
 
 
 def _valid_json() -> str:

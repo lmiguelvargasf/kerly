@@ -8,6 +8,7 @@ You receive:
 
 - user location (`latitude`, `longitude`)
 - meal type (`lunch` or `dinner`)
+- optional user context (`user_context`) with preferences or intent for this meal
 - ranked candidate menu items with:
   - nutrition (`calories`, `protein_g`, `carbs_g`, `fat_g`)
   - distance (`distance_m`)

@@ -50,6 +50,22 @@ class _FailureStubAgent:
         raise MealRecommendationGenerationError("recommendation_generation_failed")
 
 
+class _CaptureInputStubAgent:
+    config = _StubConfig()
+
+    def __init__(self) -> None:
+        self.last_input = None
+
+    async def resolve(self, input_data):
+        self.last_input = input_data
+        return MealRecommendationOutput(
+            recommended_menu_item_id=1,
+            alternative_menu_item_ids=[2, 3, 4],
+            explanation="Selected with user context considered.",
+            warnings=[],
+        )
+
+
 @pytest.fixture
 async def meals_client(
     db_schema: None,
@@ -269,3 +285,33 @@ async def test_meal_recommendation_public_rate_limit_above_default_anonymous(
     for _ in range(12):
         response = await meals_client.post("/api/meals/recommendation", json=payload)
         assert response.status_code != HTTP_429_TOO_MANY_REQUESTS
+
+
+async def test_meal_recommendation_passes_user_context_to_agent(
+    meals_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await _seed_candidates(db_sessionmaker)
+    stub_agent = _CaptureInputStubAgent()
+    monkeypatch.setattr(
+        "backend.apps.meals.recommendation.service._build_default_agent",
+        lambda: stub_agent,
+    )
+
+    response = await meals_client.post(
+        "/api/meals/recommendation",
+        json={
+            "latitude": 37.7749,
+            "longitude": -122.4194,
+            "meal_type": "lunch",
+            "limit_candidates": 200,
+            "user_context": "I want something light but high protein.",
+        },
+    )
+
+    assert response.status_code == HTTP_200_OK
+    assert stub_agent.last_input is not None
+    assert (
+        stub_agent.last_input.user_context == "I want something light but high protein."
+    )

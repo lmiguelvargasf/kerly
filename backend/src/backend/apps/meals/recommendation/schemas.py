@@ -8,6 +8,7 @@ class MealRecommendationRequest(Struct):
     longitude: Annotated[float, Meta(ge=-180, le=180)]
     meal_type: Literal["lunch", "dinner"] | None = None
     limit_candidates: Annotated[int, Meta(ge=1, le=500)] = 200
+    user_context: Annotated[str, Meta(min_length=1, max_length=1_000)] | None = None
 
 
 class RecommendationVenue(Struct):
