@@ -29,6 +29,7 @@ class RunModel(IdentityAuditBase):
     __tablename__ = "run"
     __table_args__ = (
         Index("ix_run_job_lookup", "job_type", "job_id"),
+        Index("ix_run_feature", "feature"),
         UniqueConstraint(
             "job_type",
             "job_id",

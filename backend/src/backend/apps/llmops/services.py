@@ -3,6 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import RunModel, RunStatus
 
+_JOB_PAIR_ERROR = "job_type and job_id must be both set or both omitted"
+
 
 class RunService(service.SQLAlchemyAsyncRepositoryService[RunModel]):
     class Repo(repository.SQLAlchemyAsyncRepository[RunModel]):
@@ -27,6 +29,9 @@ async def create_run(
     error_message: str | None = None,
     confidence: float | None = None,
 ) -> RunModel:
+    if (job_type is None) != (job_id is None):
+        raise ValueError(_JOB_PAIR_ERROR)
+
     run = RunModel(
         job_type=job_type,
         job_id=job_id,

@@ -162,7 +162,7 @@ async def test_meal_recommendation_endpoint_happy_path(
     await _seed_candidates(db_sessionmaker)
     monkeypatch.setattr(
         "backend.apps.meals.recommendation.service._build_default_agent",
-        lambda: _SuccessStubAgent(),
+        _SuccessStubAgent,
     )
 
     response = await meals_client.post(
@@ -235,7 +235,7 @@ async def test_meal_recommendation_returns_404_when_agent_fails(
     await _seed_candidates(db_sessionmaker)
     monkeypatch.setattr(
         "backend.apps.meals.recommendation.service._build_default_agent",
-        lambda: _FailureStubAgent(),
+        _FailureStubAgent,
     )
 
     response = await meals_client.post(

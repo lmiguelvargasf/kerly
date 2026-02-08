@@ -78,6 +78,7 @@ def schema_upgrades() -> None:
     """schema upgrade migrations go here."""
     with op.batch_alter_table("run", schema=None) as batch_op:
         batch_op.add_column(sa.Column("feature", sa.String(length=64), nullable=True))
+        batch_op.create_index("ix_run_feature", ["feature"], unique=False)
 
     with op.batch_alter_table("venue", schema=None) as batch_op:
         batch_op.create_index(
@@ -101,6 +102,7 @@ def schema_downgrades() -> None:
         batch_op.drop_index("ix_venue_latitude_longitude")
 
     with op.batch_alter_table("run", schema=None) as batch_op:
+        batch_op.drop_index("ix_run_feature")
         batch_op.drop_column("feature")
 
 

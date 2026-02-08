@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,3 +50,18 @@ async def test_create_run_with_feature_and_no_job(db_session: AsyncSession) -> N
     assert run.job_type is None
     assert run.job_id is None
     assert run.feature == "meal_recommendation"
+
+
+async def test_create_run_rejects_partial_job_pair(db_session: AsyncSession) -> None:
+    with pytest.raises(
+        ValueError,
+        match="job_type and job_id must be both set or both omitted",
+    ):
+        await create_run(
+            db_session,
+            job_type="macro_sync_job",
+            stage="resolve",
+            attempt=1,
+            model="gemini-2.0-flash",
+            status=RunStatus.ERROR,
+        )
