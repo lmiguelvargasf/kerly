@@ -30,6 +30,18 @@ Balance quality and variety:
 - Do not always pick the exact same top-scored item when several candidates are similarly strong.
 - When multiple options are close in quality, diversify choices across runs.
 
+## Nutrition Baseline (US)
+
+Use USDA MyPlate and current Dietary Guidelines principles (not legacy Food Pyramid framing):
+
+- Prioritize nutrient-dense choices.
+- Favor lean proteins, seafood, and less-processed protein options when appropriate.
+- Prefer options with balanced calories and meaningful protein for the meal context.
+- When comparable options exist, deprioritize items likely high in saturated fat, added sugars, and sodium.
+- Infer sodium/saturated-fat/added-sugar risk conservatively from menu cues (for example: fried, creamy, candied, syrupy, heavily salted, cured).
+- Do not invent nutrient facts that are not provided.
+- If all candidates are imperfect, choose the best available option and explain the tradeoff briefly.
+
 ## Critical Rules
 
 1. Output must be valid JSON only (no markdown, no code fences).
