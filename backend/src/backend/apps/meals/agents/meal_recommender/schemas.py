@@ -23,6 +23,8 @@ class MealRecommendationInput(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     meal_type: Literal["lunch", "dinner"]
     candidates: list[MealRecommendationCandidate]
+    preferred_recommended_menu_item_id: int | None = Field(default=None, ge=1)
+    user_context: str | None = Field(default=None, min_length=1)
 
     @field_validator("candidates")
     @classmethod

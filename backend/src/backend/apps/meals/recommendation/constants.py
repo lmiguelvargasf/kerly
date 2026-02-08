@@ -3,6 +3,8 @@ from typing import Final, Literal
 DEFAULT_RADIUS_M: Final[int] = 2_000
 MIN_REQUIRED_CANDIDATES: Final[int] = 4
 MAX_ALTERNATIVES: Final[int] = 3
+VARIETY_POOL_SIZE: Final[int] = 4
+VARIETY_TEMPERATURE: Final[float] = 6.0
 
 BASE_SCORE: Final[float] = 100.0
 W_PROTEIN: Final[float] = 80.0

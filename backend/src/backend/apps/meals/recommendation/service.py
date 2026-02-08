@@ -1,4 +1,6 @@
 import contextlib
+import math
+import random
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -23,6 +25,8 @@ from .constants import (
     DEFAULT_RADIUS_M,
     MAX_ALTERNATIVES,
     MIN_REQUIRED_CANDIDATES,
+    VARIETY_POOL_SIZE,
+    VARIETY_TEMPERATURE,
     MealType,
 )
 from .geo import fibonacci_multipliers, has_global_coverage
@@ -82,6 +86,74 @@ def _to_meal_type(meal_type: str | None) -> MealType:
     if meal_type == "dinner":
         return "dinner"
     return DEFAULT_MEAL_TYPE
+
+
+_NON_MEAL_KEYWORDS = (
+    "cocktail",
+    "martini",
+    "mocktail",
+    "spritz",
+    "margarita",
+    "negroni",
+    "old fashioned",
+    "manhattan",
+    "daiquiri",
+    "mojito",
+    "sangria",
+    "beer",
+    "lager",
+    "ale",
+    "stout",
+    "porter",
+    "wine",
+    "champagne",
+    "prosecco",
+    "cava",
+    "cider",
+    "soda",
+    "juice",
+    "smoothie",
+    "latte",
+    "espresso",
+    "coffee",
+    "tea",
+    "kombucha",
+    "beverage",
+    "drink",
+)
+
+
+def _filter_meal_candidates(ranked_candidates: list[Candidate]) -> list[Candidate]:
+    filtered: list[Candidate] = []
+    for candidate in ranked_candidates:
+        name = (candidate.menu_item.name or "").lower()
+        description = (candidate.menu_item.description or "").lower()
+        text = f"{name} {description}".strip()
+        if not text:
+            filtered.append(candidate)
+            continue
+        if any(keyword in text for keyword in _NON_MEAL_KEYWORDS):
+            continue
+        filtered.append(candidate)
+    return filtered
+
+
+def _select_preferred_recommendation_id(
+    ranked_candidates: list[Candidate],
+) -> int | None:
+    if len(ranked_candidates) < 2:
+        return None
+
+    pool_size = min(len(ranked_candidates), VARIETY_POOL_SIZE)
+    pool = ranked_candidates[:pool_size]
+
+    scores = [candidate.score for candidate in pool]
+    max_score = max(scores)
+    temperature = max(VARIETY_TEMPERATURE, 0.1)
+    weights = [math.exp((score - max_score) / temperature) for score in scores]
+
+    rng = random.SystemRandom()
+    return rng.choices(pool, weights=weights, k=1)[0].menu_item.id
 
 
 def _to_agent_candidate(candidate: Candidate) -> MealRecommendationCandidate:
@@ -263,11 +335,19 @@ async def recommend_meal(
         if candidate_count == 0:
             _raise_no_recommendation_candidates()
 
+        filtered_candidates = _filter_meal_candidates(ranked_candidates)
+        if len(filtered_candidates) >= MIN_REQUIRED_CANDIDATES:
+            ranked_candidates = filtered_candidates
+            candidate_count = len(ranked_candidates)
+        else:
+            warnings.append("non_meal_candidates_included")
+
         if expansion.expanded:
             warnings.append("radius_auto_expanded")
         if expansion.global_coverage_reached:
             warnings.append("global_coverage_reached")
 
+        preferred_id = _select_preferred_recommendation_id(ranked_candidates)
         agent_input = MealRecommendationInput(
             latitude=request.latitude,
             longitude=request.longitude,
@@ -276,6 +356,8 @@ async def recommend_meal(
                 _to_agent_candidate(candidate)
                 for candidate in ranked_candidates[: request.limit_candidates]
             ],
+            preferred_recommended_menu_item_id=preferred_id,
+            user_context=request.user_context,
         )
 
         generated = await resolved_agent.resolve(agent_input)
@@ -355,6 +437,7 @@ async def recommend_meal(
                 "longitude": request.longitude,
                 "meal_type": request.meal_type,
                 "limit_candidates": request.limit_candidates,
+                "user_context": request.user_context,
             },
             "candidate_count": candidate_count,
             "radius_used_m": radius_used_m,
