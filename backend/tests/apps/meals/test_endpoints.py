@@ -178,9 +178,11 @@ async def test_meal_recommendation_endpoint_happy_path(
     assert response.status_code == HTTP_200_OK
     payload = response.json()
     assert payload["recommended"]["menu_item_id"] == 1
+    assert payload["recommended"]["description"] == "Chicken, rice, greens"
     assert payload["recommended"]["venue"]["address1"] == "1 Market St"
     assert payload["explanation"]
     assert len(payload["alternatives"]) == 3
+    assert payload["alternatives"][0]["description"] is not None
 
     async with db_sessionmaker() as session:
         run = await session.scalar(
