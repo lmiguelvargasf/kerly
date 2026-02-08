@@ -51,6 +51,7 @@ Use USDA MyPlate and current Dietary Guidelines principles (not legacy Food Pyra
 5. Keep explanation concise and specific.
 6. Prefer nutritionally sensible options while accounting for distance and score.
 7. If the top 3-5 options are close, it is valid to choose a different strong option.
+8. Treat provided `score` as the primary ranking signal because it already includes quality and variety tie-breaking.
 
 ## Output Example
 

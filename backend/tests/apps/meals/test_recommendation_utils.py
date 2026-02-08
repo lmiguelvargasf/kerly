@@ -7,7 +7,10 @@ from backend.apps.meals.recommendation.geo import (
 )
 from backend.apps.meals.recommendation.queries import Candidate
 from backend.apps.meals.recommendation.scoring import score_candidate
-from backend.apps.meals.recommendation.service import _build_agent_candidate_selection
+from backend.apps.meals.recommendation.service import (
+    _build_agent_candidate_selection,
+    _sample_recommendation_from_agent_pool,
+)
 from backend.apps.venues.models import MenuItemModel, VenueCategory, VenueModel
 
 
@@ -117,7 +120,7 @@ def test_agent_candidate_selection_keeps_ids_and_limit() -> None:
     assert selection.diversified_ids == {1, 2, 3, 4}
 
 
-def test_agent_candidate_selection_applies_score_jitter() -> None:
+def test_agent_candidate_selection_applies_diversity_adjustments() -> None:
     ranked = [
         _candidate(menu_item_id=1, score=120.0),
         _candidate(menu_item_id=2, score=119.8),
@@ -137,3 +140,58 @@ def test_agent_candidate_selection_applies_score_jitter() -> None:
         selection.adjusted_scores[candidate_id] != base_scores[candidate_id]
         for candidate_id in selection.diversified_ids
     )
+
+
+def test_agent_candidate_selection_can_reorder_top_candidate() -> None:
+    ranked = [
+        _candidate(menu_item_id=1, score=120.0),
+        _candidate(menu_item_id=2, score=119.9),
+        _candidate(menu_item_id=3, score=119.8),
+        _candidate(menu_item_id=4, score=119.7),
+    ]
+    selection = _build_agent_candidate_selection(
+        ranked_candidates=ranked,
+        limit_candidates=4,
+        rng=_DeterministicRng([0.99, 0.99, 0.99, 0.99, 0.5]),
+    )
+
+    assert selection.ordered_candidates[0].menu_item.id != 1
+
+
+def test_agent_candidate_selection_limits_top_pool_input_size() -> None:
+    ranked = [
+        _candidate(menu_item_id=1, score=120.0),
+        _candidate(menu_item_id=2, score=119.9),
+        _candidate(menu_item_id=3, score=119.8),
+        _candidate(menu_item_id=4, score=119.7),
+        _candidate(menu_item_id=5, score=119.6),
+        _candidate(menu_item_id=6, score=119.5),
+        _candidate(menu_item_id=7, score=119.4),
+        _candidate(menu_item_id=8, score=119.3),
+    ]
+    selection = _build_agent_candidate_selection(
+        ranked_candidates=ranked,
+        limit_candidates=8,
+        rng=_DeterministicRng([0.95, 0.85, 0.75, 0.65, 0.55, 0.45, 0.35, 0.25]),
+    )
+
+    assert len(selection.diversified_ids) == 5
+    assert len(selection.ordered_candidates) == 5
+
+
+def test_sample_recommendation_from_agent_pool_can_pick_alternative() -> None:
+    by_id = {
+        1: _candidate(menu_item_id=1, score=120.0),
+        2: _candidate(menu_item_id=2, score=118.0),
+        3: _candidate(menu_item_id=3, score=117.0),
+    }
+
+    sampled_id = _sample_recommendation_from_agent_pool(
+        recommended_id=1,
+        alternative_ids=[2, 3],
+        by_id=by_id,
+        rng=_DeterministicRng([0.99, 0.9, 0.8, 0.7]),
+    )
+
+    assert sampled_id in {1, 2, 3}
+    assert sampled_id != 1

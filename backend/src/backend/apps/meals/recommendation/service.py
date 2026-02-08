@@ -23,11 +23,15 @@ from backend.apps.meals.errors import (
 from .constants import (
     DEFAULT_MEAL_TYPE,
     DEFAULT_RADIUS_M,
+    DIVERSITY_AGENT_POOL_INPUT_SIZE,
     DIVERSITY_MIN_POOL_SIZE,
+    DIVERSITY_ORDER_BONUS,
     DIVERSITY_POOL_SIZE,
     DIVERSITY_SAMPLING_TEMPERATURE,
     DIVERSITY_SCORE_BAND,
     DIVERSITY_SCORE_JITTER,
+    FINAL_SELECTION_SCORE_BAND,
+    FINAL_SELECTION_TEMPERATURE,
     MAX_ALTERNATIVES,
     MIN_REQUIRED_CANDIDATES,
     MealType,
@@ -304,17 +308,37 @@ def _build_agent_candidate_selection(
         rng=rng,
     )
 
-    pool_ids = {candidate.menu_item.id for candidate in exploration_pool}
-    ordered_candidates = diversified_pool + [
+    selected_pool = diversified_pool
+    if len(diversified_pool) > DIVERSITY_AGENT_POOL_INPUT_SIZE:
+        selected_pool = diversified_pool[:DIVERSITY_AGENT_POOL_INPUT_SIZE]
+
+    selected_pool_ids = {candidate.menu_item.id for candidate in selected_pool}
+    excluded_pool_ids = {
+        candidate.menu_item.id
+        for candidate in exploration_pool
+        if candidate.menu_item.id not in selected_pool_ids
+    }
+
+    ordered_candidates = selected_pool + [
         candidate
         for candidate in limited_candidates
-        if candidate.menu_item.id not in pool_ids
+        if (
+            candidate.menu_item.id not in selected_pool_ids
+            and candidate.menu_item.id not in excluded_pool_ids
+        )
     ]
+    pool_rank_index = {
+        candidate.menu_item.id: index for index, candidate in enumerate(selected_pool)
+    }
+    pool_size = max(len(selected_pool), 1)
 
     adjusted_scores: dict[int, float] = {}
     for candidate in ordered_candidates:
         adjusted_score = candidate.score
-        if candidate.menu_item.id in pool_ids:
+        if candidate.menu_item.id in selected_pool_ids:
+            rank_index = pool_rank_index[candidate.menu_item.id]
+            rank_weight = (pool_size - rank_index) / pool_size
+            adjusted_score += DIVERSITY_ORDER_BONUS * rank_weight
             adjusted_score += rng.uniform(
                 -DIVERSITY_SCORE_JITTER,
                 DIVERSITY_SCORE_JITTER,
@@ -324,7 +348,7 @@ def _build_agent_candidate_selection(
     return AgentCandidateSelection(
         ordered_candidates=ordered_candidates,
         adjusted_scores=adjusted_scores,
-        diversified_ids=pool_ids,
+        diversified_ids=selected_pool_ids,
     )
 
 
@@ -350,6 +374,44 @@ def _build_output_json(
             for candidate in ranked_candidates[:10]
         ],
     }
+
+
+def _sample_recommendation_from_agent_pool(
+    *,
+    recommended_id: int,
+    alternative_ids: list[int],
+    by_id: dict[int, Candidate],
+    rng: _RandomLike,
+) -> int:
+    pool_ids = [recommended_id] + [
+        candidate_id
+        for candidate_id in alternative_ids
+        if candidate_id in by_id and candidate_id != recommended_id
+    ]
+    pool_candidates = [by_id[candidate_id] for candidate_id in pool_ids]
+    if len(pool_candidates) < 2:
+        return recommended_id
+
+    top_score = max(candidate.score for candidate in pool_candidates)
+    eligible_candidates = [
+        candidate
+        for candidate in pool_candidates
+        if top_score - candidate.score <= FINAL_SELECTION_SCORE_BAND
+    ]
+    if len(eligible_candidates) < 2:
+        return recommended_id
+
+    temp = max(FINAL_SELECTION_TEMPERATURE, 0.01)
+    weights = [
+        math.exp((candidate.score - top_score) / temp)
+        for candidate in eligible_candidates
+    ]
+    sampled = _weighted_sample_without_replacement(
+        items=eligible_candidates,
+        weights=weights,
+        rng=rng,
+    )[0]
+    return sampled.menu_item.id
 
 
 async def recommend_meal(
@@ -448,6 +510,50 @@ async def recommend_meal(
                 selected_alternative_ids.append(menu_item_id)
                 if len(selected_alternative_ids) == MAX_ALTERNATIVES:
                     break
+
+        if request.user_context:
+            sampled_recommendation_id = _sample_recommendation_from_agent_pool(
+                recommended_id=recommended_candidate.menu_item.id,
+                alternative_ids=selected_alternative_ids,
+                by_id=by_id,
+                rng=random.SystemRandom(),
+            )
+            if sampled_recommendation_id in by_id:
+                if sampled_recommendation_id != recommended_candidate.menu_item.id:
+                    warnings.append("recommendation_sampled_from_agent_pool")
+                recommended_candidate = by_id[sampled_recommendation_id]
+
+                candidate_pool_ids = [
+                    generated.recommended_menu_item_id,
+                    *selected_alternative_ids,
+                ]
+                remapped_alternative_ids: list[int] = []
+                remapped_seen_ids: set[int] = set()
+                for candidate_id in candidate_pool_ids:
+                    if candidate_id == sampled_recommendation_id:
+                        continue
+                    if candidate_id in remapped_seen_ids:
+                        continue
+                    if candidate_id not in by_id:
+                        continue
+                    remapped_seen_ids.add(candidate_id)
+                    remapped_alternative_ids.append(candidate_id)
+                    if len(remapped_alternative_ids) == MAX_ALTERNATIVES:
+                        break
+
+                if len(remapped_alternative_ids) < MAX_ALTERNATIVES:
+                    for candidate in ranked_candidates:
+                        candidate_id = candidate.menu_item.id
+                        if candidate_id == sampled_recommendation_id:
+                            continue
+                        if candidate_id in remapped_seen_ids:
+                            continue
+                        remapped_seen_ids.add(candidate_id)
+                        remapped_alternative_ids.append(candidate_id)
+                        if len(remapped_alternative_ids) == MAX_ALTERNATIVES:
+                            break
+
+                selected_alternative_ids = remapped_alternative_ids
 
         if len(selected_alternative_ids) < MAX_ALTERNATIVES:
             warnings.append("alternatives_limited")
