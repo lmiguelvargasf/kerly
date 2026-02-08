@@ -1,34 +1,37 @@
-from typing import Annotated, Literal
-
 from litestar import Controller, post
-from litestar.status_codes import HTTP_200_OK
-from msgspec import Meta, Struct
+from litestar.exceptions import HTTPException
+from litestar.status_codes import HTTP_200_OK, HTTP_404_NOT_FOUND
+from sqlalchemy.ext.asyncio import AsyncSession
 
-
-class UserHealthData(Struct):
-    weight: float
-    weight_unit: Literal["lbs", "kg"]
-    height: float
-    height_unit: Literal["ft", "cm"]
-    activity_level: Literal["sedentary", "light", "moderate", "high"]
-    latitude: Annotated[float, Meta(ge=-90, le=90)]
-    longitude: Annotated[float, Meta(ge=-180, le=180)]
-
-
-class MealsResponse(Struct):
-    message: str
+from backend.apps.meals.errors import (
+    MealRecommendationGenerationError,
+    MealRecommendationNotFoundError,
+)
+from backend.apps.meals.recommendation.schemas import (
+    MealRecommendationRequest,
+    MealRecommendationResponse,
+)
+from backend.apps.meals.recommendation.service import recommend_meal
 
 
 class MealsController(Controller):
     path = "/api/meals"
 
-    @post(path="", status_code=HTTP_200_OK)
-    async def submit_health_data(self, data: UserHealthData) -> MealsResponse:
-        # Here we would typically save to the database.
-        # For now, we just acknowledge receipt as requested.
-        return MealsResponse(
-            message=(
-                f"Successfully received data: {data.weight}{data.weight_unit}, "
-                f"{data.height}{data.height_unit}, {data.activity_level} activity."
-            )
-        )
+    @post(path="/recommendation", status_code=HTTP_200_OK)
+    async def recommend(
+        self,
+        db_session: AsyncSession,
+        data: MealRecommendationRequest,
+    ) -> MealRecommendationResponse:
+        try:
+            return await recommend_meal(session=db_session, request=data)
+        except MealRecommendationNotFoundError as exc:
+            raise HTTPException(
+                status_code=HTTP_404_NOT_FOUND,
+                detail=exc.detail,
+            ) from None
+        except MealRecommendationGenerationError as exc:
+            raise HTTPException(
+                status_code=HTTP_404_NOT_FOUND,
+                detail=exc.detail,
+            ) from None

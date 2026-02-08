@@ -9,6 +9,7 @@ async def test_run_model_create_and_get(db_sessionmaker) -> None:
         run = RunModel(
             job_type="macro_sync_job",
             job_id=123,
+            feature=None,
             stage="resolve",
             attempt=1,
             model="gemini-2.0",
@@ -31,6 +32,7 @@ async def test_run_model_create_and_get(db_sessionmaker) -> None:
     assert fetched.id == run_id
     assert fetched.job_type == "macro_sync_job"
     assert fetched.job_id == 123
+    assert fetched.feature is None
     assert fetched.stage == "resolve"
     assert fetched.attempt == 1
     assert fetched.model == "gemini-2.0"
@@ -63,6 +65,7 @@ async def test_run_model_allows_null_job_pair(db_sessionmaker) -> None:
         run = RunModel(
             job_type=None,
             job_id=None,
+            feature=None,
             stage="s",
             attempt=1,
             model="m",
@@ -70,6 +73,28 @@ async def test_run_model_allows_null_job_pair(db_sessionmaker) -> None:
         )
         session.add(run)
         await session.commit()
+
+
+async def test_run_model_allows_feature_with_null_job_pair(db_sessionmaker) -> None:
+    async with db_sessionmaker() as session:
+        run = RunModel(
+            job_type=None,
+            job_id=None,
+            feature="meal_recommendation",
+            stage="recommend",
+            attempt=1,
+            model="gemini-3-flash-preview",
+            status=RunStatus.SUCCESS,
+        )
+        session.add(run)
+        await session.commit()
+        run_id = run.id
+
+    async with db_sessionmaker() as session:
+        fetched = await session.get(RunModel, run_id)
+
+    assert fetched is not None
+    assert fetched.feature == "meal_recommendation"
 
 
 async def test_run_model_unique_job_stage_attempt(db_sessionmaker) -> None:

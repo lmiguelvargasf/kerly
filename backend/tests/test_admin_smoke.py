@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from backend.application import create_app
+from backend.apps.llmops.models import RunModel, RunStatus
 from backend.apps.meals.models import MacroSyncJobModel, MacroSyncJobStatus
 from backend.apps.users.models import UserModel
 from backend.apps.venues.models import (
@@ -461,3 +462,43 @@ async def test_admin_menu_item_row_action_toggles_macro_validation(
         refreshed_again = await session.get(MenuItemModel, menu_item_id)
     assert refreshed_again is not None
     assert refreshed_again.macro_status == MenuItemMacroStatus.COMPUTED
+
+
+async def test_admin_run_list_includes_feature_and_filters(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        run_with_feature = RunModel(
+            stage="meal-recommendation:agent",
+            attempt=1,
+            model="gemini-3-flash-preview",
+            feature="meal_recommendation",
+            status=RunStatus.SUCCESS,
+        )
+        run_without_feature = RunModel(
+            stage="macro-sync:macro-resolver",
+            attempt=1,
+            model="gemini-3-flash-preview",
+            feature=None,
+            status=RunStatus.SUCCESS,
+        )
+        session.add_all([run_with_feature, run_without_feature])
+        await session.commit()
+        run_with_feature_id = run_with_feature.id
+
+    list_response = await admin_test_client.get("/admin/run/list")
+    assert list_response.status_code == 200
+    assert "Feature" in list_response.text
+
+    api_response = await admin_test_client.get(
+        "/admin/api/run",
+        params={"where": json.dumps({"feature": {"eq": "meal_recommendation"}})},
+    )
+    assert api_response.status_code == 200
+    payload = api_response.json()
+    assert payload["total"] == 1
+    assert len(payload["items"]) == 1
+    assert int(payload["items"][0]["id"]) == run_with_feature_id

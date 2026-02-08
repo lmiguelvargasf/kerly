@@ -41,6 +41,7 @@ class VenueCategory(StrEnum):
 
 class VenueModel(SoftDeleteMixin, IdentityAuditBase):
     __tablename__ = "venue"
+    __table_args__ = (Index("ix_venue_latitude_longitude", "latitude", "longitude"),)
 
     yelp_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(255))
@@ -130,6 +131,7 @@ class MenuItemModel(IdentityAuditBase):
     __tablename__ = "menu_item"
     __table_args__ = (
         Index("ix_menu_item_venue_name", "venue_id", "name"),
+        Index("ix_menu_item_macro_status_venue_id", "macro_status", "venue_id"),
         UniqueConstraint("venue_id", "position", name="uq_menu_item_venue_position"),
     )
 
