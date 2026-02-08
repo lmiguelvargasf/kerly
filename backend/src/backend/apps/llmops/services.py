@@ -14,8 +14,9 @@ class RunService(service.SQLAlchemyAsyncRepositoryService[RunModel]):
 async def create_run(
     session: AsyncSession,
     *,
-    job_type: str,
-    job_id: int,
+    job_type: str | None = None,
+    job_id: int | None = None,
+    feature: str | None = None,
     stage: str,
     attempt: int,
     model: str,
@@ -29,6 +30,7 @@ async def create_run(
     run = RunModel(
         job_type=job_type,
         job_id=job_id,
+        feature=feature,
         stage=stage,
         attempt=attempt,
         model=model,
