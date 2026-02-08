@@ -29,8 +29,8 @@ from .schemas import MealRecommendationInput, MealRecommendationOutput
 @dataclass(frozen=True, slots=True)
 class MealRecommendationConfig(AgentConfig):
     model: str = GeminiModel.GEMINI_3_FLASH_PREVIEW
-    temperature: float = 0.1
-    top_p: float = 0.8
+    temperature: float = 0.5
+    top_p: float = 0.95
     thinking_level: ThinkingLevel = "low"
     max_output_tokens: int = 600
     max_attempts: int = 4

@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     gemini_api_key: str
     rate_limit_per_minute_anonymous: int = 10
     rate_limit_per_minute_authenticated: int = 100
+    rate_limit_per_minute_public_meal_recommendation: int = 120
 
     celery_broker_url: str | None = None
     celery_result_backend: str | None = None

@@ -22,6 +22,7 @@ class MealRecommendationInput(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     meal_type: Literal["lunch", "dinner"]
+    user_context: str | None = Field(default=None, min_length=1, max_length=1_000)
     candidates: list[MealRecommendationCandidate]
 
     @field_validator("candidates")
@@ -32,6 +33,16 @@ class MealRecommendationInput(BaseModel):
         if not value:
             raise ValueError
         return value
+
+    @field_validator("user_context")
+    @classmethod
+    def _normalize_user_context(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError
+        return cleaned
 
 
 class MealRecommendationOutput(BaseModel):
