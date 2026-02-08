@@ -50,12 +50,7 @@ async def list_candidates_within_radius(
             MenuItemModel.protein_g.isnot(None),
             MenuItemModel.carbs_g.isnot(None),
             MenuItemModel.fat_g.isnot(None),
-            MenuItemModel.macro_status.in_(
-                [
-                    MenuItemMacroStatus.COMPUTED,
-                    MenuItemMacroStatus.VALIDATED,
-                ]
-            ),
+            MenuItemModel.macro_status == MenuItemMacroStatus.VALIDATED,
         )
         .order_by(
             func.abs(VenueModel.latitude - latitude),

@@ -121,7 +121,7 @@ async def _seed_candidates(db_sessionmaker) -> None:
                 protein_g=Decimal("48.0"),
                 carbs_g=Decimal("52.0"),
                 fat_g=Decimal("32.0"),
-                macro_status=MenuItemMacroStatus.COMPUTED,
+                macro_status=MenuItemMacroStatus.VALIDATED,
             ),
             MenuItemModel(
                 id=3,
@@ -134,7 +134,7 @@ async def _seed_candidates(db_sessionmaker) -> None:
                 protein_g=Decimal("36.0"),
                 carbs_g=Decimal("30.0"),
                 fat_g=Decimal("24.0"),
-                macro_status=MenuItemMacroStatus.COMPUTED,
+                macro_status=MenuItemMacroStatus.VALIDATED,
             ),
             MenuItemModel(
                 id=4,
@@ -147,7 +147,7 @@ async def _seed_candidates(db_sessionmaker) -> None:
                 protein_g=Decimal("34.0"),
                 carbs_g=Decimal("45.0"),
                 fat_g=Decimal("14.0"),
-                macro_status=MenuItemMacroStatus.COMPUTED,
+                macro_status=MenuItemMacroStatus.VALIDATED,
             ),
         ]
         session.add_all(items)
