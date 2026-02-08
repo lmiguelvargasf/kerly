@@ -96,13 +96,13 @@ def schema_upgrades() -> None:
 def schema_downgrades() -> None:
     """schema downgrade migrations go here."""
     with op.batch_alter_table("menu_item", schema=None) as batch_op:
-        batch_op.drop_index("ix_menu_item_macro_status_venue_id")
+        batch_op.drop_index("ix_menu_item_macro_status_venue_id", if_exists=True)
 
     with op.batch_alter_table("venue", schema=None) as batch_op:
-        batch_op.drop_index("ix_venue_latitude_longitude")
+        batch_op.drop_index("ix_venue_latitude_longitude", if_exists=True)
 
     with op.batch_alter_table("run", schema=None) as batch_op:
-        batch_op.drop_index("ix_run_feature")
+        batch_op.drop_index("ix_run_feature", if_exists=True)
         batch_op.drop_column("feature")
 
 
