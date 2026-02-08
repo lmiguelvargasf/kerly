@@ -1,5 +1,6 @@
 from functools import cached_property
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -12,6 +13,7 @@ class Settings(BaseSettings):
     admin_session_secret: str
 
     cors_allow_origins: list[str]
+    cors_allow_origin_regex: str | None = None
     jwt_secret: str
     gemini_api_key: str
     rate_limit_per_minute_anonymous: int = 10
@@ -21,6 +23,13 @@ class Settings(BaseSettings):
     celery_result_backend: str | None = None
     celery_timezone: str = "UTC"
     celery_result_expires_seconds: int = 60 * 60  # 1 hour
+
+    @field_validator("cors_allow_origin_regex", mode="before")
+    @classmethod
+    def normalize_cors_allow_origin_regex(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @cached_property
     def postgres_test_db(self) -> str:
