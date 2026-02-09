@@ -1,8 +1,8 @@
 from typing import Final, Literal
 
 DEFAULT_RADIUS_M: Final[int] = 2_000
-MIN_REQUIRED_CANDIDATES: Final[int] = 4
-MAX_ALTERNATIVES: Final[int] = 3
+MIN_REQUIRED_CANDIDATES: Final[int] = 6
+MAX_ALTERNATIVES: Final[int] = 5
 
 DIVERSITY_POOL_SIZE: Final[int] = 20
 DIVERSITY_MIN_POOL_SIZE: Final[int] = 4

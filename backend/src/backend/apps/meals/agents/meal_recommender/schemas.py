@@ -68,7 +68,7 @@ class MealRecommendationOutput(BaseModel):
                 continue
             seen.add(item)
             normalized.append(item)
-        return normalized[:3]
+        return normalized[:5]
 
     @field_validator("warnings", mode="before")
     @classmethod

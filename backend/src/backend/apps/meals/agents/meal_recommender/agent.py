@@ -245,5 +245,5 @@ class MealRecommendationAgent(
         if not all(candidate_id in candidate_ids for candidate_id in alt_ids):
             return False
 
-        recommendation.alternative_menu_item_ids = alt_ids[:3]
+        recommendation.alternative_menu_item_ids = alt_ids[:5]
         return True

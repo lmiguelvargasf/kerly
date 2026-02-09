@@ -20,7 +20,7 @@ You receive:
 Pick the best next meal from the provided candidates only.
 
 - `recommended_menu_item_id`: exactly one ID from candidates
-- `alternative_menu_item_ids`: up to 3 different IDs from candidates
+- `alternative_menu_item_ids`: up to 5 different IDs from candidates
 - `explanation`: short user-facing explanation (1-2 sentences)
 - `warnings`: optional machine-readable warning codes
 
@@ -58,7 +58,7 @@ Use USDA MyPlate and current Dietary Guidelines principles (not legacy Food Pyra
 ```json
 {
   "recommended_menu_item_id": 101,
-  "alternative_menu_item_ids": [102, 103, 104],
+  "alternative_menu_item_ids": [102, 103, 104, 105, 106],
   "explanation": "This item balances high protein and moderate calories while staying close to your location.",
   "warnings": []
 }

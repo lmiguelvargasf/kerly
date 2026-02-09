@@ -98,6 +98,19 @@ def _valid_json() -> str:
     )
 
 
+def test_meal_recommendation_output_limits_alternatives_to_five() -> None:
+    output = MealRecommendationOutput.model_validate(
+        {
+            "recommended_menu_item_id": 101,
+            "alternative_menu_item_ids": [102, 103, 104, 105, 106, 107, 108],
+            "explanation": "Balanced recommendation.",
+            "warnings": [],
+        }
+    )
+
+    assert output.alternative_menu_item_ids == [102, 103, 104, 105, 106]
+
+
 async def test_meal_recommender_agent_returns_schema_object() -> None:
     client = _FakeClient(
         [_FakeResponse(outputs=[_FakeOutput(type="text", text=_valid_json())])]
