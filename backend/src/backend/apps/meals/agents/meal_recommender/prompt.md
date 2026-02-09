@@ -24,6 +24,10 @@ Pick the best next meal from the provided candidates only.
 - `explanation`: short user-facing explanation (1-2 sentences)
 - `warnings`: optional machine-readable warning codes
 
+Selection diversity constraint:
+
+- Across `recommended_menu_item_id` plus `alternative_menu_item_ids`, include no more than 2 items from the same venue.
+
 Balance quality and variety:
 
 - Favor nutritionally sensible, nearby options.
@@ -52,6 +56,7 @@ Use USDA MyPlate and current Dietary Guidelines principles (not legacy Food Pyra
 6. Prefer nutritionally sensible options while accounting for distance and score.
 7. If the top 3-5 options are close, it is valid to choose a different strong option.
 8. Treat provided `score` as the primary ranking signal because it already includes quality and variety tie-breaking.
+9. Respect venue diversity: do not return more than 2 total items from any single venue.
 
 ## Output Example
 

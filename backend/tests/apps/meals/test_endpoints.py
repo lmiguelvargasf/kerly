@@ -227,8 +227,16 @@ async def test_meal_recommendation_endpoint_happy_path(
     assert payload["recommended"]["description"] == "Chicken, rice, greens"
     assert payload["recommended"]["venue"]["address1"] == "1 Market St"
     assert payload["explanation"]
-    assert len(payload["alternatives"]) == 5
+    assert len(payload["alternatives"]) == 3
     assert payload["alternatives"][0]["description"] is not None
+    assert payload["warnings"] is not None
+    assert "alternatives_limited" in payload["warnings"]
+
+    venue_ids = [payload["recommended"]["venue"]["id"]] + [
+        alternative["venue"]["id"] for alternative in payload["alternatives"]
+    ]
+    for venue_id in set(venue_ids):
+        assert venue_ids.count(venue_id) <= 2
 
     async with db_sessionmaker() as session:
         run = await session.scalar(

@@ -3,6 +3,7 @@ from typing import Final, Literal
 DEFAULT_RADIUS_M: Final[int] = 2_000
 MIN_REQUIRED_CANDIDATES: Final[int] = 6
 MAX_ALTERNATIVES: Final[int] = 5
+MAX_ITEMS_PER_VENUE: Final[int] = 2
 
 DIVERSITY_POOL_SIZE: Final[int] = 20
 DIVERSITY_MIN_POOL_SIZE: Final[int] = 4
