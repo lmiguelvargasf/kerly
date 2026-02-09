@@ -1,4 +1,5 @@
 import json
+import re
 from collections.abc import AsyncIterator
 from decimal import Decimal
 
@@ -11,11 +12,18 @@ from sqlalchemy.pool import NullPool
 
 from backend.application import create_app
 from backend.apps.llmops.models import RunModel, RunStatus
-from backend.apps.meals.models import MacroSyncJobModel, MacroSyncJobStatus
+from backend.apps.meals.models import (
+    MacroSyncFailedStage,
+    MacroSyncJobModel,
+    MacroSyncJobStatus,
+)
 from backend.apps.users.models import UserModel
 from backend.apps.venues.models import (
     MenuItemMacroStatus,
     MenuItemModel,
+    MenuSyncFailedStage,
+    MenuSyncJobModel,
+    MenuSyncStatus,
     VenueCategory,
     VenueModel,
 )
@@ -73,6 +81,26 @@ async def _login_admin(
     assert response.status_code == 303
 
 
+def _extract_kpi_value(body: str, key: str) -> str:
+    pattern = (
+        rf'data-card-key="{re.escape(key)}".*?'
+        r'data-testid="kpi-value">([^<]+)<'
+    )
+    match = re.search(pattern, body, flags=re.DOTALL)
+    assert match is not None
+    return match.group(1).strip()
+
+
+def _extract_pipeline_success_rate(body: str, key: str) -> int:
+    pattern = (
+        rf'data-pipeline-key="{re.escape(key)}".*?'
+        r'data-testid="pipeline-success-rate">\s*(\d+)%'
+    )
+    match = re.search(pattern, body, flags=re.DOTALL)
+    assert match is not None
+    return int(match.group(1))
+
+
 async def test_admin_login_success(
     admin_test_client: AsyncTestClient[Litestar],
     db_sessionmaker,
@@ -81,6 +109,176 @@ async def test_admin_login_success(
 
     response = await admin_test_client.get("/admin")
     assert response.status_code == 200
+    assert "Kerly Operations Dashboard" in response.text
+
+
+async def test_admin_dashboard_renders_operational_metrics(
+    admin_test_client: AsyncTestClient[Litestar],
+    db_sessionmaker,
+) -> None:
+    await _login_admin(admin_test_client, db_sessionmaker)
+
+    async with db_sessionmaker() as session:
+        session.add_all(
+            [
+                UserModel(
+                    email="active-operator@example.com",
+                    password_hash="hash",
+                    first_name="Active",
+                    last_name="Operator",
+                    is_admin=False,
+                    is_active=True,
+                ),
+                UserModel(
+                    email="inactive-operator@example.com",
+                    password_hash="hash",
+                    first_name="Inactive",
+                    last_name="Operator",
+                    is_admin=False,
+                    is_active=False,
+                ),
+            ]
+        )
+
+        venue_a = VenueModel(
+            yelp_id="dashboard-venue-a",
+            name="Dashboard Venue A",
+            category=VenueCategory.RESTAURANT,
+            menu_url="https://example.com/menu-a",
+            resolved_menu_url="https://example.com/resolved-menu-a",
+            menu_items_ready_for_macro_sync=True,
+            city="San Francisco",
+            state="CA",
+        )
+        venue_b = VenueModel(
+            yelp_id="dashboard-venue-b",
+            name="Dashboard Venue B",
+            category=VenueCategory.CAFE,
+            menu_url="https://example.com/menu-b",
+            resolved_menu_url=None,
+            menu_items_ready_for_macro_sync=False,
+            city="San Francisco",
+            state="CA",
+        )
+        session.add_all([venue_a, venue_b])
+        await session.flush()
+
+        menu_item_computed = MenuItemModel(
+            venue_id=venue_a.id,
+            position=0,
+            name="Computed Item",
+            macro_status=MenuItemMacroStatus.COMPUTED,
+        )
+        menu_item_validated = MenuItemModel(
+            venue_id=venue_a.id,
+            position=1,
+            name="Validated Item",
+            macro_status=MenuItemMacroStatus.VALIDATED,
+        )
+        menu_item_failed = MenuItemModel(
+            venue_id=venue_b.id,
+            position=0,
+            name="Failed Item",
+            macro_status=MenuItemMacroStatus.FAILED,
+        )
+        session.add_all([menu_item_computed, menu_item_validated, menu_item_failed])
+        await session.flush()
+
+        session.add_all(
+            [
+                MenuSyncJobModel(
+                    venue_id=venue_a.id,
+                    status=MenuSyncStatus.SYNCED,
+                    final_url="https://example.com/resolved-menu-a",
+                    extracted_payload={"items": []},
+                ),
+                MenuSyncJobModel(
+                    venue_id=venue_b.id,
+                    status=MenuSyncStatus.PENDING,
+                ),
+                MenuSyncJobModel(
+                    venue_id=venue_b.id,
+                    status=MenuSyncStatus.FAILED,
+                    failed_stage=MenuSyncFailedStage.EXTRACT,
+                ),
+            ]
+        )
+
+        session.add_all(
+            [
+                MacroSyncJobModel(
+                    menu_item_id=menu_item_computed.id,
+                    status=MacroSyncJobStatus.SYNCED,
+                ),
+                MacroSyncJobModel(
+                    menu_item_id=menu_item_validated.id,
+                    status=MacroSyncJobStatus.SYNCED,
+                ),
+                MacroSyncJobModel(
+                    menu_item_id=menu_item_validated.id,
+                    status=MacroSyncJobStatus.RESOLVED,
+                ),
+                MacroSyncJobModel(
+                    menu_item_id=menu_item_failed.id,
+                    status=MacroSyncJobStatus.FAILED,
+                    failed_stage=MacroSyncFailedStage.SYNC,
+                ),
+            ]
+        )
+
+        session.add_all(
+            [
+                RunModel(
+                    stage="dashboard:meal-recommendation",
+                    attempt=1,
+                    model="gemini-3-flash-preview",
+                    feature="meal_recommendation",
+                    status=RunStatus.SUCCESS,
+                ),
+                RunModel(
+                    stage="dashboard:meal-recommendation:retry",
+                    attempt=1,
+                    model="gemini-3-flash-preview",
+                    feature="meal_recommendation",
+                    status=RunStatus.ERROR,
+                ),
+                RunModel(
+                    stage="dashboard:macro-sync",
+                    attempt=1,
+                    model="gemini-3-flash-preview",
+                    feature="macro_sync",
+                    status=RunStatus.PENDING,
+                ),
+                RunModel(
+                    stage="dashboard:macro-sync:retry",
+                    attempt=1,
+                    model="gemini-3-flash-preview",
+                    feature="macro_sync",
+                    status=RunStatus.SUCCESS,
+                ),
+            ]
+        )
+        await session.commit()
+
+    response = await admin_test_client.get("/admin")
+    assert response.status_code == 200
+    body = response.text
+
+    assert "Kerly Operations Dashboard" in body
+    assert 'data-testid="kerly-dashboard"' in body
+
+    assert _extract_kpi_value(body, "users") == "2"
+    assert _extract_kpi_value(body, "venues") == "2"
+    assert _extract_kpi_value(body, "menu-items") == "3"
+    assert _extract_kpi_value(body, "llm-runs") == "4"
+    assert "67% macro coverage" in body
+
+    assert _extract_pipeline_success_rate(body, "menu-sync") == 33
+    assert _extract_pipeline_success_rate(body, "macro-sync") == 50
+    assert _extract_pipeline_success_rate(body, "llm-runs") == 50
+
+    assert "meal_recommendation" in body
+    assert "macro_sync" in body
 
 
 async def test_admin_venue_detail_renders_menu_gallery(
