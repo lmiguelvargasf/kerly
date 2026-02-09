@@ -14,7 +14,7 @@ INVALID_ID_SELECTION_MESSAGE = (
 )
 
 RETRY_MESSAGE = (
-    "Retry now and return one recommended_menu_item_id, up to 3 "
+    "Retry now and return one recommended_menu_item_id, up to 5 "
     "alternative_menu_item_ids, a concise explanation, and warnings when needed."
 )
 

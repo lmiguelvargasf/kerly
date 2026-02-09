@@ -33,6 +33,7 @@ from .constants import (
     FINAL_SELECTION_SCORE_BAND,
     FINAL_SELECTION_TEMPERATURE,
     MAX_ALTERNATIVES,
+    MAX_ITEMS_PER_VENUE,
     MIN_REQUIRED_CANDIDATES,
     MealType,
 )
@@ -414,6 +415,48 @@ def _sample_recommendation_from_agent_pool(
     return sampled.menu_item.id
 
 
+def _select_alternative_ids(
+    *,
+    recommended_id: int,
+    preferred_ids: list[int],
+    ranked_candidates: list[Candidate],
+    by_id: dict[int, Candidate],
+) -> list[int]:
+    recommended_candidate = by_id.get(recommended_id)
+    if recommended_candidate is None:
+        return []
+
+    selected: list[int] = []
+    seen_ids = {recommended_id}
+    venue_counts: dict[int, int] = {recommended_candidate.venue.id: 1}
+
+    def add_if_allowed(menu_item_id: int) -> bool:
+        if menu_item_id in seen_ids:
+            return False
+        candidate = by_id.get(menu_item_id)
+        if candidate is None:
+            return False
+
+        venue_id = candidate.venue.id
+        if venue_counts.get(venue_id, 0) >= MAX_ITEMS_PER_VENUE:
+            return False
+
+        seen_ids.add(menu_item_id)
+        selected.append(menu_item_id)
+        venue_counts[venue_id] = venue_counts.get(venue_id, 0) + 1
+        return len(selected) == MAX_ALTERNATIVES
+
+    for menu_item_id in preferred_ids:
+        if add_if_allowed(menu_item_id):
+            return selected
+
+    for candidate in ranked_candidates:
+        if add_if_allowed(candidate.menu_item.id):
+            return selected
+
+    return selected
+
+
 async def recommend_meal(
     *,
     session: AsyncSession,
@@ -488,28 +531,12 @@ async def recommend_meal(
             _raise_recommendation_generation_failed()
         recommended_candidate = cast(Candidate, recommended_candidate)
 
-        selected_alternative_ids: list[int] = []
-        seen_ids = {recommended_candidate.menu_item.id}
-
-        for menu_item_id in generated.alternative_menu_item_ids:
-            if menu_item_id in seen_ids:
-                continue
-            if menu_item_id not in by_id:
-                continue
-            seen_ids.add(menu_item_id)
-            selected_alternative_ids.append(menu_item_id)
-            if len(selected_alternative_ids) == MAX_ALTERNATIVES:
-                break
-
-        if len(selected_alternative_ids) < MAX_ALTERNATIVES:
-            for candidate in ranked_candidates:
-                menu_item_id = candidate.menu_item.id
-                if menu_item_id in seen_ids:
-                    continue
-                seen_ids.add(menu_item_id)
-                selected_alternative_ids.append(menu_item_id)
-                if len(selected_alternative_ids) == MAX_ALTERNATIVES:
-                    break
+        selected_alternative_ids = _select_alternative_ids(
+            recommended_id=recommended_candidate.menu_item.id,
+            preferred_ids=generated.alternative_menu_item_ids,
+            ranked_candidates=ranked_candidates,
+            by_id=by_id,
+        )
 
         if request.user_context:
             sampled_recommendation_id = _sample_recommendation_from_agent_pool(
@@ -523,37 +550,15 @@ async def recommend_meal(
                     warnings.append("recommendation_sampled_from_agent_pool")
                 recommended_candidate = by_id[sampled_recommendation_id]
 
-                candidate_pool_ids = [
-                    generated.recommended_menu_item_id,
-                    *selected_alternative_ids,
-                ]
-                remapped_alternative_ids: list[int] = []
-                remapped_seen_ids: set[int] = set()
-                for candidate_id in candidate_pool_ids:
-                    if candidate_id == sampled_recommendation_id:
-                        continue
-                    if candidate_id in remapped_seen_ids:
-                        continue
-                    if candidate_id not in by_id:
-                        continue
-                    remapped_seen_ids.add(candidate_id)
-                    remapped_alternative_ids.append(candidate_id)
-                    if len(remapped_alternative_ids) == MAX_ALTERNATIVES:
-                        break
-
-                if len(remapped_alternative_ids) < MAX_ALTERNATIVES:
-                    for candidate in ranked_candidates:
-                        candidate_id = candidate.menu_item.id
-                        if candidate_id == sampled_recommendation_id:
-                            continue
-                        if candidate_id in remapped_seen_ids:
-                            continue
-                        remapped_seen_ids.add(candidate_id)
-                        remapped_alternative_ids.append(candidate_id)
-                        if len(remapped_alternative_ids) == MAX_ALTERNATIVES:
-                            break
-
-                selected_alternative_ids = remapped_alternative_ids
+                selected_alternative_ids = _select_alternative_ids(
+                    recommended_id=sampled_recommendation_id,
+                    preferred_ids=[
+                        generated.recommended_menu_item_id,
+                        *generated.alternative_menu_item_ids,
+                    ],
+                    ranked_candidates=ranked_candidates,
+                    by_id=by_id,
+                )
 
         if len(selected_alternative_ids) < MAX_ALTERNATIVES:
             warnings.append("alternatives_limited")

@@ -37,7 +37,7 @@ class _SuccessStubAgent:
     async def resolve(self, _input_data):
         return MealRecommendationOutput(
             recommended_menu_item_id=1,
-            alternative_menu_item_ids=[2, 3, 4],
+            alternative_menu_item_ids=[2, 3, 4, 5, 6],
             explanation="Selected for strong protein-to-calorie profile and proximity.",
             warnings=[],
         )
@@ -60,7 +60,7 @@ class _CaptureInputStubAgent:
         self.last_input = input_data
         return MealRecommendationOutput(
             recommended_menu_item_id=1,
-            alternative_menu_item_ids=[2, 3, 4],
+            alternative_menu_item_ids=[2, 3, 4, 5, 6],
             explanation="Selected with user context considered.",
             warnings=[],
         )
@@ -169,6 +169,32 @@ async def _seed_candidates(db_sessionmaker) -> None:
                 fat_g=Decimal("14.0"),
                 macro_status=MenuItemMacroStatus.VALIDATED,
             ),
+            MenuItemModel(
+                id=5,
+                venue_id=venues[0].id,
+                position=2,
+                name="Tofu Rice Bowl",
+                description="Tofu, rice, broccoli",
+                price=Decimal("12.00"),
+                calories=500,
+                protein_g=Decimal("30.0"),
+                carbs_g=Decimal("55.0"),
+                fat_g=Decimal("12.0"),
+                macro_status=MenuItemMacroStatus.VALIDATED,
+            ),
+            MenuItemModel(
+                id=6,
+                venue_id=venues[1].id,
+                position=2,
+                name="Shrimp Plate",
+                description="Shrimp, quinoa, greens",
+                price=Decimal("17.25"),
+                calories=560,
+                protein_g=Decimal("38.0"),
+                carbs_g=Decimal("44.0"),
+                fat_g=Decimal("16.0"),
+                macro_status=MenuItemMacroStatus.VALIDATED,
+            ),
         ]
         session.add_all(items)
         await session.commit()
@@ -203,6 +229,14 @@ async def test_meal_recommendation_endpoint_happy_path(
     assert payload["explanation"]
     assert len(payload["alternatives"]) == 3
     assert payload["alternatives"][0]["description"] is not None
+    assert payload["warnings"] is not None
+    assert "alternatives_limited" in payload["warnings"]
+
+    venue_ids = [payload["recommended"]["venue"]["id"]] + [
+        alternative["venue"]["id"] for alternative in payload["alternatives"]
+    ]
+    for venue_id in set(venue_ids):
+        assert venue_ids.count(venue_id) <= 2
 
     async with db_sessionmaker() as session:
         run = await session.scalar(
