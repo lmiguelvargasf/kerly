@@ -1,0 +1,227 @@
+{% extends "layout.html" %}
+
+{% block head_css %}
+    {{ super() }}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="{{ url_for(request.app.state.ROUTE_NAME ~ ':statics', path='css/dashboard.css') }}" />
+{% endblock %}
+
+{% block header %}
+    <div class="kerly-dashboard-header">
+        <div>
+            <h1 class="kerly-dashboard-title">{{ _(title) }}</h1>
+        </div>
+        <div class="kerly-dashboard-updated">
+            Snapshot updated: {{ generated_at if generated_at else "N/A" }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="col-12">
+        <section class="kerly-dashboard" data-testid="kerly-dashboard">
+            <section class="kerly-kpi-grid">
+                {% for card in overview_cards %}
+                    <article
+                        class="kerly-kpi-card tone-{{ card.tone }}"
+                        data-testid="overview-card"
+                        data-card-key="{{ card.key }}"
+                    >
+                        <header class="kerly-kpi-header">
+                            <span class="kerly-kpi-label">{{ card.label }}</span>
+                            <span class="kerly-kpi-icon" aria-hidden="true">
+                                <i class="{{ card.icon }}"></i>
+                            </span>
+                        </header>
+                        <div class="kerly-kpi-value" data-testid="kpi-value">{{ card.value }}</div>
+                        <div class="kerly-kpi-meta">{{ card.meta }}</div>
+                        <div class="kerly-kpi-submeta">{{ card.submeta }}</div>
+                        <a class="kerly-kpi-link" href="{{ card.url }}">Open details</a>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <section class="kerly-grid-2">
+                <div class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Pipeline Health</h3>
+                        <p class="kerly-panel-subtitle">
+                            Throughput and reliability across ingestion and AI jobs.
+                        </p>
+                    </header>
+                    <div class="kerly-pipeline-grid">
+                        {% for pipeline in pipeline_cards %}
+                            <article
+                                class="kerly-pipeline-card tone-{{ pipeline.tone }}"
+                                data-testid="pipeline-card"
+                                data-pipeline-key="{{ pipeline.key }}"
+                            >
+                                <div class="kerly-pipeline-header">
+                                    <h4 class="kerly-pipeline-title">{{ pipeline.label }}</h4>
+                                    <div class="kerly-pipeline-rate" data-testid="pipeline-success-rate">
+                                        {{ pipeline.success_rate }}%
+                                    </div>
+                                </div>
+                                <div class="kerly-progress">
+                                    <div
+                                        class="kerly-progress-fill tone-{{ pipeline.tone }}"
+                                        style="width: {{ pipeline.success_rate }}%;"
+                                    ></div>
+                                </div>
+                                <div class="kerly-pipeline-stats">
+                                    <span>{{ pipeline.success_label }}: {{ pipeline.success }}</span>
+                                    <span>Queue: {{ pipeline.queue }}</span>
+                                    <span>Failed: {{ pipeline.failed }}</span>
+                                    <span>Total: {{ pipeline.total }}</span>
+                                </div>
+                                <a class="kerly-inline-link" href="{{ pipeline.url }}">Inspect pipeline</a>
+                            </article>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Operational Alerts</h3>
+                        <p class="kerly-panel-subtitle">
+                            Signals that need quick follow-up from the admin team.
+                        </p>
+                    </header>
+                    <ul class="kerly-alert-list">
+                        {% for alert in alerts %}
+                            <li class="kerly-alert-item">{{ alert }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </section>
+
+            <section class="kerly-status-grid">
+                {% for panel in status_panels %}
+                    <article
+                        class="kerly-panel"
+                        data-testid="status-panel"
+                        data-status-panel-key="{{ panel.key }}"
+                    >
+                        <header class="kerly-panel-header">
+                            <h3 class="kerly-panel-title">{{ panel.title }}</h3>
+                            <span class="kerly-panel-pill">
+                                {{ panel.total }} total
+                            </span>
+                        </header>
+                        <div class="kerly-status-list">
+                            {% for row in panel.rows %}
+                                <div
+                                    class="kerly-status-row"
+                                    data-testid="status-row"
+                                    data-panel-key="{{ panel.key }}"
+                                    data-status-key="{{ row.key }}"
+                                >
+                                    <div class="kerly-status-label-row">
+                                        <span class="kerly-status-label">{{ row.label }}</span>
+                                        <span class="kerly-status-count">{{ row.count }}</span>
+                                    </div>
+                                    <div class="kerly-status-bar">
+                                        <div
+                                            class="kerly-status-fill tone-{{ row.tone }}"
+                                            style="width: {{ row.share }}%;"
+                                        ></div>
+                                    </div>
+                                    <div class="kerly-status-share">{{ row.share }}%</div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <section class="kerly-grid-3">
+                <article class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Top LLM Features</h3>
+                        <p class="kerly-panel-subtitle">Highest run volume by feature key.</p>
+                    </header>
+                    {% if top_features %}
+                        <div class="kerly-list">
+                            {% for row in top_features %}
+                                <div class="kerly-list-row">
+                                    <div class="kerly-list-main">
+                                        <span class="kerly-code">{{ row.feature }}</span>
+                                    </div>
+                                    <div class="kerly-list-metrics">
+                                        <span class="kerly-list-count">{{ row.count }}</span>
+                                        <span class="kerly-list-share">{{ row.share }}%</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="kerly-empty">No feature-tagged runs yet.</p>
+                    {% endif %}
+                </article>
+
+                <article class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Venue Category Mix</h3>
+                        <p class="kerly-panel-subtitle">Distribution of tracked venue categories.</p>
+                    </header>
+                    {% if venue_categories %}
+                        <div class="kerly-list">
+                            {% for row in venue_categories %}
+                                <div class="kerly-list-row">
+                                    <div class="kerly-list-main">{{ row.name }}</div>
+                                    <div class="kerly-list-metrics">
+                                        <span class="kerly-list-count">{{ row.count }}</span>
+                                        <span class="kerly-list-share">{{ row.share }}%</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="kerly-empty">No venues available yet.</p>
+                    {% endif %}
+                </article>
+
+                <article class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Recent Activity (24h)</h3>
+                        <p class="kerly-panel-subtitle">Fresh records created in the last day.</p>
+                    </header>
+                    <div class="kerly-list">
+                        {% for row in recent_activity %}
+                            <a class="kerly-list-row kerly-list-row-link" href="{{ row.url }}">
+                                <div class="kerly-list-main">{{ row.label }}</div>
+                                <div class="kerly-list-metrics">
+                                    <span class="kerly-list-count">{{ row.count }}</span>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </article>
+            </section>
+
+            <section class="kerly-grid-1">
+                <article class="kerly-panel">
+                    <header class="kerly-panel-header">
+                        <h3 class="kerly-panel-title">Latest Timestamps</h3>
+                        <p class="kerly-panel-subtitle">Most recent lifecycle events per area.</p>
+                    </header>
+                    <div class="kerly-list">
+                        {% for row in latest_events %}
+                            <div class="kerly-list-row">
+                                <div class="kerly-list-main">{{ row.label }}</div>
+                                <div class="kerly-list-metrics">
+                                    <span class="kerly-list-time">{{ row.value if row.value else "No records yet" }}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </article>
+            </section>
+        </section>
+    </div>
+{% endblock %}

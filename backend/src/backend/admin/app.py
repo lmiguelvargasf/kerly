@@ -12,7 +12,7 @@ from starlette_admin.contrib.sqla.middleware import DBSessionMiddleware
 from backend.config.alchemy import alchemy_config
 
 from .auth import BackendAdminAuthProvider
-from .views import ADMIN_VIEWS
+from .views import ADMIN_INDEX_VIEW, ADMIN_VIEWS
 
 
 def create_admin_handler(
@@ -25,6 +25,7 @@ def create_admin_handler(
     base_dir = Path(__file__).resolve().parent
     admin = BaseAdmin(
         title="Admin",
+        index_view=ADMIN_INDEX_VIEW,
         auth_provider=BackendAdminAuthProvider(),
         templates_dir=str(base_dir / "templates"),
         statics_dir=str(base_dir / "statics"),
