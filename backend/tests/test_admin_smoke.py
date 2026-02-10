@@ -109,7 +109,7 @@ async def test_admin_login_success(
 
     response = await admin_test_client.get("/admin")
     assert response.status_code == 200
-    assert "Kerly Operations Dashboard" in response.text
+    assert '<h1 class="kerly-dashboard-title">Dashboard</h1>' in response.text
 
 
 async def test_admin_dashboard_renders_operational_metrics(
@@ -264,8 +264,8 @@ async def test_admin_dashboard_renders_operational_metrics(
     assert response.status_code == 200
     body = response.text
 
-    assert "Kerly Operations Dashboard" in body
     assert 'data-testid="kerly-dashboard"' in body
+    assert "Unified platform health for admins" not in body
 
     assert _extract_kpi_value(body, "users") == "2"
     assert _extract_kpi_value(body, "venues") == "2"

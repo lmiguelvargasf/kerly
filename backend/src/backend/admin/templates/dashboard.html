@@ -2,6 +2,12 @@
 
 {% block head_css %}
     {{ super() }}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap"
+    />
     <link rel="stylesheet" href="{{ url_for(request.app.state.ROUTE_NAME ~ ':statics', path='css/dashboard.css') }}" />
 {% endblock %}
 
@@ -9,9 +15,6 @@
     <div class="kerly-dashboard-header">
         <div>
             <h1 class="kerly-dashboard-title">{{ _(title) }}</h1>
-            <p class="kerly-dashboard-subtitle">
-                Kerly Operations Dashboard
-            </p>
         </div>
         <div class="kerly-dashboard-updated">
             Snapshot updated: {{ generated_at if generated_at else "N/A" }}
@@ -22,20 +25,6 @@
 {% block content %}
     <div class="col-12">
         <section class="kerly-dashboard" data-testid="kerly-dashboard">
-            <section class="kerly-dashboard-hero">
-                <div class="kerly-dashboard-hero-copy">
-                    <div class="kerly-dashboard-eyebrow">Operations</div>
-                    <h2 class="kerly-dashboard-hero-title">Unified platform health for admins</h2>
-                    <p class="kerly-dashboard-hero-text">
-                        Monitor platform performance, reliability, and operational health in one unified view.
-                    </p>
-                    <div class="kerly-dashboard-hero-note">
-                        <i class="fa fa-compass" aria-hidden="true"></i>
-                        <span>Use the sidebar to explore modules and drill into details.</span>
-                    </div>
-                </div>
-            </section>
-
             <section class="kerly-kpi-grid">
                 {% for card in overview_cards %}
                     <article
